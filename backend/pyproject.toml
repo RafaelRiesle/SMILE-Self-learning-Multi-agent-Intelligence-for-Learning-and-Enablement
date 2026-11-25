@@ -16,11 +16,11 @@ authors = [
 dependencies = [
   "pandas>=2.2.3",
   "numpy>=2.2.5",
-  "ipykernel==7.1.0",
   "dotenv>=0.9.9",
   "fastapi>=0.165.0",
   "uvicorn[standard]>=0.54.0",
   "asyncpg>=0.32.0",
+  "pydantic-ai>=2.74.0",
 ]
 
 [dependency-groups]
@@ -28,6 +28,7 @@ dev = [
   "ruff>=0.15.16",
   "pre-commit>=4.6.0",
   "pytest>=9.1.0",
+  "ipykernel>=7.1.0",
 ]
 
 
