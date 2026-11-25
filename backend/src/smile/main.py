@@ -1,9 +1,20 @@
-from fastapi import FastAPI, HTTPException
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from smile.agent import agent
+from smile.agents.smile_agent import SmileAgent
+from smile.config import get_settings
 
-app = FastAPI(title="smile")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):  # noqa: ANN201
+    async with SmileAgent(get_settings()) as agent:
+        app.state.agent = agent
+        yield
+
+
+app = FastAPI(title="smile", lifespan=lifespan)
 
 
 class ChatRequest(BaseModel):
@@ -20,12 +31,10 @@ async def health() -> dict[str, str]:
 
 
 @app.post("/api/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest) -> ChatResponse:
+async def chat(body: ChatRequest, request: Request) -> ChatResponse:
+    agent: SmileAgent = request.app.state.agent
     try:
-        result = await agent.run(
-            request.message,
-            model_settings={"max_tokens": 400, "temperature": 0.2},
-        )
+        result = await agent.ask(body.message)
     except Exception as error:
         raise HTTPException(status_code=502, detail=f"Agent-Fehler: {error}") from error
     return ChatResponse(answer=result.output)

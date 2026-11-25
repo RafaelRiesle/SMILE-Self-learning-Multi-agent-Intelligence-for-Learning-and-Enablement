@@ -2261,11 +2261,13 @@ dependencies = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "pydantic-ai" },
+    { name = "pydantic-settings" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "anyio" },
     { name = "ipykernel" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -2280,11 +2282,13 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.2.5" },
     { name = "pandas", specifier = ">=2.2.3" },
     { name = "pydantic-ai", specifier = ">=2.74.0" },
+    { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "anyio", specifier = ">=4.16.0" },
     { name = "ipykernel", specifier = ">=7.1.0" },
     { name = "pre-commit", specifier = ">=4.6.0" },
     { name = "pytest", specifier = ">=9.1.0" },
