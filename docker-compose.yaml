@@ -28,6 +28,21 @@ services:
       ALLOW_GLOBAL_CRED_FALLBACK: "true"
       MCP_ALLOWED_URL_DOMAINS: "atlassian.net"
       ENABLED_TOOLS: "jira_search,jira_get_issue,jira_get_agile_boards,jira_get_sprints_from_board,jira_get_sprint_issues"
-
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      LLM_MODEL: ${LLM_MODEL:-deepseek:deepseek-chat}
+      MCP_JIRA_URL: http://mcp-jira:9000/mcp
+      JIRA_PROJECT_KEY: ${JIRA_PROJECT_KEY:-AGALL}
+      JIRA_BOARD_ID: ${JIRA_BOARD_ID:-67}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-smile}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smile}
+    depends_on:
+      db:
+        condition: service_healthy
+      mcp-jira:
+        condition: service_started
 volumes:
   smile-pgdata:
