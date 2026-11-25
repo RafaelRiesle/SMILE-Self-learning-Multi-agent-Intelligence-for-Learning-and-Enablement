@@ -7,27 +7,40 @@ ifeq ($(OS),Windows_NT)
     .SHELLFLAGS := -eu -o pipefail -c
 endif
 
-PYTHON_VERSION := $(shell cat .python-version)
+BACKEND_DIR  := backend
+FRONTEND_DIR := frontend
+PYTHON_VERSION := $(shell cat $(BACKEND_DIR)/.python-version)
 
-.PHONY: setup check-requirements install-python set-project-name install-dependencies install-hooks create-env update-pyproject-python
+UV := uv --directory $(BACKEND_DIR)
 
-setup: check-requirements install-python update-pyproject-python set-project-name install-dependencies install-hooks create-env
+.PHONY: setup check-requirements install-python install-dependencies install-frontend \
+        install-hooks create-env dev-backend dev-frontend test lint format
+
+setup: check-requirements install-python install-dependencies install-frontend install-hooks create-env
 
 check-requirements:
 	@echo "Checking uv installation..."
 	@command -v uv >/dev/null 2>&1 || { echo >&2 "Error: uv is not installed. See https://docs.astral.sh/uv/getting-started/installation/"; exit 1; }
-	
+
 install-python:
 	@echo "Installing Python version $(PYTHON_VERSION)..."
 	uv python --system-certs install $(PYTHON_VERSION)
 
 install-dependencies:
-	@echo "Installing dependencies..."
-	uv sync
+	@echo "Installing backend dependencies..."
+	$(UV) sync
+
+install-frontend:
+	@if [ -f $(FRONTEND_DIR)/package.json ]; then \
+		echo "Installing frontend dependencies..."; \
+		cd $(FRONTEND_DIR) && npm install; \
+	else \
+		echo "No frontend/package.json found, skipping frontend."; \
+	fi
 
 install-hooks:
 	@echo "Setting up pre-commit hooks..."
-	uv run pre-commit install
+	$(UV) run pre-commit install
 
 create-env:
 	@if [ -f .env ]; then \
@@ -39,38 +52,19 @@ create-env:
 		echo "Warning: .env.template not found."; \
 	fi
 
-set-project-name:
-	@project_name=$$(basename "$$(pwd)"); \
-	echo "Setting project name in pyproject.toml to $$project_name..."; \
-	if [ ! -f pyproject.toml ]; then \
-		echo "Error: pyproject.toml not found!"; \
-		exit 1; \
-	fi; \
-	if grep -qE '^[[:space:]]*name[[:space:]]*=' pyproject.toml; then \
-		sed -i.bak -E "s/^[[:space:]]*name[[:space:]]*=.*/name = \"$$project_name\"/" pyproject.toml; \
-	else \
-		if ! grep -qE '^\[project\]' pyproject.toml; then \
-			echo "[project]" >> pyproject.toml; \
-		fi; \
-		sed -i.bak -E "/^\[project\]/a name = \"$$project_name\"" pyproject.toml; \
-	fi; \
-	rm -f pyproject.toml.bak; \
-	echo "Project name set to $$project_name"
 
-update-pyproject-python:
-	@echo "Updating pyproject.toml Python version to $(PYTHON_VERSION)..."
-	@if [ ! -f pyproject.toml ]; then \
-		echo "Error: pyproject.toml not found!"; \
-		exit 1; \
-	fi; \
-	python_constraint="==$(PYTHON_VERSION)"; \
-	if grep -qE '^[[:space:]]*requires-python[[:space:]]*=' pyproject.toml; then \
-		sed -i.bak -E "s|^[[:space:]]*requires-python[[:space:]]*=.*|requires-python = \"$$python_constraint\"|" pyproject.toml; \
-	else \
-		if ! grep -qE '^\[project\]' pyproject.toml; then \
-			echo "[project]" >> pyproject.toml; \
-		fi; \
-		sed -i.bak -E "/^\[project\]/a requires-python = \"$$python_constraint\"" pyproject.toml; \
-	fi; \
-	rm -f pyproject.toml.bak; \
-	echo "Set Python version to $$python_constraint"
+
+dev-backend:
+	$(UV) run uvicorn smile.main:app --reload --env-file ../.env
+
+dev-frontend:
+	cd $(FRONTEND_DIR) && npm run dev
+
+test:
+	$(UV) run pytest
+
+lint:
+	$(UV) run ruff check .
+
+format:
+	$(UV) run ruff format .

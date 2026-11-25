@@ -3,7 +3,7 @@ name = "SMILE-Self-learning-Multi-agent-Intelligence-for-Learning-and-Enablement
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = "==3.14.4"
+requires-python = ">=3.14"
 authors = [
   { name = "Christian Baliet", email = "Christian.Baliet@Student.Reutlingen-University.DE" },
   { name = "Niyazi Bekar", email = "Niyazi.Bekar@Student.Reutlingen-University.DE" },
@@ -31,22 +31,24 @@ dev = [
 ]
 
 
+[build-system]
+requires = ["uv_build"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "smile"
+namespace = true        
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
 [tool.ruff]
 line-length = 88
-target-version = "py313"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ANN"]
 
 [tool.ruff.format]
 quote-style = "double"
-
-[tool.setuptools]
-package-dir = {"" = "src"}
-
-[tool.setuptools.packages.find]
-include = ["smile*"]
-
-[build-system]
-requires = ["setuptools"]
-build-backend = "setuptools.build_meta"
