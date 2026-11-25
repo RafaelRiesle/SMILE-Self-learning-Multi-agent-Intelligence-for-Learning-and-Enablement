@@ -27,6 +27,7 @@ services:
       READ_ONLY_MODE: "true"
       ALLOW_GLOBAL_CRED_FALLBACK: "true"
       MCP_ALLOWED_URL_DOMAINS: "atlassian.net"
+      ENABLED_TOOLS: "jira_search,jira_get_issue,jira_get_agile_boards,jira_get_sprints_from_board,jira_get_sprint_issues"
 
 volumes:
   smile-pgdata:
