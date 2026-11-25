@@ -2261,6 +2261,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "pydantic-ai" },
+    { name = "pydantic-settings" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -2280,6 +2281,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.2.5" },
     { name = "pandas", specifier = ">=2.2.3" },
     { name = "pydantic-ai", specifier = ">=2.74.0" },
+    { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
 ]
 
