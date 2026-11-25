@@ -3,7 +3,7 @@ name = "SMILE-Self-learning-Multi-agent-Intelligence-for-Learning-and-Enablement
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = "==3.14"
+requires-python = ">=3.14"
 authors = [
   { name = "Christian Baliet", email = "Christian.Baliet@Student.Reutlingen-University.DE" },
   { name = "Niyazi Bekar", email = "Niyazi.Bekar@Student.Reutlingen-University.DE" },
@@ -21,7 +21,6 @@ dependencies = [
   "fastapi>=0.165.0",
   "uvicorn[standard]>=0.54.0",
   "asyncpg>=0.32.0",
-  "pydantic-ai>=2.71.0",
 ]
 
 [dependency-groups]
@@ -37,7 +36,8 @@ requires = ["uv_build"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = "smile"           
+module-name = "smile"
+namespace = true        
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
