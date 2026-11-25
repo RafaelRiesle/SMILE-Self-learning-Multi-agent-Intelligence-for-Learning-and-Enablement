@@ -44,5 +44,16 @@ services:
         condition: service_healthy
       mcp-jira:
         condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    environment:
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD}
+    depends_on:
+      - backend
+      
 volumes:
   smile-pgdata:
