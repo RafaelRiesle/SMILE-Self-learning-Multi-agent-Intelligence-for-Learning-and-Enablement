@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de" class="sm-root" data-theme="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMILE · Komponenten v1.1</title>
+<link rel="icon" href="../logo/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../tokens/tokens.css"><link rel="stylesheet" href="../css/smile-components.css">
+<style>
+body{margin:0} .page{max-width:1240px;margin:0 auto;padding:var(--space-xl) var(--space-lg) var(--space-2xl)}
+.top{display:flex;align-items:center;gap:var(--space-md);margin-bottom:var(--space-xl)} .top img{height:40px} .top .sm-btn{margin-left:auto}
+h2.sec{font-size:20px;line-height:28px;font-weight:600;margin:var(--space-xl) 0 var(--space-md);padding-top:var(--space-lg);border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--space-lg);align-items:start}
+.lab{font-family:var(--font-mono);font-size:13px;line-height:18px;color:var(--ink-muted);margin:0 0 var(--space-sm)}
+.chat{display:flex;flex-direction:column;gap:var(--space-md);max-width:720px}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:center}
+</style></head>
+<body><div class="page">
+<header class="top"><img class="logo-l" src="../logo/smile-logo.svg" alt="SMILE"><img class="logo-d" src="../logo/smile-logo-dark.svg" alt="SMILE" hidden>
+<button class="sm-btn sm-btn--secondary" type="button" id="theme" aria-pressed="false">Dunkles Theme</button></header>
+
+<main>
+<h1 class="text-title" style="margin:0 0 var(--space-sm)">Komponenten und Zustände</h1>
+<p class="sm-hint" style="margin-bottom:var(--space-lg)">Interaktiv: Mit Tab durchgehen, Enter oder Leertaste löst aus. Darunter alle Zustände nebeneinander.</p>
+
+<h2 class="sec">Gesprächsverlauf (interaktiv)</h2>
+<div class="chat" id="chat">
+  <div class="sm-user">Ich starte nächsten Monat in einem Azure-Projekt. Womit fange ich an?</div>
+  <div class="sm-msg"><img class="sm-msg__avatar av" src="../avatar/smile-avatar.svg" alt="" aria-hidden="true">
+    <div class="sm-msg__body"><div class="sm-msg__meta"><strong>SMILE</strong><span class="sm-chip">Lernpfad-Agent</span><span>08:40</span></div>
+    <div class="sm-answer"><p>Starte mit Azure Fundamentals. Laut deinem Profil fehlen dir die Grundlagen, das Modul dauert etwa 4 Stunden.</p></div></div></div>
+  <article class="sm-rec" data-state="new" id="recI" aria-labelledby="t-i">
+  <div class="sm-rec__meta"><span class="sm-chip">lernpfad-agent</span><span>vor 2 Min.</span></div>
+  <h3 class="sm-rec__title" id="t-i">Azure Fundamentals (AZ-900)</h3>
+  <p class="sm-rec__why"><b>Warum?</b> Grundlage für dein Projekt Atlas, Vorkenntnisse fehlen laut Profil.</p>
+  <p class="sm-rec__status" role="status"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Auf später verschoben</span><button class="sm-link" type="button">Wieder anzeigen</button></p>
+  <div class="sm-actions"><button class="sm-btn sm-btn--primary" type="button">In Lernplan übernehmen</button><button class="sm-btn sm-btn--secondary" type="button">Später</button></div>
+  <div class="sm-feedback" role="group" aria-labelledby="fbq-i1"><span class="sm-feedback__q" id="fbq-i1">War das hilfreich?</span>
+<button class="sm-fb-btn" type="button" aria-pressed="false" data-v="ja"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V20H4.5v-9.5zM7 10.5l3.6-6.6a2.2 2.2 0 0 1 2.9 2.3l-.6 3.8H18a2 2 0 0 1 2 2.4l-1.5 6.6A2 2 0 0 1 16.6 20H7"/></svg>Ja</button><button class="sm-fb-btn" type="button" aria-pressed="false" data-v="nein"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 13.5V4h2.5v9.5zM17 13.5l-3.6 6.6a2.2 2.2 0 0 1-2.9-2.3l.6-3.8H6a2 2 0 0 1-2-2.4l1.5-6.6A2 2 0 0 1 7.4 4H17"/></svg>Nein</button>
+<div class="sm-feedback__more" hidden><label class="sm-label" for="fbc-i1">Was hat nicht gepasst? <span class="sm-label__optional">(optional)</span></label><textarea class="sm-textarea" id="fbc-i1" rows="2"></textarea><div class="sm-actions"><button class="sm-btn sm-btn--primary" type="button" data-send>Feedback senden</button><button class="sm-btn sm-btn--tertiary" type="button" data-skip>Überspringen</button></div></div>
+<p class="sm-feedback__done" role="status" hidden><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Danke. SMILE berücksichtigt das bei den nächsten Impulsen.</p></div>
+</article>
+  <form class="sm-prompt" id="prompt" novalidate><label class="sm-visually-hidden" for="pin">Nachricht an SMILE</label>
+    <textarea class="sm-prompt__input" id="pin" rows="1" placeholder="Frag SMILE, z. B. „Was brauche ich für Bicep?“"></textarea>
+    <button class="sm-btn sm-btn--primary" type="submit"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>Senden</button></form>
+</div>
+
+<h2 class="sec">Button</h2>
+<div class="row"><span class="lab" style="width:90px">primary</span><button class="sm-btn sm-btn--primary">In Lernplan übernehmen</button><button class="sm-btn sm-btn--primary is-hover" tabindex="-1">Hover</button><button class="sm-btn sm-btn--primary is-focus" tabindex="-1">Fokus</button><button class="sm-btn sm-btn--primary" aria-busy="true"><span class="sm-spinner" aria-hidden="true"></span>Wird übernommen …</button><button class="sm-btn sm-btn--primary" disabled>Deaktiviert</button></div>
+<div class="row" style="margin-top:12px"><span class="lab" style="width:90px">secondary</span><button class="sm-btn sm-btn--secondary">Später</button><button class="sm-btn sm-btn--secondary is-hover" tabindex="-1">Hover</button><button class="sm-btn sm-btn--secondary is-focus" tabindex="-1">Fokus</button><button class="sm-btn sm-btn--secondary" disabled>Deaktiviert</button></div>
+<div class="row" style="margin-top:12px"><span class="lab" style="width:90px">tertiary</span><button class="sm-btn sm-btn--tertiary">Details anzeigen</button><button class="sm-btn sm-btn--tertiary is-hover" tabindex="-1">Hover</button><button class="sm-btn sm-btn--tertiary is-focus" tabindex="-1">Fokus</button><button class="sm-btn sm-btn--tertiary" disabled>Deaktiviert</button></div>
+
+<h2 class="sec">Eingabefeld</h2>
+<div class="cols">
+ <div class="sm-field"><p class="lab">standard</p><label class="sm-label" for="e1">Dein Lernziel</label><input class="sm-input" id="e1" placeholder="z. B. Cloud-Architektur verstehen" aria-describedby="e1h"><p class="sm-hint" id="e1h">Ein Satz reicht. SMILE fragt bei Bedarf nach.</p></div>
+ <div class="sm-field"><p class="lab">hover</p><label class="sm-label" for="e2">Dein Lernziel</label><input class="sm-input is-hover" id="e2" value="Cloud-Architektur" tabindex="-1"></div>
+ <div class="sm-field"><p class="lab">fokus</p><label class="sm-label" for="e3">Dein Lernziel</label><input class="sm-input is-focus" id="e3" value="Cloud-Architektur" tabindex="-1"></div>
+ <div class="sm-field"><p class="lab">fehler (aria-invalid)</p><label class="sm-label" for="e4">Deine Rolle</label><input class="sm-input" id="e4" aria-invalid="true" aria-describedby="e4e"><p class="sm-error" id="e4e"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>Bitte gib deine Rolle an, damit die Impulse passen.</p></div>
+ <div class="sm-field"><p class="lab">deaktiviert</p><label class="sm-label" for="e5">Team <span class="sm-label__optional">(optional)</span></label><input class="sm-input" id="e5" disabled value="Aus dem Profil übernommen" aria-describedby="e5h"><p class="sm-hint" id="e5h">Wird automatisch aus deinem Profil gefüllt.</p></div>
+ <div class="sm-field"><p class="lab">nur lesbar</p><label class="sm-label" for="e6">Mitarbeiter-ID</label><input class="sm-input" id="e6" readonly value="CG-104233"></div>
+ <form class="sm-field" id="valform" novalidate><p class="lab">interaktiv: Prüfung beim Verlassen</p><label class="sm-label" for="e7">Deine Rolle</label><input class="sm-input" id="e7" aria-describedby="e7h" autocomplete="organization-title"><p class="sm-hint" id="e7h">z. B. Consultant, Developer</p><p class="sm-error" id="e7e" hidden><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>Bitte gib deine Rolle an, damit die Impulse passen.</p><div><button class="sm-btn sm-btn--primary" type="submit">Speichern</button></div><p class="sm-feedback__done" id="e7ok" role="status" hidden><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gespeichert.</p></form>
+</div>
+
+<h2 class="sec">Empfehlung</h2>
+<div class="cols">
+ <div><p class="lab">neu</p><article class="sm-rec" data-state="new" aria-labelledby="t-new">
+  <div class="sm-rec__meta"><span class="sm-chip">skill-agent</span><span>vor 2 Min.</span></div>
+  <h3 class="sm-rec__title" id="t-new">Infrastructure as Code mit Bicep</h3>
+  <p class="sm-rec__why"><b>Warum?</b> Teams in ähnlichen Projekten nutzen Bicep für Azure-Deployments.</p>
+  <p class="sm-rec__status" role="status"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Auf später verschoben</span><button class="sm-link" type="button">Wieder anzeigen</button></p>
+  <div class="sm-actions"><button class="sm-btn sm-btn--primary" type="button">In Lernplan übernehmen</button><button class="sm-btn sm-btn--secondary" type="button">Später</button></div>
+  
+</article></div>
+ <div><p class="lab">fokus innerhalb</p><article class="sm-rec is-focus-within" data-state="new" aria-labelledby="t-nf">
+  <div class="sm-rec__meta"><span class="sm-chip">skill-agent</span><span>vor 2 Min.</span></div>
+  <h3 class="sm-rec__title" id="t-nf">Infrastructure as Code mit Bicep</h3>
+  <p class="sm-rec__why"><b>Warum?</b> Teams in ähnlichen Projekten nutzen Bicep für Azure-Deployments.</p>
+  <p class="sm-rec__status" role="status"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Auf später verschoben</span><button class="sm-link" type="button">Wieder anzeigen</button></p>
+  <div class="sm-actions"><button class="sm-btn sm-btn--primary is-focus" tabindex="-1" type="button">In Lernplan übernehmen</button><button class="sm-btn sm-btn--secondary" type="button">Später</button></div>
+  
+</article></div>
+ <div><p class="lab">übernommen</p><article class="sm-rec" data-state="accepted" aria-labelledby="t-accepted">
+  <div class="sm-rec__meta"><span class="sm-chip">lernpfad-agent</span><span>vor 2 Min.</span></div>
+  <h3 class="sm-rec__title" id="t-accepted">Azure Fundamentals (AZ-900)</h3>
+  <p class="sm-rec__why"><b>Warum?</b> Grundlage für dein Projekt Atlas.</p>
+  <p class="sm-rec__status" role="status"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Übernommen</span><button class="sm-link" type="button">Rückgängig</button></p>
+  <div class="sm-actions"><button class="sm-btn sm-btn--primary" type="button">In Lernplan übernehmen</button><button class="sm-btn sm-btn--secondary" type="button">Später</button></div>
+  
+</article></div>
+ <div><p class="lab">später</p><article class="sm-rec" data-state="later" aria-labelledby="t-later">
+  <div class="sm-rec__meta"><span class="sm-chip">skill-agent</span><span>vor 2 Min.</span></div>
+  <h3 class="sm-rec__title" id="t-later">Kubernetes Grundlagen</h3>
+  <p class="sm-rec__why"><b>Warum?</b> Für spätere Projektphasen.</p>
+  <p class="sm-rec__status" role="status"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Auf später verschoben</span><button class="sm-link" type="button">Wieder anzeigen</button></p>
+  <div class="sm-actions"><button class="sm-btn sm-btn--primary" type="button">In Lernplan übernehmen</button><button class="sm-btn sm-btn--secondary" type="button">Später</button></div>
+  
+</article></div>
+ <div><p class="lab">lädt (aria-busy)</p><article class="sm-rec" data-state="loading" aria-busy="true"><span class="sm-visually-hidden" role="status">Empfehlung wird geladen</span><span class="sm-skel" style="width:30%"></span><span class="sm-skel" style="width:70%;height:20px"></span><span class="sm-skel" style="width:90%"></span><span class="sm-skel" style="width:55%"></span></article></div>
+ <div><p class="lab">fehler</p><article class="sm-rec" data-state="error"><div class="sm-status sm-status--blocker" role="alert" style="border:0;padding:0;background:none"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><p><b>Empfehlung konnte nicht geladen werden.</b> Soll ich es noch einmal versuchen?</p></div><div class="sm-actions"><button class="sm-btn sm-btn--secondary">Erneut versuchen</button></div></article></div>
+</div>
+
+<h2 class="sec">Feedback</h2>
+<div class="cols">
+ <div><p class="lab">offen</p><div class="sm-feedback" role="group" aria-label="War das hilfreich?"><span class="sm-feedback__q">War das hilfreich?</span><button class="sm-fb-btn" aria-pressed="false"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V20H4.5v-9.5zM7 10.5l3.6-6.6a2.2 2.2 0 0 1 2.9 2.3l-.6 3.8H18a2 2 0 0 1 2 2.4l-1.5 6.6A2 2 0 0 1 16.6 20H7"/></svg>Ja</button><button class="sm-fb-btn is-hover" aria-pressed="false" tabindex="-1"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 13.5V4h2.5v9.5zM17 13.5l-3.6 6.6a2.2 2.2 0 0 1-2.9-2.3l.6-3.8H6a2 2 0 0 1-2-2.4l1.5-6.6A2 2 0 0 1 7.4 4H17"/></svg>Nein</button></div><p class="lab" style="margin-top:6px">„Nein“ im Hover</p></div>
+ <div><p class="lab">fokus</p><div class="sm-feedback" role="group" aria-label="War das hilfreich?"><span class="sm-feedback__q">War das hilfreich?</span><button class="sm-fb-btn is-focus" aria-pressed="false" tabindex="-1"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V20H4.5v-9.5zM7 10.5l3.6-6.6a2.2 2.2 0 0 1 2.9 2.3l-.6 3.8H18a2 2 0 0 1 2 2.4l-1.5 6.6A2 2 0 0 1 16.6 20H7"/></svg>Ja</button><button class="sm-fb-btn" aria-pressed="false" tabindex="-1"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 13.5V4h2.5v9.5zM17 13.5l-3.6 6.6a2.2 2.2 0 0 1-2.9-2.3l.6-3.8H6a2 2 0 0 1-2-2.4l1.5-6.6A2 2 0 0 1 7.4 4H17"/></svg>Nein</button></div></div>
+ <div><p class="lab">„Nein“ gewählt → Kommentar</p><div class="sm-feedback" role="group" aria-label="War das hilfreich?"><span class="sm-feedback__q">War das hilfreich?</span><button class="sm-fb-btn" aria-pressed="false" tabindex="-1"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V20H4.5v-9.5zM7 10.5l3.6-6.6a2.2 2.2 0 0 1 2.9 2.3l-.6 3.8H18a2 2 0 0 1 2 2.4l-1.5 6.6A2 2 0 0 1 16.6 20H7"/></svg>Ja</button><button class="sm-fb-btn" aria-pressed="true" tabindex="-1"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 13.5V4h2.5v9.5zM17 13.5l-3.6 6.6a2.2 2.2 0 0 1-2.9-2.3l.6-3.8H6a2 2 0 0 1-2-2.4l1.5-6.6A2 2 0 0 1 7.4 4H17"/></svg>Nein</button><div class="sm-feedback__more"><label class="sm-label" for="fx">Was hat nicht gepasst? <span class="sm-label__optional">(optional)</span></label><textarea class="sm-textarea" id="fx" rows="2" tabindex="-1">Kenne ich schon</textarea><div class="sm-actions"><button class="sm-btn sm-btn--primary" tabindex="-1">Feedback senden</button><button class="sm-btn sm-btn--tertiary" tabindex="-1">Überspringen</button></div></div></div></div>
+ <div><p class="lab">gesendet</p><div class="sm-feedback" role="group" aria-label="War das hilfreich?"><span class="sm-feedback__q">War das hilfreich?</span><button class="sm-fb-btn" aria-pressed="true" disabled><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V20H4.5v-9.5zM7 10.5l3.6-6.6a2.2 2.2 0 0 1 2.9 2.3l-.6 3.8H18a2 2 0 0 1 2 2.4l-1.5 6.6A2 2 0 0 1 16.6 20H7"/></svg>Ja</button><button class="sm-fb-btn" aria-pressed="false" disabled><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 13.5V4h2.5v9.5zM17 13.5l-3.6 6.6a2.2 2.2 0 0 1-2.9-2.3l.6-3.8H6a2 2 0 0 1-2-2.4l1.5-6.6A2 2 0 0 1 7.4 4H17"/></svg>Nein</button><p class="sm-feedback__done" role="status"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Danke. SMILE berücksichtigt das bei den nächsten Impulsen.</p></div></div>
+</div>
+
+<h2 class="sec">Statusmeldung und SMILE-Antwort</h2>
+<div class="cols">
+ <div style="display:flex;flex-direction:column;gap:12px">
+  <div class="sm-status sm-status--info" role="status"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></svg><p>Dein Lernplan wird gerade aktualisiert.</p></div>
+  <div class="sm-status sm-status--success" role="status"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><p>In deinen Lernplan übernommen.</p></div>
+  <div class="sm-status sm-status--blocker" role="alert"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><p><b>Das hat nicht geklappt.</b> Soll ich es noch einmal versuchen?</p><button class="sm-link" type="button">Erneut versuchen</button></div>
+  <div class="sm-status sm-toast" role="status"><svg class="sm-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></svg><p>Toast/Overlay mit shadow-overlay.</p></div>
+ </div>
+ <div style="display:flex;flex-direction:column;gap:var(--space-md)">
+  <div class="sm-msg"><img class="sm-msg__avatar av" src="../avatar/smile-avatar.svg" alt="" aria-hidden="true"><div class="sm-msg__body"><div class="sm-msg__meta"><strong>SMILE</strong><span class="sm-chip">skill-agent</span><span>08:42</span></div><div class="sm-answer"><p>Für deinen Workshop um 10 Uhr kann ich dir aus dem Transkript User Stories erzeugen.</p></div></div></div>
+  <p class="sm-thinking" role="status"><img class="avt" src="../avatar/smile-avatar-thinking.svg" alt="">SMILE stimmt sich mit dem Skill-Agenten ab …</p>
+ </div>
+</div>
+</main></div>
+<script>
+(function(){
+  var root=document.documentElement, t=document.getElementById('theme');
+  function setTheme(d){root.dataset.theme=d?'dark':'light';t.setAttribute('aria-pressed',d);t.textContent=d?'Helles Theme':'Dunkles Theme';
+    document.querySelector('.logo-l').hidden=d;document.querySelector('.logo-d').hidden=!d;
+    document.querySelectorAll('img.av').forEach(function(i){i.src='../avatar/smile-avatar'+(d?'-dark':'')+'.svg'});
+    document.querySelectorAll('img.avt').forEach(function(i){i.src='../avatar/smile-avatar-thinking'+(d?'-dark':'')+'.svg'});}
+  t.addEventListener('click',function(){setTheme(root.dataset.theme!=='dark')});
+  if(location.hash==='#dark') setTheme(true);
+  // Empfehlung
+  var r=document.getElementById('recI');
+  r.querySelector('.sm-btn--primary').addEventListener('click',function(){r.dataset.state='accepted';r.querySelector('.sm-rec__status span').textContent='Übernommen';r.querySelector('.sm-rec__status .sm-link').textContent='Rückgängig';r.querySelector('.sm-rec__status .sm-link').focus()});
+  r.querySelector('.sm-btn--secondary').addEventListener('click',function(){r.dataset.state='later';r.querySelector('.sm-rec__status span').textContent='Auf später verschoben';r.querySelector('.sm-rec__status .sm-link').textContent='Wieder anzeigen';r.querySelector('.sm-rec__status .sm-link').focus()});
+  r.querySelector('.sm-rec__status .sm-link').addEventListener('click',function(){r.dataset.state='new';r.querySelector('.sm-btn--primary').focus()});
+  // Feedback
+  var fb=r.querySelector('.sm-feedback'), more=fb.querySelector('.sm-feedback__more'), done=fb.querySelector('.sm-feedback__done'), bs=fb.querySelectorAll('.sm-fb-btn');
+  function finish(){more.hidden=true;done.hidden=false;bs.forEach(function(b){b.disabled=true})}
+  bs.forEach(function(b){b.addEventListener('click',function(){bs.forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+    if(b.dataset.v==='nein'){more.hidden=false;more.querySelector('textarea').focus()}else finish()})});
+  more.querySelector('[data-send]').addEventListener('click',finish);more.querySelector('[data-skip]').addEventListener('click',finish);
+  // Validierung
+  var f=document.getElementById('valform'),i=document.getElementById('e7'),e=document.getElementById('e7e'),ok=document.getElementById('e7ok');
+  function val(){var bad=!i.value.trim();i.setAttribute('aria-invalid',bad);e.hidden=!bad;i.setAttribute('aria-describedby',bad?'e7e e7h':'e7h');return !bad}
+  i.addEventListener('blur',function(){if(i.value||i.getAttribute('aria-invalid')==='true')val()});
+  f.addEventListener('submit',function(ev){ev.preventDefault();ok.hidden=true;if(val())ok.hidden=false;else i.focus()});
+  // Prompt
+  var p=document.getElementById('prompt'),pin=document.getElementById('pin'),chat=document.getElementById('chat');
+  pin.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();p.requestSubmit()}});
+  p.addEventListener('submit',function(ev){ev.preventDefault();var v=pin.value.trim();if(!v)return;var u=document.createElement('div');u.className='sm-user';u.textContent=v;chat.insertBefore(u,p);pin.value='';
+    var th=document.createElement('p');th.className='sm-thinking';th.setAttribute('role','status');var d=root.dataset.theme==='dark';th.innerHTML='<img class="avt" alt="" src="../avatar/smile-avatar-thinking'+(d?'-dark':'')+'.svg">SMILE denkt nach …';chat.insertBefore(th,p);
+    setTimeout(function(){th.remove();var m=document.createElement('div');m.className='sm-msg';m.innerHTML='<img class="sm-msg__avatar av" alt="" aria-hidden="true" src="../avatar/smile-avatar'+(root.dataset.theme==='dark'?'-dark':'')+'.svg"><div class="sm-msg__body"><div class="sm-msg__meta"><strong>SMILE</strong><span class="sm-chip">skill-agent</span></div><div class="sm-answer" role="status"><p>Dafür passt „Infrastructure as Code mit Bicep“. Soll ich es dir vorschlagen?</p></div></div>';chat.insertBefore(m,p)},1400)});
+})();
+</script>
+</body></html>

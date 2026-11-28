@@ -1,0 +1,111 @@
+/* SMILE Design System v1.1 – Tokens. Generiert aus tok.py. Hell ist Standard; [data-theme="dark"] oder Systemeinstellung schaltet um. */
+:root, [data-theme="light"] {
+  --surface: #FFFFFF;
+  --surface-subtle: #F5F6F8;
+  --line: #E2E5EA;
+  --line-strong: #7A8494;
+  --ink: #1C2430;
+  --ink-muted: #5B6676;
+  --akzent: #24477A;
+  --akzent-strong: #1A3961;
+  --akzent-subtle: #E9EFF7;
+  --on-akzent: #FFFFFF;
+  --smile-500: #FFD43B;
+  --smile-600: #E6AE12;
+  --smile-700: #8A6400;
+  --smile-100: #FFF9DB;
+  --smile-200: #EED77A;
+  --status-success: #1F7A4D;
+  --status-success-subtle: #E8F5EE;
+  --status-blocker: #B42318;
+  --status-blocker-subtle: #FDECEA;
+  --status-info: #5B6676;
+  --shadow-card: 0 1px 2px rgba(28,36,48,0.06);
+  --shadow-overlay: 0 4px 16px rgba(28,36,48,0.12), 0 1px 3px rgba(28,36,48,0.08);
+  --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #24477A;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --surface: #14181F;
+  --surface-subtle: #1B2029;
+  --line: #2C333E;
+  --line-strong: #6B7686;
+  --ink: #E8ECF2;
+  --ink-muted: #A3ADBB;
+  --akzent: #7FA7E0;
+  --akzent-strong: #A3C1EC;
+  --akzent-subtle: #1E2B40;
+  --on-akzent: #0F1A2B;
+  --smile-700: #F0C12E;
+  --smile-100: #3B3418;
+  --smile-200: #6A5A1E;
+  --status-success: #5CC08C;
+  --status-success-subtle: #163024;
+  --status-blocker: #F2836F;
+  --status-blocker-subtle: #3A1E1B;
+  --status-info: #A3ADBB;
+  --shadow-card: none;
+  --shadow-overlay: 0 4px 16px rgba(0,0,0,0.45);
+  --focus-ring: 0 0 0 2px #14181F, 0 0 0 4px #7FA7E0;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface: #14181F;
+    --surface-subtle: #1B2029;
+    --line: #2C333E;
+    --line-strong: #6B7686;
+    --ink: #E8ECF2;
+    --ink-muted: #A3ADBB;
+    --akzent: #7FA7E0;
+    --akzent-strong: #A3C1EC;
+    --akzent-subtle: #1E2B40;
+    --on-akzent: #0F1A2B;
+    --smile-700: #F0C12E;
+    --smile-100: #3B3418;
+    --smile-200: #6A5A1E;
+    --status-success: #5CC08C;
+    --status-success-subtle: #163024;
+    --status-blocker: #F2836F;
+    --status-blocker-subtle: #3A1E1B;
+    --status-info: #A3ADBB;
+    --shadow-card: none;
+    --shadow-overlay: 0 4px 16px rgba(0,0,0,0.45);
+    --focus-ring: 0 0 0 2px #14181F, 0 0 0 4px #7FA7E0;
+    color-scheme: dark;
+  }
+}
+:root {
+  --font-sans: Inter, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 64px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-full: 9999px;
+  --control-height: 44px;
+  --control-height-lg: 56px;
+  --bubble-max: 640px;
+  --avatar-size: 32px;
+  --icon-size: 20px;
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --easing: cubic-bezier(0.2, 0, 0, 1);
+}
+.text-display { font-family: var(--font-sans); font-size: 48px; line-height: 52px; font-weight: 600; }
+.text-title { font-family: var(--font-sans); font-size: 28px; line-height: 34px; font-weight: 600; }
+.text-heading { font-family: var(--font-sans); font-size: 20px; line-height: 28px; font-weight: 600; }
+.text-bubble { font-family: var(--font-sans); font-size: 17px; line-height: 26px; font-weight: 400; }
+.text-body { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; }
+.text-label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; }
+.text-small { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.text-mono { font-family: var(--font-mono); font-size: 13px; line-height: 18px; font-weight: 500; }
+.text-slide-title { font-family: var(--font-sans); font-size: 40px; line-height: 48px; font-weight: 600; }
+.text-slide-body { font-family: var(--font-sans); font-size: 22px; line-height: 32px; font-weight: 400; }
+.text-slide-mono { font-family: var(--font-mono); font-size: 18px; line-height: 26px; font-weight: 500; }
+.text-slide-caption { font-family: var(--font-sans); font-size: 16px; line-height: 22px; font-weight: 400; }
