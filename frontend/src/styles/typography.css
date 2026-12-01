@@ -1,0 +1,14 @@
+/* Textstile aus Figma (SMILE/…) als Utility-Klassen */
+.t-display { font: 600 48px/52px var(--font-sans); }
+.t-title   { font: 600 28px/34px var(--font-sans); }
+.t-heading { font: 600 20px/28px var(--font-sans); }
+.t-bubble  { font: 400 17px/26px var(--font-sans); }
+.t-body    { font: 400 16px/24px var(--font-sans); }
+.t-label   { font: 600 14px/20px var(--font-sans); }
+.t-small   { font: 400 14px/20px var(--font-sans); }
+.t-mono    { font: 500 13px/18px var(--font-mono); }
+
+.c-ink    { color: var(--color-ink); }
+.c-muted  { color: var(--color-ink-muted); }
+.c-akzent { color: var(--color-akzent); }
+.c-danger { color: var(--color-danger); }

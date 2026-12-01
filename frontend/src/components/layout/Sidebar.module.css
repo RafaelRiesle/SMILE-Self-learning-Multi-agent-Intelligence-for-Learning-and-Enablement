@@ -1,0 +1,173 @@
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-24);
+  width: var(--sidebar-width);
+  height: 100vh;
+  padding: var(--space-24) var(--space-16);
+  background: var(--color-surface-subtle);
+  border-right: 1px solid var(--color-line);
+  overflow-y: auto;
+  transition: width 0.2s ease;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 72px;
+}
+
+.logo {
+  width: 132px;
+  height: 45.08px;
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+/* Einklappen */
+.collapseButton {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+  height: 44px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--radius-6);
+  font: 600 14px/20px var(--font-sans);
+  color: var(--color-akzent);
+  white-space: nowrap;
+}
+
+.collapseButton:hover {
+  background: var(--color-akzent-subtle);
+}
+
+/* Hauptnavigation */
+.mainNav {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  min-height: 44px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--radius-6);
+  font: 400 16px/24px var(--font-sans);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+a.navItem:hover {
+  background: #eceef2;
+}
+
+.active,
+a.active:hover {
+  background: var(--color-akzent-subtle);
+  border-radius: var(--radius-8);
+  font: 600 14px/20px var(--font-sans);
+  color: var(--color-ink);
+}
+
+/* Benachrichtigungen + Profil */
+.account {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.divider {
+  height: 1px;
+  background: var(--color-akzent-subtle);
+}
+
+.bellItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--radius-6);
+  font: 600 14px/20px var(--font-sans);
+  color: var(--color-akzent);
+  white-space: nowrap;
+}
+
+.bellItem:hover {
+  background: #eceef2;
+}
+
+.bellItem.active {
+  border-radius: var(--radius-6);
+  color: var(--color-akzent);
+}
+
+.profileItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  height: 56px;
+  min-height: 44px;
+  padding: 0 8px 0 var(--space-12);
+  border-radius: var(--radius-8);
+}
+
+a.profileItem:hover {
+  background: #eceef2;
+}
+
+.activeProfile,
+a.activeProfile:hover {
+  background: var(--color-akzent-subtle);
+}
+
+.profileText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.profileText span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profileArrow {
+  font: 400 16px/24px var(--font-sans);
+  color: var(--color-ink-muted);
+}
+
+/* Eingeklappter Zustand */
+.collapsed {
+  width: var(--sidebar-width-collapsed);
+}
+
+.collapsed .text {
+  display: none;
+}
+
+.collapsed .collapseButton,
+.collapsed .navItem,
+.collapsed .bellItem,
+.collapsed .profileItem {
+  justify-content: center;
+  padding: 0;
+}

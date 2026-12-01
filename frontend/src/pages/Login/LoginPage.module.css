@@ -1,0 +1,78 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--color-surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 112px;
+  padding-left: var(--space-32);
+}
+
+.logo {
+  width: 140px;
+  height: 47.81px;
+}
+
+.main {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-16) var(--space-64);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  width: 384px;
+  max-width: 100%;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.switch:hover {
+  text-decoration: underline;
+}
+
+.greeting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.submit {
+  width: 100%;
+  height: 48px;
+}
+
+/* Gesperrter Button bleibt optisch wie im Design */
+.submit:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.submit[aria-busy='true'] {
+  opacity: 0.8;
+}
+
+.center {
+  text-align: center;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 72px;
+}

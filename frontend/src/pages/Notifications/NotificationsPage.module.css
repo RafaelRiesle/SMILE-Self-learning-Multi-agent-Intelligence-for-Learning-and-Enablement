@@ -1,0 +1,140 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: var(--space-32) var(--content-padding-x);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Erlaubnis */
+.permission {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.permissionText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.permissionAction {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-8);
+  width: 292px;
+}
+
+.permissionButton {
+  width: 100%;
+}
+
+/* Rhythmus */
+.rhythms {
+  display: flex;
+  gap: 16px;
+}
+
+.rhythm {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+  min-height: 148px;
+  padding: var(--space-16);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-8);
+}
+
+.rhythm:hover {
+  background: var(--color-surface-subtle);
+}
+
+/* Detailgrad */
+.details {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.detail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  height: 44px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-6);
+  font: 600 14px/20px var(--font-sans);
+  color: var(--color-akzent);
+}
+
+.detail:hover {
+  background: var(--color-surface-subtle);
+}
+
+.detail_short { width: 132px; }
+.detail_reasoned { width: 220px; }
+
+.selected,
+.selected:hover {
+  background: var(--color-akzent-subtle);
+}
+
+/* Fußzeile */
+.footerRow {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.footerText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.readRights {
+  width: 200px;
+}
+
+@media (max-width: 1000px) {
+  .permission,
+  .rhythms,
+  .footerRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .permissionAction {
+    width: 100%;
+  }
+  .rhythm {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .content {
+    padding: var(--space-24);
+  }
+}
