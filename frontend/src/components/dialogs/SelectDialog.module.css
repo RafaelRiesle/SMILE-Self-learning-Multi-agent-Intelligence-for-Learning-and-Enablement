@@ -1,0 +1,41 @@
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+}
+
+.option,
+.cancel {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 46px;
+  min-height: 44px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-6);
+}
+
+.option {
+  border: 1px solid var(--color-line-strong);
+}
+
+.option:hover {
+  background: var(--color-surface-subtle);
+}
+
+.selected {
+  background: var(--color-akzent-subtle);
+}
+
+.selected:hover {
+  background: var(--color-akzent-subtle);
+}
+
+.cancel {
+  justify-content: center;
+}
+
+.cancel:hover span {
+  text-decoration: underline;
+}
