@@ -1,0 +1,293 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: calc(100vh - var(--header-height));
+  padding: var(--space-24) var(--content-padding-x);
+}
+
+.chatEmpty {
+  padding-top: 0;
+}
+
+.center {
+  text-align: center;
+}
+
+/* Einstieg */
+.welcome {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-16);
+  width: 100%;
+  text-align: center;
+}
+
+.welcomeText {
+  max-width: var(--chat-column);
+}
+
+.entry {
+  width: 480px;
+  max-width: 100%;
+}
+
+.profileContext {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-8);
+}
+
+.profileContext > span {
+  display: inline-flex;
+  gap: var(--space-8);
+}
+
+/* Letzte Gespräche (ergänzt) */
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 480px;
+  max-width: 100%;
+  margin-top: var(--space-16);
+  text-align: left;
+}
+
+.recent ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.recentItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-6);
+}
+
+.recentItem:hover {
+  background: var(--color-surface-subtle);
+}
+
+.recentItem .t-body {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recentItem .t-small {
+  flex-shrink: 0;
+}
+
+/* Gespräch */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: var(--chat-column);
+  min-height: 44px;
+}
+
+.actionButtons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.deleteButton {
+  min-height: 44px;
+}
+
+.deleteButton:hover {
+  color: var(--color-danger);
+  text-decoration: underline;
+}
+
+.error {
+  width: 100%;
+  max-width: var(--chat-column);
+  padding-bottom: var(--space-8);
+}
+
+.newChat {
+  width: 106px;
+  font-weight: 400;
+}
+
+.history {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-16);
+  width: 100%;
+  max-width: var(--chat-column);
+  min-height: 0;
+  padding: var(--space-16) 0;
+  overflow-x: clip;
+  overflow-y: auto;
+}
+
+.contextNote {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-16);
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-8);
+  color: var(--color-ink-muted);
+}
+
+.userRow {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+}
+
+.userBubble {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 640px;
+  max-width: 100%;
+  padding: 16px;
+  background: var(--color-surface-subtle);
+  border-radius: 8px;
+}
+
+.recommendation {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-start;
+  gap: var(--space-12);
+}
+
+.col640 {
+  max-width: 640px;
+}
+
+.detailsToggle {
+  min-height: 44px;
+}
+
+.detailsToggle:hover {
+  text-decoration: underline;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 100%;
+  max-width: 640px;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.promptBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-8);
+}
+
+.applyMethod {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.applyButton {
+  width: 250px;
+}
+
+/* Eingabe */
+.composer {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-12);
+  width: 100%;
+  max-width: var(--chat-column);
+}
+
+.composerField {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  height: 56px;
+  padding: 0 var(--space-12) 0 var(--space-16);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-6);
+}
+
+.composerField:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+.composerInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: 400 16px/24px var(--font-sans);
+  color: var(--color-ink);
+}
+
+.composerInput:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.composerInput::placeholder {
+  color: var(--color-ink-muted);
+  opacity: 1;
+}
+
+.sendButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-6);
+  background: var(--color-akzent);
+  color: var(--color-on-akzent);
+  font: 600 20px/28px var(--font-sans);
+}
+
+.sendButton:disabled {
+  cursor: default;
+}
+
+.sendButton:hover:not(:disabled) {
+  background: var(--color-akzent-hover);
+}
+
+@media (max-width: 900px) {
+  .chat {
+    padding-left: var(--space-24);
+    padding-right: var(--space-24);
+  }
+}
