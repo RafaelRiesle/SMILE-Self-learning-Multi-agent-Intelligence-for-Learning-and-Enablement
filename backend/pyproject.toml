@@ -1,7 +1,7 @@
 [project]
-name = "SMILE-Self-learning-Multi-agent-Intelligence-for-Learning-and-Enablement"
+name = "smile-backend"
 version = "0.1.0"
-description = "Add your description here"
+description = "SMILE – Self-learning Multi-agent Intelligence for Learning and Enablement (Backend)"
 readme = "README.md"
 requires-python = ">=3.13"
 authors = [
@@ -15,24 +15,21 @@ authors = [
 dependencies = [
     "pydantic[email]>=2.12",
     "pydantic-settings>=2.16",
-    # Web-API und Aufruf des Agent-Service
     "httpx>=0.28",
     "fastapi>=0.165",
     "uvicorn[standard]>=0.38",
-    # Datenbank (PostgreSQL)
     "sqlalchemy[asyncio]>=2.0.40",
     "asyncpg>=0.30",
     "alembic>=1.16",
-    # Passwort-Hashing
     "argon2-cffi>=25.1",
-    "python-dotenv>=1.1",
-    "pre-commit>=4.7.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "pytest-asyncio>=1.0",
     "ruff>=0.14",
+    "pre-commit>=4.7.0",
 ]
 
 [tool.uv]
@@ -43,6 +40,7 @@ package = false
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 120
@@ -53,4 +51,4 @@ extend-exclude = ["alembic/versions"]
 quote-style = "single"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "BLE"]
+select = ["E", "F", "I", "UP", "B", "BLE", "ASYNC", "SIM", "RUF"]
