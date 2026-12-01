@@ -1,0 +1,162 @@
+/* Gemeinsame Styles der Home-Seite und ihrer Abschnitte */
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  padding: var(--space-32) var(--content-padding-x);
+}
+
+.greeting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.weekRow,
+.cardRow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-16);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.sectionTight {
+  gap: var(--space-8);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.sectionHeaderPad {
+  padding-bottom: var(--space-12);
+}
+
+/* Karten */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-16);
+  border-radius: var(--radius-8);
+}
+
+.cardOutlined {
+  border: 1px solid var(--color-line);
+}
+
+.cardFilled {
+  background: var(--color-surface-subtle);
+}
+
+.flex1 {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.stack4 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* KI-Kompass */
+.compass {
+  flex: 0 1 664px;
+  min-width: 0;
+}
+
+.compassTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.metric {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.compassAction {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+}
+
+.compassAction:hover .compassActionLabel {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Wochen-Update */
+.updateRhythm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* Modelle */
+.modelCard {
+  min-height: 216px;
+}
+
+/* KI-Erkenntnisse */
+.newsCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-height: 44px;
+  padding: var(--space-16);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-6);
+  transition: background-color 0.15s ease;
+}
+
+.newsCard:hover {
+  background: var(--color-surface-subtle);
+}
+
+.newsMeta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  color: var(--color-ink-muted);
+}
+
+@media (max-width: 1100px) {
+  .weekRow,
+  .cardRow {
+    flex-direction: column;
+  }
+  .compass {
+    flex-basis: auto;
+  }
+  .modelCard {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .content {
+    padding: var(--space-24);
+  }
+  .sectionHeader {
+    flex-wrap: wrap;
+  }
+}
