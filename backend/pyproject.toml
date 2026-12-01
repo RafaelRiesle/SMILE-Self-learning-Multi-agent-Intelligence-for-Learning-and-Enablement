@@ -10,7 +10,6 @@ authors = [
   { name = "Paul Gall", email = "Paul.Gall@Student.Reutlingen-University.DE" },
   { name = "Carolina Rating de la Peña", email = "Carolina.Rating_de_la_pena@Student.Reutlingen-University.DE" },
   { name = "Rafael Riesle", email = "Rafael.Riesle@Student.Reutlingen-University.DE" },
-  { name = "Ahmet Topal", email = "Ahmet.Topal@Student.Reutlingen-University.DE" }
 ]
 
 dependencies = [
