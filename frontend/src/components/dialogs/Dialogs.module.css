@@ -1,0 +1,47 @@
+.stack12 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 100%;
+}
+
+.infoBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-12) var(--space-16);
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-8);
+}
+
+.gap8 { gap: var(--space-8); }
+.pad16 { padding: var(--space-16); }
+
+.noteBox {
+  width: 100%;
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-8);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-16);
+}
+
+.w256 { width: 256px; height: 46px; }
+.w228 { width: 228px; }
+.w180 { width: 180px; }
+
+.textButton {
+  min-height: 44px;
+  font: 400 14px/20px var(--font-sans);
+  color: var(--color-ink-muted);
+}
+
+.textButton:hover {
+  text-decoration: underline;
+}

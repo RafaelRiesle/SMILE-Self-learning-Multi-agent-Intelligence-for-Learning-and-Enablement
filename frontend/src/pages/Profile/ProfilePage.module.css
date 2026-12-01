@@ -1,0 +1,144 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  padding: var(--space-32) var(--content-padding-x);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-32);
+}
+
+.mainColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+  flex: 0 1 640px;
+  min-width: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  max-width: 632px;
+}
+
+.formActions {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+}
+
+.saveButton {
+  width: 204px;
+  height: 46px;
+}
+
+.cancel {
+  width: 120px;
+  min-height: 44px;
+  text-align: left;
+}
+
+.cancel:hover {
+  color: var(--color-ink);
+}
+
+.saveStatus {
+  min-height: 18px;
+}
+
+/* Rechte Infospalte */
+.infoPanel {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 384px;
+  gap: var(--space-16);
+  padding: var(--space-24);
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-8);
+}
+
+.divider {
+  height: 1px;
+  background: var(--color-line);
+}
+
+.activity {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.logout {
+  align-self: flex-start;
+  width: 140px;
+  margin-top: var(--space-4);
+}
+
+.activityLink {
+  align-items: center;
+  height: 44px;
+}
+
+/* Verbundene Services */
+.services {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.servicesHeading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.serviceList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.serviceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  min-height: 44px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-6);
+}
+
+.serviceLabel {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+@media (max-width: 1100px) {
+  .settings {
+    flex-direction: column;
+  }
+  .mainColumn,
+  .infoPanel {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .content {
+    padding: var(--space-24);
+  }
+}

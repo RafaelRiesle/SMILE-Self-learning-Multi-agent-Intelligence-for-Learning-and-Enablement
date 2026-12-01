@@ -1,0 +1,26 @@
+.link {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  font: 600 14px/20px var(--font-sans);
+}
+
+.link:hover .label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.spread {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+}
+
+.arrowLarge {
+  font: 600 20px/28px var(--font-sans);
+}
+
+.ink { color: var(--color-ink); }
+.akzent { color: var(--color-akzent); }
+.muted { color: var(--color-ink-muted); font-weight: 400; }
