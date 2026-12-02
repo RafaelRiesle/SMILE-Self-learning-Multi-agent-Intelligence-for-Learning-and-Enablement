@@ -432,7 +432,7 @@ One workflow `.github/workflows/ci.yml` for PRs into `dev` and `main`. It uses t
 
 - **changes:** a job that evaluates `git diff` in the shell (no third-party action) and exposes which services changed. Other jobs depend on it via `if:`. Do not use workflow-level `paths:`, because skipped required checks would stay "Expected".
 - **agent:** `make check-agent`.
-- **backend:** PostgreSQL 17 service with database `smile_test` (UTF8), then `make check-backend`.
+- **backend:** PostgreSQL 17 service with database `smile_test` (UTF8), then `make check-backend`. Run the job on the runner with the service port mapped to `localhost` (not as a container job): `check-backend` resets the test schema only for a database ending in `_test` on `localhost` or `127.0.0.1`.
 - **frontend:** Node from `.nvmrc`, `make check-frontend` (includes Playwright).
 - **guard:** fails if `CLAUDE.md`, `CLAUDE.local.md` or `GEMINI.md` exists anywhere in the repo.
 
