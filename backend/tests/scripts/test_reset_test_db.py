@@ -4,7 +4,7 @@ import pytest
 
 from scripts.reset_test_db import SchemaResetter, UnsafeDatabaseError, main
 
-PASSWORD = 'geheimes-test-passwort'
+PASSWORD = 'secret-test-password'
 
 
 @pytest.mark.parametrize('host', ['localhost', '127.0.0.1'])
@@ -24,25 +24,35 @@ def test_check_safe_remote_host_raises(host: str) -> None:
         SchemaResetter(f'postgresql+asyncpg://smile:{PASSWORD}@{host}:5432/smile_test').check_safe()
 
 
-def test_main_unsafe_url_returns_error_without_printing_password(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize('query', ['?host=prod-db.example.com', '?port=6543', '?ssl=require'])
+def test_check_safe_url_with_query_raises(query: str) -> None:
+    # asyncpg connects to ?host= instead of the URL host, so any query could bypass the host check.
+    with pytest.raises(UnsafeDatabaseError, match='query'):
+        SchemaResetter(f'postgresql+asyncpg://smile:{PASSWORD}@localhost:5432/smile_test{query}').check_safe()
+
+
+@pytest.mark.parametrize(
+    'url',
+    [
+        f'postgresql+asyncpg://smile:{PASSWORD}@db.example.com:5432/smile',  # remote host, no _test suffix
+        f'postgresql+asyncpg://smile:se@{PASSWORD}@localhost:5432/smile_test',  # '@' moves part of it into the host
+        f'postgresql+asyncpg://smile:{PASSWORD}@localhost:5432/smile_test?host=prod-db.example.com',
+        f'postgresql+asyncpg://smile:{PASSWORD}@localhost:abc/smile_test',  # port is not a number
+        f'not-a-url-{PASSWORD}',
+    ],
+)
+def test_main_bad_url_returns_error_without_printing_password(
+    url: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv('SMILE_TEST_DATABASE_URL', f'postgresql+asyncpg://smile:{PASSWORD}@db.example.com:5432/smile')
+    monkeypatch.setenv('SMILE_TEST_DATABASE_URL', url)
     assert main() == 1
     out, err = capsys.readouterr()
     assert 'Nothing was deleted' in err
     assert PASSWORD not in out + err
+    assert 'prod-db' not in out + err
 
 
 def test_main_missing_url_returns_error(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.delenv('SMILE_TEST_DATABASE_URL', raising=False)
     assert main() == 1
     assert 'SMILE_TEST_DATABASE_URL' in capsys.readouterr().err
-
-
-def test_main_malformed_url_returns_error(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    monkeypatch.setenv('SMILE_TEST_DATABASE_URL', f'kein-url-{PASSWORD}')
-    assert main() == 1
-    out, err = capsys.readouterr()
-    assert 'Nothing was deleted' in err
-    assert PASSWORD not in out + err

@@ -30,17 +30,15 @@ class SchemaResetter:
         """Parse the database URL; raises ArgumentError if it is not a valid SQLAlchemy URL."""
         self._url: URL = make_url(url)
 
-    @property
-    def target(self) -> str:
-        """Return 'database on host' for messages; never includes the password."""
-        return f'{self._url.database} on {self._url.host}'
-
     def check_safe(self) -> None:
-        """Raise UnsafeDatabaseError unless the database name ends in _test and the host is local."""
-        if not (self._url.database or '').endswith(TEST_SUFFIX):
-            raise UnsafeDatabaseError(f'the database name "{self._url.database}" does not end in "{TEST_SUFFIX}"')
+        """Raise UnsafeDatabaseError unless the URL is a local database ending in _test without query options."""
+        # Messages never contain parsed URL parts: a password with '@' or '/' would leak into host or database.
+        if self._url.query:
+            raise UnsafeDatabaseError('the URL has query options (e.g. ?host=), which could point to another server')
         if self._url.host not in ALLOWED_HOSTS:
-            raise UnsafeDatabaseError(f'the host "{self._url.host}" is not localhost or 127.0.0.1')
+            raise UnsafeDatabaseError('the host is not localhost or 127.0.0.1')
+        if not (self._url.database or '').endswith(TEST_SUFFIX):
+            raise UnsafeDatabaseError(f'the database name does not end in "{TEST_SUFFIX}"')
 
     async def reset(self) -> None:
         """Drop the public schema with everything in it and create it again, empty."""
@@ -63,18 +61,19 @@ def main() -> int:
     try:
         resetter = SchemaResetter(url)
         resetter.check_safe()
-    except ArgumentError:
+    except (ArgumentError, ValueError):  # ValueError: e.g. a port that is not a number
         print('SMILE_TEST_DATABASE_URL is not a valid database URL. Nothing was deleted.', file=sys.stderr)
         return 1
     except UnsafeDatabaseError as exc:
         print(
             f'Refusing to reset the test schema: {exc}. Nothing was deleted. '
-            'SMILE_TEST_DATABASE_URL must point to a database ending in _test on localhost or 127.0.0.1.',
+            'SMILE_TEST_DATABASE_URL must point to a database ending in _test on localhost or 127.0.0.1, '
+            'without query options; a password with URL characters (@ / : # ?) must be percent-encoded.',
             file=sys.stderr,
         )
         return 1
     asyncio.run(resetter.reset())
-    print(f'Reset schema public of test database {resetter.target}.')
+    print('Reset schema public of the local test database.')
     return 0
 
 
