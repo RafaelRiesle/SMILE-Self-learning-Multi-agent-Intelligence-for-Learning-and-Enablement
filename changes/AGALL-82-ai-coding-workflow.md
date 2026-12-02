@@ -93,6 +93,7 @@ Phase 4 (CI) must not be merged before that fix is on `dev`.
 
 1. **`parts/`:** separate fix ticket (see above). Before that ticket, scan with `git check-ignore` whether `lib/`, `build/` or other Python patterns swallow further source files in `agent/`, `backend/` or `frontend/`, and report the result.
 2. **Claude Code version:** AGENTS.md is read directly from 2.1.277; before 2.1.281 some sessions could not load it. The team minimum is **2.1.283**, because `/doctor prompt-audit` (sprint audit) needs it. Use this wording in ADR 0001. Before phase 3, check the breaking changes of 2.1.282–2.1.283 against `.claude/settings.json`, especially that sessions may start in auto mode when telemetry is off, and report what affects us.
+   **Checked before phase 3:** since 2.1.283, interactive sessions without a configured permission mode start in auto mode (the docs now say: every terminal and VS Code session). Ask and deny rules still apply in auto mode; everything else is approved by the classifier. Decision: `.claude/settings.json` sets `permissions.defaultMode: "default"` (project settings may set it, not `auto` or `bypassPermissions`; VS Code ignores it for the start mode). Other changes in 2.1.282–2.1.283 (OTel variables ignored in project settings, mid-pattern `:*` Bash rules, reserved skill namespaces) do not affect our settings.
 3. **Tool registration (`agent/AGENTS.md:48`):**
    - Static tools without user context (e.g. `CalendarTools`) are registered once in `_build`.
    - Tools that depend on the user or their enabled services are passed per request via `ask(toolsets=...)`, like the MCP toolsets.
@@ -341,7 +342,8 @@ Goal: rules without exceptions are enforced technically in Claude Code. Everythi
 
 - **After every edit** of a `.py` file in `agent/` or `backend/`: `uv run ruff format <file>` in that service.
 - **Stop hook:** `scripts/agent-quick-check.sh`.
-  - It detects changed services via `git diff --name-only`.
+  - It detects changed services via `git diff --name-only` against the merge base with `origin/dev` (committed, uncommitted and untracked files).
+  - If `node`/`npm` are not on the PATH but `~/.nvm/nvm.sh` exists, it loads nvm and runs `nvm use` (reads `.nvmrc`) before the frontend lint; only if that fails too does it skip the lint with a hint. Fixture tests: `scripts/tests/test-agent-quick-check.sh`.
   - It runs fast checks only: `ruff check` and `ty check`; for the frontend, `npm run lint`.
   - On failure: output to stderr, exit code 2.
   - No tests, no DB, no Docker, no network. It must finish within about two seconds per service. Heavy checks (`make check-*`, Playwright, DB) run before commit and in CI.
@@ -353,6 +355,8 @@ Goal: rules without exceptions are enforced technically in Claude Code. Everythi
 - **If Antigravity supports project-level settings or hooks that can be committed** without a `GEMINI.md`, propose a configuration equivalent to 3a and 3b and show it in the plan.
 - **If not:** list the recommended manual settings in the PR description. Examples: no auto-run for terminal commands, review before file changes. Humans copy them to the Confluence setup page.
 - **Never create `GEMINI.md`.**
+
+Phase 3 decision: Antigravity supports committed workspace hooks (`.agents/hooks.json`), but nobody on the team can test them yet and their exit codes, working directory and trust prompt are not documented. Phase 3 therefore lists manual settings only; a level-2 follow-up ticket ("Antigravity-Hooks einrichten und testen") adds `.agents/hooks.json` once someone uses Antigravity and can run the 3f tool check. Workspace permissions have no committable file (UI only).
 
 ### 3d Skill `/ticket`
 
@@ -405,10 +409,12 @@ Two modes:
 Add the Atlassian Rovo MCP server with project scope (no secrets; everyone signs in with their own account):
 
 ```
-claude mcp add --transport http atlassian --scope project https://mcp.atlassian.com/v1/mcp/authv2
+claude mcp add --transport http atlassian --scope project https://mcp.atlassian.com/v2/mcp
 ```
 
 Note in the PR: this is the connection for developing, not smile's own `mcp-jira` container.
+
+Phase 3 decision: the endpoint is v2 (Atlassian's recommended endpoint; its tool list is documented only for v2) instead of `/v1/mcp/authv2`. Confluence write tools and the generic `executeWrite` / `executeDestructive` proxies are denied (Confluence is maintained by hand only); Jira write tools ask; read tools are allowed.
 
 ### 3f Manual steps for humans (list in the PR description)
 
@@ -500,8 +506,8 @@ A CI job `contracts` runs `uv run pytest tests/contracts` without DB on **every*
 - [x] Phase 0: inventory and plan
 - [x] Fix ticket `parts/` (separate, prerequisite for phase 4): met by `2a684a4`
 - [x] Phase 1: AGENTS.md, language rule, templates, ADRs, PR template, follow-up ticket drafts (PR 1, #15)
-- [ ] Phase 2: developer environment, `Makefile`, version pins (PR 2)
-- [ ] Phase 3: `.claude/settings.json`, fast hooks, Antigravity settings, `/ticket`, `.mcp.json` (PR 3)
+- [x] Phase 2: developer environment, `Makefile`, version pins (PR 2, #16)
+- [x] Phase 3: `.claude/settings.json`, fast hooks, Antigravity settings, `/ticket`, `.mcp.json` (PR 3)
 - [ ] Manual: run the new Docker commands once on a machine with Docker, then remove their `TODO prüfen` markers
 - [ ] Manual: tool check on a test branch (3f); optional ticket template in Jira
 - [ ] Phase 4: CI pipeline (PR 4)
@@ -516,7 +522,7 @@ A CI job `contracts` runs `uv run pytest tests/contracts` without DB on **every*
 
 ## Open questions
 
-- Should the hooks from 3b apply to everyone right away, or be tried by one person first?
+- None. Resolved in phase 3: the hooks from 3b apply to everyone right away; the Stop hook gives one feedback round (`stop_hook_active`), so it cannot loop.
 
 ---
 
