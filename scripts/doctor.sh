@@ -24,6 +24,9 @@ version_lt() {
 	local i
 	for i in 0 1 2; do
 		local x=${a[i]:-0} y=${b[i]:-0}
+		# Keep only leading digits, so suffixes like 300-beta do not break the arithmetic.
+		x=${x%%[^0-9]*} y=${y%%[^0-9]*}
+		x=${x:-0} y=${y:-0}
 		if ((x < y)); then return 0; fi
 		if ((x > y)); then return 1; fi
 	done
@@ -71,10 +74,18 @@ else
 	fail 'docker not found' 'install Docker Desktop: https://docs.docker.com/get-started/get-docker/ (WSL 2: enable WSL integration)'
 fi
 
+# Values that docker compose needs to start even the db alone; only checked for being non-empty, never printed.
 if [ -f .env ]; then
-	ok '.env exists (values are not checked here)'
+	ok '.env exists'
+	for name in POSTGRES_PASSWORD AGENT_TOKEN; do
+		if grep -Eq "^[[:space:]]*${name}[[:space:]]*=[[:space:]]*[^[:space:]#]" .env; then
+			ok "$name is set in .env"
+		else
+			fail "$name is empty in .env" "set a value in .env (any random string works locally)"
+		fi
+	done
 else
-	fail '.env missing' 'make setup (copies .env.template), then fill in the values'
+	warn '.env missing' 'make setup (copies .env.template), then fill in POSTGRES_PASSWORD and AGENT_TOKEN'
 fi
 
 if command -v claude >/dev/null 2>&1; then

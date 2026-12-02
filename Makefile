@@ -20,12 +20,19 @@ export UV_SYSTEM_CERTS
 # Backend tests and alembic use the test database of the local db container. Default: built from
 # POSTGRES_PASSWORD in .env. Set SMILE_TEST_DATABASE_URL yourself (e.g. in CI, or if the password
 # contains URL characters like @ / : #). Recipes only use $$SMILE_TEST_DATABASE_URL, so make never echoes it.
-ENV_DB_PASSWORD := $(shell sed -n "s/^POSTGRES_PASSWORD=[\"']\{0,1\}\([^\"']*\)[\"']\{0,1\}[[:space:]]*$$/\1/p" .env 2>/dev/null)
+# Tolerates spaces around =, a trailing " # comment" and quotes; the last POSTGRES_PASSWORD line wins.
+ENV_DB_PASSWORD := $(shell sed -n 's/^[[:space:]]*POSTGRES_PASSWORD[[:space:]]*=[[:space:]]*//p' .env 2>/dev/null \
+	| tail -n 1 | sed -e 's/[[:space:]]\{1,\}\#.*$$//' -e 's/[[:space:]]*$$//' -e "s/^[\"']//" -e "s/[\"']$$//")
 ifeq ($(ENV_DB_PASSWORD),)
 ENV_DB_PASSWORD := smile
 endif
 SMILE_TEST_DATABASE_URL ?= postgresql+asyncpg://smile:$(ENV_DB_PASSWORD)@localhost:5432/smile_test
 export SMILE_TEST_DATABASE_URL
+
+# Shared guard for targets that use docker compose: CLI present, daemon running, .env present.
+REQUIRE_DOCKER = command -v docker >/dev/null 2>&1 || { echo 'docker not found. Run make doctor for the fix.' >&2; exit 1; }; \
+	docker info >/dev/null 2>&1 || { echo 'Docker is not running. Start Docker Desktop, then try again.' >&2; exit 1; }; \
+	[ -f .env ] || { echo '.env missing. Run make setup and fill in POSTGRES_PASSWORD and AGENT_TOKEN.' >&2; exit 1; }
 
 .PHONY: help doctor setup test-db check check-agent check-backend check-frontend up down
 
@@ -66,9 +73,9 @@ setup:
 	fi
 
 test-db:
-	@command -v docker >/dev/null 2>&1 || { echo 'docker not found. Run make doctor for the fix.' >&2; exit 1; }
+	@$(REQUIRE_DOCKER)
 	@echo '== starting db (127.0.0.1:5432)'
-	@$(COMPOSE) up -d --wait db || { echo 'db did not start. Is .env filled in? Run make doctor.' >&2; exit 1; }
+	@$(COMPOSE) up -d --wait db || { echo 'db did not start (see above). Run make doctor.' >&2; exit 1; }
 	@if $(COMPOSE) exec -T db psql -U smile -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'smile_test'" | grep -q 1; then \
 		echo 'Database smile_test exists.'; \
 	else \
@@ -100,11 +107,11 @@ check-frontend:
 		echo 'frontend checks failed (see above). Dependencies or browser missing? make setup' >&2; exit 1; }
 
 up:
-	@command -v docker >/dev/null 2>&1 || { echo 'docker not found. Run make doctor for the fix.' >&2; exit 1; }
-	@$(COMPOSE) up -d --build || { echo 'Stack did not start. Is .env filled in? Run make doctor.' >&2; exit 1; }
+	@$(REQUIRE_DOCKER)
+	@$(COMPOSE) up -d --build || { echo 'Stack did not start (see above). Run make doctor.' >&2; exit 1; }
 	@echo 'smile runs on http://localhost:8080 (or the WEB_PORT set in .env). Logs: docker compose logs -f <service>'
 
 down:
-	@command -v docker >/dev/null 2>&1 || { echo 'docker not found. Run make doctor for the fix.' >&2; exit 1; }
+	@$(REQUIRE_DOCKER)
 	@$(COMPOSE) down
 	@echo 'Stopped. Data stays in volume db-data (docker compose down -v deletes it).'
