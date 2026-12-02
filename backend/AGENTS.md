@@ -12,8 +12,8 @@ Default URL: `postgresql+asyncpg://smile:smile@localhost:5432/smile_test`; overr
 
 ```bash
 uv sync
-docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d db   # from repo root; port 127.0.0.1:5432 <!-- TODO prüfen -->
-docker compose exec db createdb -U smile smile_test   # once <!-- TODO prüfen -->
+make test-db         # from repo root: starts db on 127.0.0.1:5432, creates smile_test <!-- TODO prüfen -->
+make check-backend   # from repo root: all checks below incl. alembic, URL built from .env <!-- TODO prüfen -->
 SMILE_TEST_DATABASE_URL=postgresql+asyncpg://smile:<POSTGRES_PASSWORD>@localhost:5432/smile_test uv run pytest
 uv run ty check && uv run ruff check . && uv run ruff format --check .
 uv run alembic upgrade head                          # bring the schema up to date
