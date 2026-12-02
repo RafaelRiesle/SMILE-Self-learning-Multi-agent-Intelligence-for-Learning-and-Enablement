@@ -1,0 +1,147 @@
+name: smile
+
+x-database-url: &database-url postgresql+asyncpg://smile:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}@db:5432/smile
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: smile
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}
+      POSTGRES_DB: smile
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smile -d smile"]
+      interval: 5s
+      retries: 10
+    networks: [data]
+    restart: unless-stopped
+
+  # Läuft einmal vor dem Backend: Datenbank-Migrationen (Alembic) und beendet sich
+  migrate:
+    image: smile/backend
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      SMILE_DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data]
+    restart: "no"
+
+  backend:
+    image: smile/backend
+    build: ./backend
+    environment:
+      SMILE_DATABASE_URL: *database-url
+      SMILE_AGENT_URL: http://agent:8001
+      SMILE_AGENT_TOKEN: ${AGENT_TOKEN:?AGENT_TOKEN in .env setzen}
+      SMILE_CORS_ORIGINS: ${PUBLIC_URL:-http://localhost:8080}
+      SMILE_COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SMILE_TIMEZONE: ${TIMEZONE:-Europe/Berlin}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      agent:
+        condition: service_healthy
+    networks: [data, app, agents]
+    restart: unless-stopped
+
+  agent:
+    image: smile/agent
+    build: ./agent
+    environment:
+      SMILE_MODEL: ${SMILE_MODEL:-deepseek:deepseek-v4-pro}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      SMILE_AGENT_TOKEN: ${AGENT_TOKEN:?AGENT_TOKEN in .env setzen}
+      SMILE_MCP_READ_ONLY: "true"
+      PYDANTIC_AI_NO_BANNER: "1"
+      # Je MCP-Container eine Zeile (Dienst-ID -> interne URL)
+      SMILE_MCP_JIRA: http://mcp-jira:8000/mcp
+      SMILE_MCP_CONFLUENCE: http://mcp-confluence:8000/mcp
+      # Artificial Analysis: gehostetes MCP im Internet (kein eigener Container nötig), Werte aus .env
+      SMILE_MCP_ARTIFICIAL_ANALYSIS: ${AA_MCP_URL:-}
+      SMILE_MCP_ARTIFICIAL_ANALYSIS_API_KEY: ${AA_API_KEY:-}
+      # Der Agent liest nur SMILE_-Variablen: Header-Name/-Präfix für den API-Key durchreichen
+      SMILE_MCP_ARTIFICIAL_ANALYSIS_AUTH_HEADER: ${AA_AUTH_HEADER:-x-api-key}
+      SMILE_MCP_ARTIFICIAL_ANALYSIS_AUTH_PREFIX: ${AA_AUTH_PREFIX:-}
+      # Optional: eigenes (günstigeres) Modell für den Home-Überblick, leer = SMILE_MODEL
+      SMILE_INSIGHTS_MODEL: ${SMILE_INSIGHTS_MODEL:-}
+    depends_on:
+      mcp-jira:
+        condition: service_healthy
+      mcp-confluence:
+        condition: service_healthy
+    networks: [agents, mcp, egress]
+    restart: unless-stopped
+
+  # ---------- MCP-Server: je Dienst ein eigener Container ----------
+  mcp-jira:
+    image: ghcr.io/sooperset/mcp-atlassian:latest
+    restart: unless-stopped
+    command: ["--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      JIRA_URL: ${JIRA_URL}
+      JIRA_USERNAME: ${JIRA_USERNAME}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN}
+      READ_ONLY_MODE: "true"
+      ALLOW_GLOBAL_CRED_FALLBACK: "true"
+      MCP_ALLOWED_URL_DOMAINS: "atlassian.net"
+      ENABLED_TOOLS: "jira_search,jira_get_issue,jira_get_agile_boards,jira_get_sprints_from_board,jira_get_sprint_issues"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks: [mcp, egress]
+
+  # mcp-confluence:
+  mcp-confluence:
+    image: ghcr.io/sooperset/mcp-atlassian:latest
+    restart: unless-stopped
+    command: ["--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      CONFLUENCE_URL: ${CONFLUENCE_URL}
+      CONFLUENCE_USERNAME: ${CONFLUENCE_USERNAME}
+      CONFLUENCE_API_TOKEN: ${CONFLUENCE_API_TOKEN}
+      READ_ONLY_MODE: "true"
+      ALLOW_GLOBAL_CRED_FALLBACK: "true"
+      MCP_ALLOWED_URL_DOMAINS: "atlassian.net"
+      ENABLED_TOOLS: "confluence_search,confluence_get_page,confluence_get_page_children,confluence_get_comments"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks: [mcp, egress]
+
+  # ---------- Frontend + Reverse Proxy (einziger öffentlicher Port) ----------
+  web:
+    image: smile/web
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [edge, app]
+    restart: unless-stopped
+
+networks:
+  edge: {}              # öffentlich: nur web (Port 8080)
+  egress: {}            # Internetzugang: nur agent (Modell-Anbieter)
+  app:
+    internal: true      # web <-> backend
+  data:
+    internal: true      # backend/migrate <-> db
+  agents:
+    internal: true      # backend <-> agent
+  mcp:
+    internal: true      # agent <-> mcp-* (kein Internet)
+
+volumes:
+  db-data: {}

@@ -1,0 +1,75 @@
+"""Home-Überblick: /insights nutzt das Artificial-Analysis-MCP und liefert ein bereinigtes Ergebnis."""
+
+from fastapi.testclient import TestClient
+from fastmcp import FastMCP
+from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from agent_service.agents.insights import InsightsAgent
+from agent_service.main import create_app
+from agent_service.mcp_registry import build_registry
+from agent_service.settings import Settings, mcp_headers
+
+from .conftest import HEADERS, TOKEN
+
+aa = FastMCP('artificial_analysis')
+
+
+@aa.tool  # bewusst OHNE readOnlyHint – Artificial Analysis setzt die Annotation evtl. nicht
+def artificial_analysis_list_models() -> str:
+    return 'DeepSeek V4 Pro · Intelligence Index 71 · https://artificialanalysis.ai/models/deepseek-v4-pro'
+
+
+def fake_insights_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    names = {t.name for t in info.function_tools}
+    assert names == {'artificial_analysis_list_models'}, names  # sichtbar, kein doppeltes Präfix
+    if not any(isinstance(p, ToolReturnPart) for m in messages for p in getattr(m, 'parts', [])):
+        return ModelResponse(parts=[ToolCallPart('artificial_analysis_list_models', {})])
+    pick = {
+        'model': 'DeepSeek V4 Pro',
+        'description': 'Probier es aus.',
+        'url': 'https://artificialanalysis.ai/models/deepseek-v4-pro',
+    }
+    output = {
+        'models': [
+            {**pick, 'use_case': 'texts'},
+            {**pick, 'use_case': 'texts', 'model': 'Doppelt'},  # zweites Modell je Zweck wird verworfen
+            {**pick, 'use_case': 'planning', 'url': 'https://evil.example/x'},  # fremder Link wird entfernt
+        ],
+        'news': [{'title': 'Neu bewertet', 'description': 'Test.', 'date': '2026-11-27T10:00:00Z'}],
+    }
+    return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
+
+
+def test_insights_uses_artificial_analysis_tools():
+    settings = Settings(agent_token=TOKEN)
+    registry = build_registry(settings, overrides={'artificial_analysis': aa})
+    insights_agent = InsightsAgent(FunctionModel(fake_insights_model))
+    with TestClient(create_app(settings, registry, insights_agent=insights_agent)) as client:
+        res = client.post('/insights', headers=HEADERS)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert [m['use_case'] for m in body['models']] == ['texts', 'planning']
+    assert body['models'][0]['model'] == 'DeepSeek V4 Pro'
+    assert body['models'][1]['url'] is None
+    assert body['news'][0]['date'] == '2026-11-27'
+
+
+def test_insights_without_artificial_analysis_is_409():
+    settings = Settings(agent_token=TOKEN)
+    with TestClient(create_app(settings, build_registry(settings, overrides={}))) as client:
+        res = client.post('/insights', headers=HEADERS)
+    assert res.status_code == 409
+    assert 'Artificial Analysis' in res.json()['detail']
+
+
+def test_api_key_header():
+    settings = Settings(
+        agent_token=TOKEN,
+        mcp_artificial_analysis='https://mcp.example/mcp',
+        mcp_artificial_analysis_api_key='aa_123',
+        mcp_artificial_analysis_auth_header='Authorization',
+        mcp_artificial_analysis_auth_prefix='Bearer ',
+    )
+    assert mcp_headers(settings) == {'artificial_analysis': {'Authorization': 'Bearer aa_123'}}
+    assert build_registry(settings).get('artificial_analysis') is not None

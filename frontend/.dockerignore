@@ -1,2 +1,7 @@
 node_modules
 dist
+.env
+Dockerfile
+.dockerignore
+test-results
+playwright-report

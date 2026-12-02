@@ -1,0 +1,38 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+
+import AppLayout from '@/components/layout/AppLayout';
+import { RequireLogin, RequireOnboarding } from '@/components/layout/RouteGuards';
+import LoginPage from '@/pages/Login/LoginPage';
+import OnboardingPage from '@/pages/Onboarding/OnboardingPage';
+import HomePage from '@/pages/Home/HomePage';
+import ChatPage from '@/pages/Chat/ChatPage';
+import ProfilePage from '@/pages/Profile/ProfilePage';
+import NotificationsPage from '@/pages/Notifications/NotificationsPage';
+import { ROUTES } from '@/routes';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path={ROUTES.login} element={<LoginPage />} />
+
+      <Route element={<RequireLogin />}>
+        <Route element={<AppLayout variant="onboarding" />}>
+          <Route path={ROUTES.onboarding} element={<OnboardingPage />} />
+        </Route>
+
+        <Route element={<RequireOnboarding />}>
+          <Route element={<AppLayout />}>
+            <Route path={ROUTES.home} element={<HomePage />} />
+            <Route path={ROUTES.chat} element={<ChatPage />} />
+            <Route path={`${ROUTES.chat}/:scenarioId`} element={<ChatPage />} />
+            <Route path={`${ROUTES.chat}/verlauf/:conversationId`} element={<ChatPage />} />
+            <Route path={ROUTES.profile} element={<ProfilePage />} />
+            <Route path={ROUTES.notifications} element={<NotificationsPage />} />
+          </Route>
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
+    </Routes>
+  );
+}

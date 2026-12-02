@@ -1,0 +1,94 @@
+"""
+FastAPI-App für das SMILE-Frontend (Login, Profil, Verläufe). Die KI-Arbeit macht der Agent-Service.
+
+  POST   /api/auth/register | /api/auth/login | /api/auth/logout
+  GET    /api/me            PATCH /api/me          POST /api/methods/applied
+  POST   /api/chat
+  GET    /api/conversations GET/DELETE /api/conversations/{id}
+  GET    /api/services      GET /api/health
+  GET    /api/insights      Home-Überblick aus Artificial Analysis
+
+Start lokal:  uv run alembic upgrade head && uv run uvicorn app.main:app --reload --port 8000
+"""
+
+import logging
+from contextlib import asynccontextmanager
+
+import httpx
+from fastapi import FastAPI
+
+from .agent_client import AgentClient, AgentError
+from .db import make_engine, make_sessionmaker
+from .insights import InsightsService
+from .routers import auth, chat, conversations, insights, me
+from .schemas import ServiceId, ServiceInfo
+from .security import LoginRateLimiter, OriginCheckMiddleware
+from .settings import Settings, get_settings
+
+log = logging.getLogger('smile')
+
+SERVICE_LABELS: dict[ServiceId, str] = {
+    'artificial_analysis': 'Artificial Analysis',
+    'outlook': 'Outlook',
+    'calendar': 'Kalender',
+    'jira': 'Jira',
+    'confluence': 'Confluence',
+}
+
+
+def create_app(settings: Settings | None = None, agent_transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
+    """agent_transport: nur für Tests (Fake-Agent statt echtem HTTP)."""
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        engine = make_engine(settings.database_url)
+        app.state.settings = settings
+        app.state.sessionmaker = make_sessionmaker(engine)
+        app.state.login_limiter = LoginRateLimiter()
+        app.state.agent = AgentClient(
+            settings.agent_url, settings.agent_token, settings.agent_timeout, transport=agent_transport
+        )
+        app.state.insights = InsightsService(
+            app.state.sessionmaker,
+            app.state.agent,
+            ttl_hours=settings.insights_ttl_hours,
+            retry_minutes=settings.insights_retry_minutes,
+            timeout=settings.insights_timeout,
+        )
+        if settings.insights_refresh_on_startup:
+            await app.state.insights.refresh_if_stale()
+        try:
+            yield
+        finally:
+            await app.state.insights.aclose()
+            await app.state.agent.aclose()
+            await engine.dispose()
+
+    app = FastAPI(title='SMILE Backend', lifespan=lifespan)
+    # Frontend und API laufen über dieselbe Origin (Vite-Proxy bzw. nginx) – daher kein CORS nötig.
+    app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.allowed_origins)
+
+    app.include_router(auth.router)
+    app.include_router(me.router)
+    app.include_router(chat.router)
+    app.include_router(conversations.router)
+    app.include_router(insights.router)
+
+    @app.get('/api/health')
+    async def health() -> dict:
+        return {'status': 'ok'}
+
+    @app.get('/api/services', response_model=list[ServiceInfo])
+    async def services() -> list[ServiceInfo]:
+        try:
+            available = {s['id'] for s in await app.state.agent.services() if s['available']}
+        except AgentError:
+            log.warning('Agent-Service nicht erreichbar – alle Dienste als nicht verfügbar gemeldet')
+            available = set()
+        return [ServiceInfo(id=sid, label=label, available=sid in available) for sid, label in SERVICE_LABELS.items()]
+
+    return app
+
+
+app = create_app()

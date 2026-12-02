@@ -3,55 +3,56 @@ name = "SMILE-Self-learning-Multi-agent-Intelligence-for-Learning-and-Enablement
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 authors = [
   { name = "Christian Baliet", email = "Christian.Baliet@Student.Reutlingen-University.DE" },
   { name = "Niyazi Bekar", email = "Niyazi.Bekar@Student.Reutlingen-University.DE" },
   { name = "Paul Gall", email = "Paul.Gall@Student.Reutlingen-University.DE" },
   { name = "Carolina Rating de la Peña", email = "Carolina.Rating_de_la_pena@Student.Reutlingen-University.DE" },
   { name = "Rafael Riesle", email = "Rafael.Riesle@Student.Reutlingen-University.DE" },
-  { name = "Ahmet Topal", email = "Ahmet.Topal@Student.Reutlingen-University.DE" }
 ]
 
 dependencies = [
-  "pandas>=2.2.3",
-  "numpy>=2.2.5",
-  "dotenv>=0.9.9",
-  "fastapi>=0.165.0",
-  "uvicorn[standard]>=0.54.0",
-  "asyncpg>=0.32.0",
-  "pydantic-ai>=2.74.0",
-  "pydantic-settings>=2.16.3",
+    "pydantic[email]>=2.12",
+    "pydantic-settings>=2.16",
+    # Web-API und Aufruf des Agent-Service
+    "httpx>=0.28",
+    "fastapi>=0.165",
+    "uvicorn[standard]>=0.38",
+    # Datenbank (PostgreSQL)
+    "sqlalchemy[asyncio]>=2.0.40",
+    "asyncpg>=0.30",
+    "alembic>=1.16",
+    # Passwort-Hashing
+    "argon2-cffi>=25.1",
+    "python-dotenv>=1.1",
+
 ]
 
 [dependency-groups]
 dev = [
-  "ruff>=0.15.16",
-  "pre-commit>=4.6.0",
-  "pytest>=9.1.0",
-  "ipykernel>=7.1.0",
-  "anyio>=4.16.0",
+    "pytest>=8",
+    "ruff>=0.14",
+    "ty>=1.0.0",
+    "pre-commit>=4.7.0",
 ]
 
-
-[build-system]
-requires = ["uv_build>=0.8.0,<0.13"]
-build-backend = "uv_build"
-
-[tool.uv.build-backend]
-module-name = "smile"
-namespace = true        
+[tool.uv]
+# Anwendung, kein Bibliothekspaket: uv installiert nur die Abhängigkeiten
+package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["."]
+addopts = "-q"
 
 [tool.ruff]
-line-length = 88
-target-version = "py314"
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "ANN"]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["alembic/versions"]
 
 [tool.ruff.format]
-quote-style = "double"
+quote-style = "single"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "BLE"]

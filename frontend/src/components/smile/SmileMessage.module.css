@@ -1,0 +1,39 @@
+.message {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  max-width: var(--message-column);
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 640px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.bubble {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--space-16);
+  background: var(--color-smile-100);
+  border: 1px solid var(--color-smile-200);
+  border-radius: var(--radius-8);
+  color: var(--color-ink);
+}

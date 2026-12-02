@@ -1,0 +1,28 @@
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--color-line-strong);
+  transition: background-color 0.15s ease;
+}
+
+.thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  transition: transform 0.15s ease;
+}
+
+.on {
+  background: var(--color-akzent);
+}
+
+.on .thumb {
+  transform: translateX(20px);
+}
