@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "mcp__atlassian__atlassianUserInfo",
+      "mcp__atlassian__discover",
+      "mcp__atlassian__executeRead",
+      "mcp__atlassian__get*",
+      "mcp__atlassian__list*",
+      "mcp__atlassian__lookup*",
+      "mcp__atlassian__search*"
+    ],
+    "deny": [
+      "Read(./**/.env)",
+      "Read(./**/smile.key)",
+      "mcp__atlassian__executeWrite",
+      "mcp__atlassian__executeDestructive",
+      "mcp__atlassian__add*Confluence*",
+      "mcp__atlassian__archive*Confluence*",
+      "mcp__atlassian__complete*Confluence*",
+      "mcp__atlassian__convert*Confluence*",
+      "mcp__atlassian__copy*Confluence*",
+      "mcp__atlassian__create*Confluence*",
+      "mcp__atlassian__delete*Confluence*",
+      "mcp__atlassian__disable*Confluence*",
+      "mcp__atlassian__edit*Confluence*",
+      "mcp__atlassian__enable*Confluence*",
+      "mcp__atlassian__move*Confluence*",
+      "mcp__atlassian__remove*Confluence*",
+      "mcp__atlassian__reopen*Confluence*",
+      "mcp__atlassian__replace*Confluence*",
+      "mcp__atlassian__restore*Confluence*",
+      "mcp__atlassian__set*Confluence*",
+      "mcp__atlassian__star*Confluence*",
+      "mcp__atlassian__unarchive*Confluence*",
+      "mcp__atlassian__unstar*Confluence*",
+      "mcp__atlassian__unwatch*Confluence*",
+      "mcp__atlassian__update*Confluence*",
+      "mcp__atlassian__watch*Confluence*"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(uv add *)",
+      "Bash(uv pip install *)",
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(npm add *)",
+      "Bash(*check_insights*)",
+      "Edit(./docker-compose*.yaml)",
+      "Edit(./**/nginx.conf)",
+      "Edit(./backend/app/models.py)",
+      "Edit(./backend/alembic/versions/**)",
+      "Edit(./**/schemas.py)",
+      "Edit(./agent/agent_service/instructions.py)",
+      "Edit(./.claude/**)",
+      "Edit(./.mcp.json)",
+      "Edit(./.github/workflows/**)",
+      "mcp__atlassian__add*Jira*",
+      "mcp__atlassian__convert*Jira*",
+      "mcp__atlassian__create*Jira*",
+      "mcp__atlassian__delete*Jira*",
+      "mcp__atlassian__edit*Jira*",
+      "mcp__atlassian__manage*Jira*",
+      "mcp__atlassian__transition*Jira*",
+      "mcp__atlassian__update*Jira*",
+      "mcp__atlassian__upload*Jira*",
+      "mcp__atlassian__watch*Jira*",
+      "mcp__atlassian__addTeamworkGraphContext"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/agent-format.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/agent-quick-check.sh\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
