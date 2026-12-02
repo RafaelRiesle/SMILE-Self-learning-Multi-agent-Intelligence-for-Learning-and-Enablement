@@ -16,7 +16,7 @@ failed=0
 # Link only the tools the hook needs, so a real node/npm on this machine cannot leak into the test.
 sysbin="$work/sysbin"
 mkdir -p "$sysbin"
-for tool in bash git cat grep dirname tail; do
+for tool in bash git cat grep sed dirname tail; do
 	ln -s "$(command -v "$tool")" "$sysbin/$tool"
 done
 
@@ -69,7 +69,7 @@ run_hook() {
 	code=$?
 }
 
-# Compare exit code and stderr with the expectation; $4 is a stderr substring ('' = no check).
+# Compare exit code and stderr with the expectation; $3 is a stderr substring ('' = no check).
 expect() {
 	local name=$1 want_code=$2 want_err=$3
 	if [ "$code" -eq "$want_code" ] && { [ -z "$want_err" ] || [[ $err == *"$want_err"* ]]; }; then
@@ -130,6 +130,20 @@ make_fixture untracked 1 works
 echo 'export const c = 3;' >"$work/untracked/repo/frontend/c.js"
 run_hook untracked
 expect 'test_untracked_frontend_file_is_checked' 2 'FAKE-LINT-RAN'
+
+# --- No origin/dev (fork, nothing fetched): say so instead of silently skipping committed work.
+make_fixture no_origin_dev 1 works
+git -C "$work/no_origin_dev/repo" update-ref -d refs/remotes/origin/dev
+commit_frontend_change no_origin_dev
+run_hook no_origin_dev
+expect 'test_missing_origin_dev_prints_hint_exit_0' 0 'origin/dev not found'
+
+# --- Session works in another smile checkout (e.g. a git worktree): check that checkout, not this one.
+make_fixture main_checkout 1 works
+make_fixture other_checkout 1 works
+commit_frontend_change other_checkout
+run_hook main_checkout "{\"hook_event_name\":\"Stop\",\"stop_hook_active\":false,\"cwd\":\"$work/other_checkout/repo\"}"
+expect 'test_session_cwd_in_other_checkout_is_checked' 2 'FAKE-LINT-RAN'
 
 # --- Second stop in a row (stop_hook_active): never block again.
 make_fixture stop_active 1 works

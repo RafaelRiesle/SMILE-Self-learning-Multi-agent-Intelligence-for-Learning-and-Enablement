@@ -26,12 +26,22 @@ esac
 
 # Resolve symlinks (e.g. /tmp vs /private/tmp on macOS) before comparing with the repo root.
 dir=$(cd "$(dirname "$file")" 2>/dev/null && pwd -P) || exit 0
+# The file may live in another checkout of smile (e.g. a git worktree); use that checkout's layout.
+top=$(cd "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" 2>/dev/null && pwd -P) || exit 0
 case "$dir/" in
-"$root"/agent/*) service=agent ;;
-"$root"/backend/*) service=backend ;;
+"$top"/agent/*) service=agent ;;
+"$top"/backend/*) service=backend ;;
 *) exit 0 ;;
 esac
-[ -d "$root/$service/.venv" ] || exit 0
+# Prefer that checkout's environment; a fresh worktree has none, so fall back to this checkout's.
+if [ -d "$top/$service/.venv" ]; then
+	run_dir="$top/$service"
+elif [ -d "$root/$service/.venv" ]; then
+	run_dir="$root/$service"
+else
+	exit 0
+fi
 
-(cd "$root/$service" && uv run --no-sync ruff format --quiet "$dir/$(basename "$file")") >/dev/null 2>&1
+# ruff finds the settings from the file's own pyproject.toml, wherever it runs.
+(cd "$run_dir" && uv run --no-sync ruff format --quiet "$dir/$(basename "$file")") >/dev/null 2>&1
 exit 0

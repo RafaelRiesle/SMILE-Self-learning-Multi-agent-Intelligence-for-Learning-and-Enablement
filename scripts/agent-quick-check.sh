@@ -10,6 +10,7 @@
 set -u
 
 cd "$(dirname "$0")/.." || exit 0
+script_root=$(pwd -P)
 
 input=$(cat 2>/dev/null || true)
 # Claude already got the errors once in this stop sequence: let it stop instead of looping.
@@ -17,7 +18,17 @@ if printf '%s' "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*t
 	exit 0
 fi
 
-base=$(git merge-base HEAD origin/dev 2>/dev/null) || base=HEAD
+# Check the checkout the session works in (e.g. a git worktree), if it is a smile checkout too.
+cwd=$(printf '%s' "$input" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+if [ -n "$cwd" ] && top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) &&
+	[ -f "$top/scripts/agent-quick-check.sh" ]; then
+	cd "$top" || exit 0
+fi
+
+if ! base=$(git merge-base HEAD origin/dev 2>/dev/null); then
+	base=HEAD
+	printf 'quick check: origin/dev not found, checking uncommitted changes only (run git fetch origin dev)\n' >&2
+fi
 changed=$(
 	git diff --name-only "$base" -- 2>/dev/null
 	git ls-files --others --exclude-standard 2>/dev/null
@@ -41,12 +52,17 @@ check_python() {
 		hint "$service: uv not found, checks skipped (run make doctor)"
 		return
 	}
-	[ -d "$service/.venv" ] || {
+	if [ -d "$service/.venv" ]; then
+		out=$(cd "$service" && uv run --no-sync ruff check . 2>&1) || fail "$service: uv run ruff check ." "$out"
+		out=$(cd "$service" && uv run --no-sync ty check 2>&1) || fail "$service: uv run ty check" "$out"
+	elif [ -x "$script_root/$service/.venv/bin/ty" ]; then
+		# A fresh worktree has no .venv: borrow the environment of the checkout that holds this script.
+		local venv="$script_root/$service/.venv"
+		out=$(cd "$service" && "$venv/bin/ruff" check . 2>&1) || fail "$service: ruff check ." "$out"
+		out=$(cd "$service" && "$venv/bin/ty" check --python "$venv" 2>&1) || fail "$service: ty check" "$out"
+	else
 		hint "$service: no .venv, checks skipped (run make setup)"
-		return
-	}
-	out=$(cd "$service" && uv run --no-sync ruff check . 2>&1) || fail "$service: uv run ruff check ." "$out"
-	out=$(cd "$service" && uv run --no-sync ty check 2>&1) || fail "$service: uv run ty check" "$out"
+	fi
 }
 
 # Make npm available: hooks run in a non-interactive shell where nvm is usually not loaded.
@@ -82,7 +98,8 @@ changed_in backend && check_python backend
 changed_in frontend && check_frontend
 
 if [ -n "$report" ]; then
-	printf 'Quick check failed. Fix this before you finish (full checks: make check-<service>):\n%s' "$report" >&2
+	printf '%s\n%s\n%s' 'Quick check failed. Fix this before you finish (full checks: make check-<service>).' \
+		'If an error is in code this task did not touch, do not fix it; tell the user instead.' "$report" >&2
 	exit 2
 fi
 exit 0
