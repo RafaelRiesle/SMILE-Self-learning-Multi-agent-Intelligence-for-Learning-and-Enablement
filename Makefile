@@ -19,10 +19,9 @@ export UV_SYSTEM_CERTS
 
 # Backend tests and alembic use the test database of the local db container. Default: built from
 # POSTGRES_PASSWORD in .env. Set SMILE_TEST_DATABASE_URL yourself (e.g. in CI, or if the password
-# contains URL characters like @ / : #). Recipes only use $$SMILE_TEST_DATABASE_URL, so make never echoes it.
-# Tolerates spaces around =, a trailing " # comment" and quotes; the last POSTGRES_PASSWORD line wins.
-ENV_DB_PASSWORD := $(shell sed -n 's/^[[:space:]]*POSTGRES_PASSWORD[[:space:]]*=[[:space:]]*//p' .env 2>/dev/null \
-	| tail -n 1 | sed -e 's/[[:space:]]\{1,\}\#.*$$//' -e 's/[[:space:]]*$$//' -e "s/^[\"']//" -e "s/[\"']$$//")
+# contains URL characters like @ / : # ?; make doctor warns). Recipes only use $$SMILE_TEST_DATABASE_URL,
+# so make never echoes it. scripts/env-value.sh reads .env the way docker compose does.
+ENV_DB_PASSWORD := $(shell bash scripts/env-value.sh POSTGRES_PASSWORD 2>/dev/null)
 ifeq ($(ENV_DB_PASSWORD),)
 ENV_DB_PASSWORD := smile
 endif

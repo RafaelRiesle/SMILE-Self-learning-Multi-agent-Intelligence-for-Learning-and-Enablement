@@ -78,12 +78,17 @@ fi
 if [ -f .env ]; then
 	ok '.env exists'
 	for name in POSTGRES_PASSWORD AGENT_TOKEN; do
-		if grep -Eq "^[[:space:]]*${name}[[:space:]]*=[[:space:]]*[^[:space:]#]" .env; then
+		if [ -n "$(bash scripts/env-value.sh "$name")" ]; then
 			ok "$name is set in .env"
 		else
 			fail "$name is empty in .env" "set a value in .env (any random string works locally)"
 		fi
 	done
+	url_unsafe='[^A-Za-z0-9._~-]'
+	if [[ $(bash scripts/env-value.sh POSTGRES_PASSWORD) =~ $url_unsafe ]]; then
+		warn 'POSTGRES_PASSWORD contains characters that break the test database URL (e.g. @ / : # ? or spaces)' \
+			'use only letters, digits and . _ ~ - locally, or set SMILE_TEST_DATABASE_URL with the password percent-encoded'
+	fi
 else
 	warn '.env missing' 'make setup (copies .env.template), then fill in POSTGRES_PASSWORD and AGENT_TOKEN'
 fi
