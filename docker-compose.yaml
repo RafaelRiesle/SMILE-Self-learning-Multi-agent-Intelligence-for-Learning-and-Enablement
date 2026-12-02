@@ -123,8 +123,8 @@ services:
   web:
     image: smile/web
     build: ./frontend
-    ports:
-      - "${WEB_PORT:-8080}:80"
+    expose:
+      - "80"
     depends_on:
       backend:
         condition: service_healthy

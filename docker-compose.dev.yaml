@@ -5,6 +5,8 @@ services:
   mcp-jira:
     ports: ["127.0.0.1:9001:8000"]
     networks: [mcp, dev]
+  web:
+    ports: ["${WEB_PORT:-8080}:80"]
 
 networks:
   dev: {}
