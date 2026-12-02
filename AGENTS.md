@@ -27,7 +27,7 @@ Node.js 22 (`.nvmrc`), Docker. Quick start in the repo root; checks per service 
 make doctor    # check tools, Docker and .env; names the fix for anything missing
 make setup     # uv sync, npm ci, Playwright browser; creates .env from .env.template if missing
 make test-db   # start db, create smile_test for backend tests
-make check     # all checks below; one service: check-agent, check-backend, check-frontend
+make check     # all checks below; one part: check-hooks, check-agent, check-backend, check-frontend
 make up        # whole system -> http://localhost:8080; logs: docker compose logs -f agent <!-- TODO prüfen -->
 make down      # stop; data stays in volume db-data (`down -v` deletes it) <!-- TODO prüfen -->
 ```
@@ -83,8 +83,8 @@ reading the ticket and that PR. Level 3 uses the task list in the change spec in
 ## Tools
 
 These rules apply to every AI tool (Claude Code 2.1.283 or later, see ADR 0001; T3 Code; Antigravity).
-Claude Code also enforces some of them through `.claude/settings.json`; other tools do not,
-so follow "Ask first" and the level-3 rule yourself.
+Claude Code also enforces some of them through `.claude/settings.json` and hooks (format on edit,
+`scripts/agent-quick-check.sh` on stop); other tools do not, so follow "Ask first" and the level-3 rule yourself.
 
 ## Language
 
@@ -185,7 +185,7 @@ the build. A build only sees committed files. <!-- TODO prüfen: baut Coolify au
 
 - Agent endpoints and contract: `agent/README.md`
 - Frontend structure, Figma mapping, assets: `frontend/README.md`
-- Commit types: `CONTRIBUTING.md`
+- Commit types: `CONTRIBUTING.md`; Jira ticket templates (master copy, run `/ticket`): `.claude/skills/ticket/SKILL.md`
 - Active change specs: `changes/` (template `changes/TEMPLATE.md`, finished specs in `changes/archive/`)
 - Architecture decision records: `docs/adr/`
 - Workflow background for humans (German): Confluence "AI Coding Workflow – smile" <!-- TODO: link -->
