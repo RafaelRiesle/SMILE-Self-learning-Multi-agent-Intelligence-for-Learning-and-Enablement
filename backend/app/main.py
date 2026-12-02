@@ -21,13 +21,13 @@ from .agent_client import AgentClient, AgentError
 from .db import make_engine, make_sessionmaker
 from .insights import InsightsService
 from .routers import auth, chat, conversations, insights, me
-from .schemas import ServiceInfo
+from .schemas import ServiceId, ServiceInfo
 from .security import LoginRateLimiter, OriginCheckMiddleware
 from .settings import Settings, get_settings
 
 log = logging.getLogger('smile')
 
-SERVICE_LABELS = {
+SERVICE_LABELS: dict[ServiceId, str] = {
     'artificial_analysis': 'Artificial Analysis',
     'outlook': 'Outlook',
     'calendar': 'Kalender',

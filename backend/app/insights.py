@@ -93,6 +93,6 @@ class InsightsService:
 
     async def aclose(self) -> None:
         """Beim Herunterfahren: laufenden Abruf abbrechen (vor dem Schließen von DB und Agent-Client)."""
-        if self.refreshing:
+        if self._task is not None and not self._task.done():
             self._task.cancel()
         await self.wait()

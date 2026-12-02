@@ -19,6 +19,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
+from .schemas import AnswerStyle, DetailLevel, Position, Rhythm, Scenario, ServiceId, Weekday
 
 
 def _now_column() -> Mapped[datetime]:
@@ -34,15 +35,15 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(60))
 
     # Profil (IDs, siehe schemas.py)
-    position: Mapped[str | None] = mapped_column(String(32))
-    answer_style: Mapped[str | None] = mapped_column(String(32))
-    update_day: Mapped[str | None] = mapped_column(String(16))
+    position: Mapped[Position | None] = mapped_column(String(32))
+    answer_style: Mapped[AnswerStyle | None] = mapped_column(String(32))
+    update_day: Mapped[Weekday | None] = mapped_column(String(16))
     onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Benachrichtigungen
     notifications_allowed: Mapped[bool] = mapped_column(default=False, server_default=false())
-    notification_rhythm: Mapped[str] = mapped_column(String(16), default='hourly', server_default='hourly')
-    notification_detail: Mapped[str] = mapped_column(String(16), default='short', server_default='short')
+    notification_rhythm: Mapped[Rhythm] = mapped_column(String(16), default='hourly', server_default='hourly')
+    notification_detail: Mapped[DetailLevel] = mapped_column(String(16), default='short', server_default='short')
 
     created_at: Mapped[datetime] = _now_column()
 
@@ -51,7 +52,7 @@ class User(Base):
     )
 
     @property
-    def enabled_services(self) -> list[str]:
+    def enabled_services(self) -> list[ServiceId]:
         return sorted(s.service_id for s in self.services)
 
 
@@ -59,7 +60,7 @@ class UserService(Base):
     __tablename__ = 'user_services'
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
-    service_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    service_id: Mapped[ServiceId] = mapped_column(String(32), primary_key=True)
 
     user: Mapped[User] = relationship(back_populates='services')
 
@@ -80,7 +81,7 @@ class Conversation(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
     title: Mapped[str] = mapped_column(String(120))
-    scenario: Mapped[str | None] = mapped_column(String(16))  # 'mail' | 'termin' | None
+    scenario: Mapped[Scenario | None] = mapped_column(String(16))  # 'mail' | 'termin' | None
     created_at: Mapped[datetime] = _now_column()
     updated_at: Mapped[datetime] = _now_column()
 

@@ -21,7 +21,7 @@ _HTTP_STATUS_MESSAGES = {
 }
 
 
-def model_error_message(exc: Exception) -> str:
+def model_error_message(exc: BaseException) -> str:
     for error_type, message in _MODEL_ERRORS:
         if isinstance(exc, error_type):
             return message

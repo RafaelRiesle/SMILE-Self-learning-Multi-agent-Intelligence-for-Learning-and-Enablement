@@ -101,7 +101,7 @@ def build_toolset(
     return toolset
 
 
-def build_registry(settings: Settings, overrides: dict | None = None) -> McpRegistry:
+def build_registry(settings: Settings, overrides: dict[ServiceId, object] | None = None) -> McpRegistry:
     """overrides: Dienst-ID -> Ziel (für Tests, z. B. In-Process-FastMCP-Server)."""
     targets = overrides if overrides is not None else settings.mcp_targets()
     headers = mcp_headers(settings) if overrides is None else {}

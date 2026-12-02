@@ -6,6 +6,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from .schemas import ServiceId
+
 ENV_FILE = Path(__file__).resolve().parent.parent / '.env'
 
 
@@ -36,8 +38,8 @@ class Settings(BaseSettings):
     # Modell für den Home-Überblick (leer = SMILE_MODEL)
     insights_model: str | None = None
 
-    def mcp_targets(self) -> dict[str, str]:
-        targets = {
+    def mcp_targets(self) -> dict[ServiceId, str]:
+        targets: dict[ServiceId, str | None] = {
             'artificial_analysis': self.mcp_artificial_analysis,
             'outlook': self.mcp_outlook,
             'calendar': self.mcp_calendar,
@@ -47,9 +49,9 @@ class Settings(BaseSettings):
         return {sid: target for sid, target in targets.items() if target}
 
 
-def mcp_headers(settings: Settings) -> dict[str, dict[str, str]]:
+def mcp_headers(settings: Settings) -> dict[ServiceId, dict[str, str]]:
     """Dienst-ID -> HTTP-Header für den MCP-Server (z. B. API-Key)."""
-    headers: dict[str, dict[str, str]] = {}
+    headers: dict[ServiceId, dict[str, str]] = {}
     if settings.mcp_artificial_analysis_api_key:
         headers['artificial_analysis'] = {
             settings.mcp_artificial_analysis_auth_header: settings.mcp_artificial_analysis_auth_prefix

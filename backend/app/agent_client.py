@@ -8,6 +8,8 @@ from typing import Any
 
 import httpx
 
+from .schemas import ServiceId
+
 
 class AgentError(Exception):
     """Der Agent hat geantwortet, aber mit einem Fehler (z. B. Modell-Anbieter nicht erreichbar)."""
@@ -44,7 +46,7 @@ class AgentClient:
         return res.json()
 
     async def run(
-        self, *, prompt: str, profile: dict, enabled_services: list[str], history: list[dict]
+        self, *, prompt: str, profile: dict, enabled_services: list[ServiceId], history: list[dict]
     ) -> dict[str, Any]:
         """-> { text, why, method, recommended_model, active_services, new_messages }"""
         body = {'prompt': prompt, 'profile': profile, 'enabled_services': enabled_services, 'history': history}

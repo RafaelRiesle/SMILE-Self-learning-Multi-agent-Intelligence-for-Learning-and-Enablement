@@ -47,7 +47,8 @@ async def login(body: LoginRequest, request: Request, response: Response, db: Db
     limiter.check(email)
 
     user = await db.scalar(select(User).where(User.email == email))
-    if not verify_password(user.password_hash if user else None, body.password):
+    # verify_password runs before the None check so unknown emails take as long as wrong passwords.
+    if not verify_password(user.password_hash if user else None, body.password) or user is None:
         limiter.fail(email)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, 'E-Mail oder Passwort ist falsch.')
 

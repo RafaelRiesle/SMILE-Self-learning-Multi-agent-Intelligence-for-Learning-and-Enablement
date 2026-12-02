@@ -6,6 +6,8 @@ smile.key
 **/.ruff_cache/
 frontend/node_modules/
 frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
