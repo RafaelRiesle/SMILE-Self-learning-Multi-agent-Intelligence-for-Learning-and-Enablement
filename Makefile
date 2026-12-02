@@ -24,12 +24,12 @@ UV_SYSTEM_CERTS ?= true
 export UV_SYSTEM_CERTS
 
 # --- Docker Compose ---------------------------------------------------------
-# docker-compose.yml          = Basis (prod-nah)
-# docker-compose.override.yml = Dev-Ergänzungen
+# docker-compose.yaml          = Basis (prod-nah)
+# docker-compose.override.yaml = Dev-Ergänzungen
 # Dateinamen bei Bedarf beim Aufruf überschreiben:
 #   make docker-up COMPOSE_FILE=compose.yaml
-COMPOSE_FILE     ?= docker-compose.yml
-COMPOSE_DEV_FILE ?= docker-compose.override.yml
+COMPOSE_FILE     ?= docker-compose.yaml
+COMPOSE_DEV_FILE ?= docker-compose.override.yaml
 
 COMPOSE     := docker compose -f $(COMPOSE_FILE)
 COMPOSE_DEV := docker compose -f $(COMPOSE_FILE) -f $(COMPOSE_DEV_FILE)
