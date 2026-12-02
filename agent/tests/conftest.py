@@ -8,7 +8,7 @@ from fastmcp import FastMCP  # noqa: E402
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart  # noqa: E402
 from pydantic_ai.models.function import AgentInfo, FunctionModel  # noqa: E402
 
-from agent_service.agent import smile_agent  # noqa: E402
+from agent_service.agents.smile import SmileAgent  # noqa: E402
 from agent_service.main import create_app  # noqa: E402
 from agent_service.mcp_registry import build_registry  # noqa: E402
 from agent_service.settings import Settings  # noqa: E402
@@ -53,15 +53,27 @@ class Recorder:
 
 
 @pytest.fixture
+def anyio_backend() -> str:
+    """Run async tests on asyncio only."""
+    return 'asyncio'
+
+
+@pytest.fixture
 def recorder() -> Recorder:
     return Recorder()
 
 
 @pytest.fixture
-def client(recorder):
+def smile_agent(recorder: Recorder) -> SmileAgent:
+    """Provide a SMILE agent whose model is the recorder."""
+    return SmileAgent(FunctionModel(recorder))
+
+
+@pytest.fixture
+def client(smile_agent: SmileAgent):
     settings = Settings(agent_token=TOKEN)
     registry = build_registry(settings, overrides={'jira': jira, 'outlook': outlook})
-    with smile_agent.override(model=FunctionModel(recorder)), TestClient(create_app(settings, registry)) as c:
+    with TestClient(create_app(settings, registry, smile_agent=smile_agent)) as c:
         yield c
 
 

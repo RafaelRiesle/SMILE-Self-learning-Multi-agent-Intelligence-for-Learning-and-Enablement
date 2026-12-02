@@ -5,7 +5,7 @@ from fastmcp import FastMCP
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from agent_service.insights import insights_agent
+from agent_service.agents.insights import InsightsAgent
 from agent_service.main import create_app
 from agent_service.mcp_registry import build_registry
 from agent_service.settings import Settings, mcp_headers
@@ -44,10 +44,8 @@ def fake_insights_model(messages: list[ModelMessage], info: AgentInfo) -> ModelR
 def test_insights_uses_artificial_analysis_tools():
     settings = Settings(agent_token=TOKEN)
     registry = build_registry(settings, overrides={'artificial_analysis': aa})
-    with (
-        insights_agent.override(model=FunctionModel(fake_insights_model)),
-        TestClient(create_app(settings, registry)) as client,
-    ):
+    insights_agent = InsightsAgent(FunctionModel(fake_insights_model))
+    with TestClient(create_app(settings, registry, insights_agent=insights_agent)) as client:
         res = client.post('/insights', headers=HEADERS)
     assert res.status_code == 200, res.text
     body = res.json()

@@ -13,8 +13,9 @@ import sys
 
 from pydantic_ai.messages import ToolCallPart
 
+from .agents.insights import INSIGHTS_PROMPT, InsightsAgent
 from .errors import model_error_message
-from .insights import insights_agent, sanitize
+from .insights import sanitize
 from .mcp_registry import build_registry
 from .settings import get_settings
 
@@ -30,8 +31,8 @@ async def main() -> int:
     print('Erstelle Überblick … (kann bis zu einer Minute dauern)')
     try:
         async with toolset:
-            result = await insights_agent.run(
-                'Erstelle den aktuellen Überblick für die SMILE-Startseite.', toolsets=[toolset]
+            result = await InsightsAgent(settings.insights_model or settings.model).ask(
+                INSIGHTS_PROMPT, deps=None, toolsets=[toolset]
             )
     except BaseException as exc:  # noqa: BLE001
         if isinstance(exc, KeyboardInterrupt):

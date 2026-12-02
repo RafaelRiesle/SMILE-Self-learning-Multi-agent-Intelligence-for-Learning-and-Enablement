@@ -21,7 +21,7 @@ uv run pytest            # ohne API-Key: Fake-Modell + In-Process-MCP-Server
 
 ## Was wo passiert
 
-- **`agent.py`:** Agent mit dynamischen Instructions aus dem Profil (`@smile_agent.instructions`). Sie werden bei jedem Run neu gebaut.
+- **`agents/`:** je Agent eine Klasse, die `BaseAgent` erweitert und `ask()` bereitstellt (`SmileAgent`, `InsightsAgent`). Dynamische Instructions aus dem Profil werden bei jedem Run neu gebaut.
 - **`instructions.py`:** Texte je Position, Antwortstil und Dienst. Das Profil kommt nur als IDs an, so landet kein Freitext in den Instructions.
 - **`mcp_registry.py`:** je Dienst ein `MCPToolset`, mit Präfix (`jira_…`) und Nur-lesen-Filter (`readOnlyHint`). Pro Run bekommt der Agent nur die eingeschalteten Dienste.
 - **`errors.py`:** verständliche Fehlermeldungen (API-Key, Guthaben, Verbindung …).

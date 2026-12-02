@@ -21,9 +21,10 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 
-from .agent import SmileDeps, smile_agent
+from .agents.insights import INSIGHTS_PROMPT, InsightsAgent
+from .agents.smile import SmileAgent, SmileDeps
 from .errors import model_error_message
-from .insights import InsightsResult, insights_agent, sanitize
+from .insights import InsightsResult, sanitize
 from .mcp_registry import SERVICE_NAMES, McpRegistry, build_registry
 from .schemas import RunRequest, RunResponse, ServiceInfo
 from .settings import Settings, get_settings
@@ -31,8 +32,16 @@ from .settings import Settings, get_settings
 log = logging.getLogger('smile.agent')
 
 
-def create_app(settings: Settings | None = None, registry: McpRegistry | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    registry: McpRegistry | None = None,
+    smile_agent: SmileAgent | None = None,
+    insights_agent: InsightsAgent | None = None,
+) -> FastAPI:
+    """Build the app; registry and agents are injectable for tests."""
     settings = settings or get_settings()
+    smile = smile_agent or SmileAgent(settings.model)
+    insights_ai = insights_agent or InsightsAgent(settings.insights_model or settings.model)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -71,10 +80,10 @@ def create_app(settings: Settings | None = None, registry: McpRegistry | None = 
         active = registry.active_services(body.enabled_services)
         history = ModelMessagesTypeAdapter.validate_python(body.history)
         try:
-            result = await smile_agent.run(
+            result = await smile.ask(
                 body.prompt,
                 deps=SmileDeps(profile=body.profile, active_services=active),
-                message_history=history,
+                history=history,
                 toolsets=registry.toolsets_for(active),  # nur die eingeschalteten MCP-Dienste
             )
         except Exception as exc:  # noqa: BLE001
@@ -99,9 +108,7 @@ def create_app(settings: Settings | None = None, registry: McpRegistry | None = 
             )
             return JSONResponse({'detail': detail}, status_code=409)
         try:
-            result = await insights_agent.run(
-                'Erstelle den aktuellen Überblick für die SMILE-Startseite.', toolsets=[toolset]
-            )
+            result = await insights_ai.ask(INSIGHTS_PROMPT, deps=None, toolsets=[toolset])
         except Exception as exc:  # noqa: BLE001
             log.exception('Insights-Run fehlgeschlagen')
             return JSONResponse({'detail': model_error_message(exc)}, status_code=502)

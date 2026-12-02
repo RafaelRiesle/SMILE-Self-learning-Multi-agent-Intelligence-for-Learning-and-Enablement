@@ -1,7 +1,7 @@
 """
 Home-Überblick aus Artificial Analysis („Welches Modell für welche Aufgabe?" + „Aktuelle KI-Erkenntnisse").
 
-Ein eigener Agent liest über das Artificial-Analysis-MCP die aktuellen Daten und liefert ein fest
+Der InsightsAgent (agents/insights.py) liest über das Artificial-Analysis-MCP die aktuellen Daten und liefert ein fest
 definiertes Ergebnis (InsightsResult). So hängt SMILE nicht von den genauen Tool-Namen oder dem
 Antwortformat des MCP-Servers ab. Das Backend ruft das höchstens einmal pro Tag auf und speichert es.
 """
@@ -11,9 +11,6 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
-from pydantic_ai import Agent
-
-from .settings import get_settings
 
 UseCase = Literal['texts', 'planning', 'documents']
 
@@ -44,27 +41,6 @@ class InsightsResult(BaseModel):
     models: list[ModelPick] = Field(description='Genau ein Modell je Einsatzzweck (texts, planning, documents)')
     news: list[NewsItem] = Field(description='Die bis zu 3 neuesten bzw. zuletzt bewerteten Modelle')
 
-
-INSIGHTS_INSTRUCTIONS = """\
-Du erstellst für die Startseite von SMILE (KI-Lernbegleiter) einen aktuellen Überblick aus den Daten
-von Artificial Analysis. Nutze dafür die verfügbaren Artificial-Analysis-Tools.
-
-Regeln:
-- Verwende ausschließlich Werte, Namen, Daten und Links aus den Tool-Ergebnissen. Erfinde nichts.
-  Fehlt eine Angabe, lass das Feld leer.
-- „models“: Wähle je Einsatzzweck (texts, planning, documents) genau ein Modell, das in den passenden
-  Bewertungen gut abschneidet. Begründe kurz mit einer Kennzahl aus den Daten.
-- „news“: die bis zu drei neuesten bzw. zuletzt hinzugekommenen Modelle, neuestes zuerst.
-- Schreibe auf Deutsch, kurz und sachlich, in der Du-Form. Keine Rangliste behaupten, die nicht in den Daten steht.
-"""
-
-insights_agent = Agent(
-    get_settings().insights_model or get_settings().model,
-    name='smile-insights',
-    output_type=InsightsResult,
-    instructions=INSIGHTS_INSTRUCTIONS,
-    defer_model_check=True,
-)
 
 ALLOWED_LINK_HOSTS = {'artificialanalysis.ai', 'www.artificialanalysis.ai'}
 

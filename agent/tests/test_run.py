@@ -2,7 +2,7 @@ from pydantic_ai.exceptions import ModelHTTPError, UserError
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from agent_service.agent import smile_agent
+from agent_service.agents.smile import SmileAgent
 
 from .conftest import HEADERS, run_body
 
@@ -50,7 +50,7 @@ def test_unknown_service_id_rejected(client):
     assert client.post('/run', json=run_body(enabled_services=['http://evil']), headers=HEADERS).status_code == 422
 
 
-def test_agent_can_call_enabled_mcp_tool(client):
+def test_agent_can_call_enabled_mcp_tool(client, smile_agent: SmileAgent):
     def model_that_uses_jira(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         returns = [p for m in messages for p in getattr(m, 'parts', []) if isinstance(p, ToolReturnPart)]
         if not returns:
@@ -63,7 +63,7 @@ def test_agent_can_call_enabled_mcp_tool(client):
     assert res.json()['text'] == 'Laut Jira: NORD-12: Statusbericht Freitag'
 
 
-def test_model_errors_have_clear_messages(client):
+def test_model_errors_have_clear_messages(client, smile_agent: SmileAgent):
     cases = [
         (UserError('Set the `DEEPSEEK_API_KEY` environment variable'), 'API-Key'),
         (ModelHTTPError(402, 'deepseek-v4-pro', {'error': 'Insufficient Balance'}), 'Guthaben'),

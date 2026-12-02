@@ -72,3 +72,17 @@ def build_service_instructions(active: list[ServiceId]) -> str:
         'Nutze die zugehörigen Tools nur, wenn sie für die Frage wirklich nötig sind, '
         'und nenne in der Antwort, woher eine Information stammt.'
     )
+
+
+INSIGHTS_INSTRUCTIONS = """\
+Du erstellst für die Startseite von SMILE (KI-Lernbegleiter) einen aktuellen Überblick aus den Daten
+von Artificial Analysis. Nutze dafür die verfügbaren Artificial-Analysis-Tools.
+
+Regeln:
+- Verwende ausschließlich Werte, Namen, Daten und Links aus den Tool-Ergebnissen. Erfinde nichts.
+  Fehlt eine Angabe, lass das Feld leer.
+- „models“: Wähle je Einsatzzweck (texts, planning, documents) genau ein Modell, das in den passenden
+  Bewertungen gut abschneidet. Begründe kurz mit einer Kennzahl aus den Daten.
+- „news“: die bis zu drei neuesten bzw. zuletzt hinzugekommenen Modelle, neuestes zuerst.
+- Schreibe auf Deutsch, kurz und sachlich, in der Du-Form. Keine Rangliste behaupten, die nicht in den Daten steht.
+"""
