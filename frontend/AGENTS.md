@@ -20,8 +20,7 @@ npm run test:e2e                 # Playwright; starts the dev server itself
   Document return types there with JSDoc (`@typedef`, `@returns`).
 - API JSON is camelCase. IDs (`position`, `answerStyle`, service IDs) must match
   `backend/app/schemas.py`; display texts live in `src/data/`.
-- Login uses an httpOnly cookie (`credentials: 'include'`). The frontend never sees or stores a
-  token; nothing login-related goes into `localStorage`.
+- Login uses an httpOnly cookie (`credentials: 'include'`); security rules: root `AGENTS.md`, "Boundaries".
 - Frontend and API must share one origin (Vite proxy locally, nginx in Docker), otherwise the
   cookie is not sent.
 - New page: path in `src/routes.js`, route in `src/App.jsx` behind `RequireLogin` or
