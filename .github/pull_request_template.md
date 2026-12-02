@@ -27,6 +27,15 @@ No / Yes, updated in … <!-- AGENTS.md, docs/adr/, changes/, README. -->
 
 <!-- Paste the output, or write "see CI". Checks per service: root AGENTS.md, "Commands". -->
 
+## AI review result
+
+<!-- Paste or link the result of `/code-review` or a fresh-context review. Required for every level. -->
+
+## Second approval needed?
+
+No / Yes <!-- Level 3 and release PRs dev → main: yes, a second person approves before merge.
+Levels 1 and 2: no, the author merges into dev once checks are green. See root AGENTS.md, "Done means". -->
+
 ## Level 3 only: change spec
 
 <!-- Link to changes/AGALL-<n>-<topic>.md. Move it to changes/archive/ before merge. -->
