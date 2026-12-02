@@ -33,7 +33,7 @@ REQUIRE_DOCKER = command -v docker >/dev/null 2>&1 || { echo 'docker not found. 
 	docker info >/dev/null 2>&1 || { echo 'Docker is not running. Start Docker Desktop, then try again.' >&2; exit 1; }; \
 	[ -f .env ] || { echo '.env missing. Run make setup and fill in POSTGRES_PASSWORD and AGENT_TOKEN.' >&2; exit 1; }
 
-.PHONY: help doctor setup test-db check check-agent check-backend check-frontend up down
+.PHONY: help doctor setup test-db check check-hooks check-agent check-backend check-frontend up down
 
 help:
 	@echo 'smile developer commands (macOS, Linux or WSL 2; native Windows PowerShell is not supported)'
@@ -41,7 +41,8 @@ help:
 	@echo '  make doctor          Check tools, Docker and .env; names the fix for anything missing'
 	@echo '  make setup           Install dependencies of all services; create .env from .env.template if missing'
 	@echo '  make test-db         Start the db container and create the database smile_test (backend tests)'
-	@echo '  make check           Run check-agent, check-backend and check-frontend'
+	@echo '  make check           Run check-hooks, check-agent, check-backend and check-frontend'
+	@echo '  make check-hooks     Fixture tests of the Claude Code hook scripts (no network, no Docker)'
 	@echo '  make check-agent     agent/: ruff check, ruff format --check, ty check, pytest'
 	@echo '  make check-backend   backend/: ruff, ty, reset test schema, alembic upgrade head + check, pytest (needs make test-db)'
 	@echo '  make check-frontend  frontend/: lint, build, Playwright tests'
@@ -81,7 +82,11 @@ test-db:
 		$(COMPOSE) exec -T db createdb -U smile -E UTF8 -T template0 smile_test && echo 'Created database smile_test (UTF8).'; \
 	fi
 
-check: check-agent check-backend check-frontend
+check: check-hooks check-agent check-backend check-frontend
+
+check-hooks:
+	@echo '== hooks: fixture tests of scripts/agent-quick-check.sh'
+	@bash scripts/tests/test-agent-quick-check.sh || { echo 'hook tests failed (see above).' >&2; exit 1; }
 
 check-agent:
 	@echo '== agent: ruff check, ruff format --check, ty check, pytest'

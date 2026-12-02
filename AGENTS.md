@@ -27,7 +27,7 @@ Node.js 22 (`.nvmrc`), Docker. Quick start in the repo root; checks per service 
 make doctor    # check tools, Docker and .env; names the fix for anything missing
 make setup     # uv sync, npm ci, Playwright browser; creates .env from .env.template if missing
 make test-db   # start db, create smile_test for backend tests
-make check     # all checks below; one service: check-agent, check-backend, check-frontend
+make check     # all checks below; one part: check-hooks, check-agent, check-backend, check-frontend
 make up        # whole system -> http://localhost:8080; logs: docker compose logs -f agent <!-- TODO prüfen -->
 make down      # stop; data stays in volume db-data (`down -v` deletes it) <!-- TODO prüfen -->
 ```
