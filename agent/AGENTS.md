@@ -14,30 +14,17 @@ cp .env.example .env                            # for real models: set DEEPSEEK_
 uv run python -m agent_service.check_mcp jira   # check an MCP connection, no LLM call
 ```
 
-`check_mcp` needs a reachable MCP server, locally e.g. `docker compose up -d mcp-jira` and
+`check_mcp` needs a reachable MCP server, locally e.g.
+`docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d mcp-jira` (repo root) and
 `SMILE_MCP_JIRA=http://localhost:9001/mcp`. <!-- TODO prüfen -->
 
-## Layout of `agent_service/`
+## Rules
 
-| Module | Content |
-|---|---|
-| `agents/base.py` | `BaseAgent[DepsT, OutputT]`: `_build(model)`, `ask(prompt, deps=, history=, toolsets=)`, `override(model=)` |
-| `agents/smile.py` | `SmileAgent` and `SmileDeps` (profile, active services) for the chat |
-| `agents/insights.py` | `InsightsAgent` for the home page overview |
-| `instructions.py` | all prompt texts and dynamic instructions |
-| `schemas.py` | contract with the backend (`RunRequest`, `RunResponse`, `ServiceId` …) |
-| `mcp_registry.py` | one `MCPToolset` per service, with prefix and read-only filter |
-| `settings.py` | `Settings` (prefix `SMILE_`) |
-| `errors.py` | readable messages for model errors |
-| `main.py` | `create_app(settings, registry, smile_agent, insights_agent)` |
-
-Rules:
+- `agent_service/schemas.py` is the contract with the backend. When it changes, update
+  `backend/app/agent_client.py` and the `FakeAgent` in `backend/tests/conftest.py`.
 - Agent instances are created in or injected into `create_app`; no module-level agents.
-- MCP toolsets are passed per request via `ask(toolsets=...)`, only for enabled services.
-- Instructions contain only fixed texts from `instructions.py`; profile values arrive as IDs.
-  The only free text is the name (max. 60 characters).
-- When the contract in `schemas.py` changes, update `backend/app/agent_client.py` and the
-  `FakeAgent` in `backend/tests/conftest.py`.
+- MCP toolsets are passed per request via `ask(toolsets=...)`.
+- Security rules for instructions and enabled services: root `AGENTS.md`, "Boundaries".
 
 ## If-then
 
@@ -45,7 +32,9 @@ Rules:
 1. Test in `tests/tools/test_<topic>.py`: behavior of the method plus "model sees the tool".
 2. Class in `agent_service/tools/<topic>.py`; every tool method is typed and has a precise
    docstring, because the docstring is the tool description for the LLM.
-3. Register it with the agent: in `_build` via `Agent(..., toolsets=[...])`. <!-- TODO prüfen: Ort/Weg der Registrierung festlegen -->
+3. Register it (ADR 0002): a static tool without user context (e.g. `CalendarTools`) once in
+   `_build` via `Agent(..., toolsets=[...])`; a tool that depends on the user or their enabled
+   services per request via `ask(toolsets=...)`, like the MCP toolsets.
 
 **New agent**
 1. Test in `tests/agents/test_<name>.py` with `FunctionModel`.

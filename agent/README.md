@@ -4,7 +4,7 @@ Interner Dienst: Nur das Backend ruft ihn auf, geschützt mit `X-Agent-Token`. E
 
 | Endpunkt        | Zweck                                                                 |
 | --------------- | --------------------------------------------------------------------- |
-| `POST /run`     | `{prompt, profile, enabled_services, history}` → Antwort + `new_messages` |
+| `POST /run`     | `RunRequest` → `RunResponse`, see `agent_service/schemas.py` |
 | `GET /services` | welche MCP-Dienste konfiguriert und erreichbar sind                    |
 | `GET /health`   | Healthcheck (ohne Token)                                               |
 

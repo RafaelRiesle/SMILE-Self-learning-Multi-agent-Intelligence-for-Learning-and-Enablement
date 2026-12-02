@@ -12,7 +12,7 @@ Default URL: `postgresql+asyncpg://smile:smile@localhost:5432/smile_test`; overr
 
 ```bash
 uv sync
-docker compose up -d db                              # from repo root; port 127.0.0.1:5432
+docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d db   # from repo root; port 127.0.0.1:5432 <!-- TODO prüfen -->
 docker compose exec db createdb -U smile smile_test   # once <!-- TODO prüfen -->
 SMILE_TEST_DATABASE_URL=postgresql+asyncpg://smile:<POSTGRES_PASSWORD>@localhost:5432/smile_test uv run pytest
 uv run ty check && uv run ruff check . && uv run ruff format --check .
@@ -21,21 +21,11 @@ uv run alembic check                                 # models and migrations mat
 uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent/AGENTS.md)
 ```
 
-## Layout of `app/`
+## Rules
 
-| Module | Content |
-|---|---|
-| `main.py` | `create_app(settings, agent_transport)`; `lifespan` puts engine, `AgentClient`, `InsightsService` on `app.state` |
-| `routers/` | one `APIRouter` per area, prefix `/api` |
-| `schemas.py` | API contract with the frontend; models inherit `CamelModel` (camelCase JSON) |
-| `models.py` | tables (SQLAlchemy 2, `Mapped[...]`) |
-| `security.py` | password hashing, sessions, `CurrentUser`, `OriginCheckMiddleware`, login rate limit |
-| `db.py` | `DbSession` (one session per request) |
-| `agent_client.py` | HTTP client for the agent service |
-
-Rules:
-- Protected endpoints take `user: CurrentUser`; always filter data to the current user.
-- The backend reads profile and enabled services from the DB, never from the request.
+- `app/schemas.py` is the API contract with the frontend; models inherit `CamelModel`
+  (camelCase JSON). The contract with the agent is `agent/agent_service/schemas.py`.
+- Security rules (`CurrentUser`, data from the DB, not the request): root `AGENTS.md`, "Boundaries".
 - End the DB transaction with `await db.commit()` before calling the agent; LLM answers take time.
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.
 - IDs (`ServiceId`, `Position` …) are `Literal` aliases in `schemas.py` and must match
@@ -51,7 +41,7 @@ Rules:
 **Change the DB schema** (ask first)
 1. Update `models.py`.
 2. Generate a migration: `uv run alembic revision --autogenerate --rev-id 0003 -m "<topic>"`
-   (sequential numbers like `0001_…`, `0002_…`) and review the generated file. <!-- TODO prüfen -->
+   (sequential numbers like `0001_…`, `0002_…`) and review the generated file.
 3. `uv run alembic upgrade head` and `uv run alembic check` must pass.
    In Docker the `migrate` service runs migrations before the backend starts.
 

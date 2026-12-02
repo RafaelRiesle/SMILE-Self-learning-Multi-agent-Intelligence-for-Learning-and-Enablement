@@ -7,7 +7,7 @@ React + Vite-Umsetzung des Figma-Designs „SMILE“.
 
 Das Frontend braucht Backend und Agent, siehe `../README.md`.
 
-- **Alles in Docker:** `docker compose up -d --build` im Ordner `smile/`, dann http://localhost:8080. Das Frontend baut dabei ein nginx-Image, siehe `Dockerfile` und `nginx.conf`.
+- **Alles in Docker:** `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d --build` im Repo-Root, dann http://localhost:8080 (siehe `../AGENTS.md`). <!-- TODO prüfen --> Das Frontend baut dabei ein nginx-Image, siehe `Dockerfile` und `nginx.conf`.
 - **Lokal mit Hot-Reload:** `npm install && npm run dev`, dann http://localhost:5173. `/api` wird an `localhost:8000` weitergeleitet.
 
 Voraussetzung lokal: Node.js 18 oder neuer.
