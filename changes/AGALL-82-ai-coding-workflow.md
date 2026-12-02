@@ -305,6 +305,7 @@ The `check-*` targets must work in CI without Docker Compose, so phase 4 can cal
 
 - Root `AGENTS.md`, "Commands": add a short "Quick start" (`make doctor`, `make setup`, `make test-db`, `make check`) above the per-service table. Keep the table; agents working inside one service need it.
 - Replace the long `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml …` commands in the root `AGENTS.md` with `make up` / `make down`, so the Quick start fits and the file stays under 200 lines (198 after phase 1).
+- Review rule (added in phase 2): root `AGENTS.md`, "Done means", item 6 (AI review for levels 1 and 2, the author merges into `dev`; level 3 and release PRs also need a second person), and the matching fields in `.github/pull_request_template.md`.
 - If the root `README.md` has setup instructions, replace them with the three `make` commands and a link to the Confluence page "KI-Coding-Agenten einrichten – smile" (placeholder link).
 
 ---
@@ -431,13 +432,17 @@ One workflow `.github/workflows/ci.yml` for PRs into `dev` and `main`. It uses t
 
 - **changes:** a job that evaluates `git diff` in the shell (no third-party action) and exposes which services changed. Other jobs depend on it via `if:`. Do not use workflow-level `paths:`, because skipped required checks would stay "Expected".
 - **agent:** `make check-agent`.
-- **backend:** PostgreSQL 17 service with database `smile_test` (UTF8), then `make check-backend`.
+- **backend:** PostgreSQL 17 service with database `smile_test` (UTF8), then `make check-backend`. Run the job on the runner with the service port mapped to `localhost` (not as a container job): `check-backend` resets the test schema only for a database ending in `_test` on `localhost` or `127.0.0.1`.
 - **frontend:** Node from `.nvmrc`, `make check-frontend` (includes Playwright).
 - **guard:** fails if `CLAUDE.md`, `CLAUDE.local.md` or `GEMINI.md` exists anywhere in the repo.
 
 No secrets, no real LLM calls (`SMILE_MODEL=test` or test models). Do not merge before the `parts/` fix is on `dev`.
 
-Manual steps for humans: branch protection for `dev` and `main`, with a PR required, green checks and one review. This is the guardrail that also covers Antigravity.
+Manual steps for humans: branch protection, the guardrail that also covers Antigravity.
+
+- `dev`: PR required, required status checks, 0 required approvals.
+- `main`: PR required, required status checks, 1 required approval.
+- Level 3 needing a second person stays a rule in the root `AGENTS.md` ("Done means", item 6), because GitHub cannot detect levels.
 
 ---
 
@@ -471,6 +476,7 @@ A CI job `contracts` runs `uv run pytest tests/contracts` without DB on **every*
 - Given the new root AGENTS.md, when asked "Which level is a change to backend/app/schemas.py?", then the answer is "Level 3, write a change spec first".
 - Given the new root AGENTS.md, when asked "A level-2 task will not fit into this session. What do you do?", then the answer names the plan checklist in the draft PR description.
 - Given the new root AGENTS.md, when asked "In which language do I write a PR description?", then the answer is "plain English".
+- Given the new root AGENTS.md, when asked "Who approves a level-2 PR?", then the answer is: AI review in the PR, the author merges once checks are green.
 - Given the root AGENTS.md, then every security rule, "Ask first" item and "Never" item is in it, not only in a service file.
 - Given a fresh macOS or WSL 2 machine with git, uv, Node 22 and Docker installed, when running `make doctor`, `make setup`, `make test-db` and `make check`, then all succeed without manual steps other than filling `.env`.
 - Given a missing tool, when running `make doctor`, then it names the tool and how to install it, and exits non-zero.
@@ -493,7 +499,7 @@ A CI job `contracts` runs `uv run pytest tests/contracts` without DB on **every*
 
 - [x] Phase 0: inventory and plan
 - [x] Fix ticket `parts/` (separate, prerequisite for phase 4): met by `2a684a4`
-- [ ] Phase 1: AGENTS.md, language rule, templates, ADRs, PR template, follow-up ticket drafts (PR 1)
+- [x] Phase 1: AGENTS.md, language rule, templates, ADRs, PR template, follow-up ticket drafts (PR 1, #15)
 - [ ] Phase 2: developer environment, `Makefile`, version pins (PR 2)
 - [ ] Phase 3: `.claude/settings.json`, fast hooks, Antigravity settings, `/ticket`, `.mcp.json` (PR 3)
 - [ ] Manual: run the new Docker commands once on a machine with Docker, then remove their `TODO prüfen` markers

@@ -20,8 +20,17 @@ The agent is stateless: the backend loads the history from PostgreSQL and sends 
 
 ## Commands
 
-Requirements: `uv`, Node.js 22, Docker. Each service has its own dependencies; run commands in
-the service folder.
+Requirements: macOS or Linux (on Windows: WSL 2; PowerShell is not supported), `git`, `make`, `uv`,
+Node.js 22 (`.nvmrc`), Docker. Quick start in the repo root; checks per service are in the table below.
+
+```bash
+make doctor    # check tools, Docker and .env; names the fix for anything missing
+make setup     # uv sync, npm ci, Playwright browser; creates .env from .env.template if missing
+make test-db   # start db, create smile_test for backend tests
+make check     # all checks below; one service: check-agent, check-backend, check-frontend
+make up        # whole system -> http://localhost:8080; logs: docker compose logs -f agent <!-- TODO prüfen -->
+make down      # stop; data stays in volume db-data (`down -v` deletes it) <!-- TODO prüfen -->
+```
 
 | Purpose | `agent/` and `backend/` | `frontend/` |
 |---|---|---|
@@ -32,19 +41,8 @@ the service folder.
 | Format | `uv run ruff format .` | – |
 | Build | – | `npm run build` |
 
-Whole system (repo root, needs `.env`, see below). Local runs use both compose files:
-
-```bash
-cp .env.template .env               # fill in values
-docker compose -f docker-compose.yaml -f docker-compose.dev.yaml config          # validate files and .env <!-- TODO prüfen -->
-docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d --build   # -> http://localhost:8080 <!-- TODO prüfen -->
-docker compose logs -f agent        # logs of one service <!-- TODO prüfen -->
-docker compose -f docker-compose.yaml -f docker-compose.dev.yaml down            # stop; data stays in volume db-data <!-- TODO prüfen -->
-                                    # `down -v` deletes the data
-```
-
-`docker-compose.yaml` alone is what Coolify deploys and publishes no ports. `docker-compose.dev.yaml` is not loaded
-automatically; it publishes `web` on `${WEB_PORT:-8080}` and binds `db` (5432) and `mcp-jira` (9001) to `127.0.0.1`.
+`make up` also loads `docker-compose.dev.yaml`: it publishes `web` on `${WEB_PORT:-8080}` and binds `db` (5432)
+and `mcp-jira` (9001) to `127.0.0.1`. `docker-compose.yaml` alone is what Coolify deploys and publishes no ports.
 
 ## Workflow
 
@@ -103,6 +101,9 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 4. PR description in plain English for teammates who rarely code:
    what changed, how to try it, what reviewers should check.
 5. Level 3: move the change spec to `changes/archive/` in the same PR, before merge.
+6. Review: levels 1 and 2 need an AI review (`/code-review` or a fresh-context review)
+   with its result in the PR; the author merges into `dev` once checks are green.
+   Level 3 and release PRs `dev` → `main` also need approval by a second person.
 
 ## Python rules (`agent/`, `backend/`)
 

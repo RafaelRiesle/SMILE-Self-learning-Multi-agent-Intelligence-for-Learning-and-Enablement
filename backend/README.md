@@ -194,34 +194,8 @@ uv run pytest -k "test_name"         # Run matching tests
 
 # Makefile
 
-To facilitate the use of the template, we include a makefile. 
-Makefiles are used to trigger workflows via the terminal and enable triggering complicated console commands.
-
-The included makefile provides the following command: 
-```bash
-make setup
-```
-
-This will 
-* verify uv installation
-* install the python version specified in .python-version
-* set the project name in pyproject.toml to the folder-name
-* install project dependencies via `uv sync` 
-* setup pre-commit
-* create a .env file for you
-
-## 2. Install make
-
-To get started with make, request installation of make for windows via an it ticket.
-There is different ways to install it: 
-```bash
-winget install GnuWin32.Make
-```
-https://gnuwin32.sourceforge.net/packages/make.htm
-
-## 3. Make sure git bash is on your PATH
-
-Since this makefile uses bash syntax, make sure to include an installation of bash in your path (typically via git-bash).
-A typical location would be C:\Users\testuser\AppData\Local\Programs\Git\bin or C:\Program Files\Git\bin
+The Makefile lives in the repo root and covers all services (macOS, Linux or WSL 2 on Windows;
+native Windows PowerShell is not supported). Run `make help` there; the quick start is in the root
+`AGENTS.md`, "Commands": `make doctor`, `make setup`, `make test-db`, `make check`.
 
 ---

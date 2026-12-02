@@ -1,166 +1,118 @@
+# smile developer commands: set up and check a machine, run the checks, start the local stack.
+# Supported: macOS, Linux and WSL 2 on Windows. Native Windows (PowerShell) is not supported.
+# Compatible with GNU Make 3.81 (macOS default): no .ONESHELL, no .SHELLFLAGS.
+
 ifeq ($(OS),Windows_NT)
-    BASH_OSTYPE := $(shell bash -c "echo $$OSTYPE" 2>nul)
-    ifeq ($(BASH_OSTYPE),)
-        $(error bash nicht gefunden. Git Bash muss im PATH sein.)
-    endif
-    ifeq ($(findstring linux,$(BASH_OSTYPE)),linux)
-        $(error Gefundenes bash ist WSL statt Git Bash. Git\bin im PATH vor C:\Windows\System32 setzen.)
-    endif
+$(error Native Windows is not supported. Open the repo in WSL 2 and run make there)
 endif
 
-SHELL := bash
-.SHELLFLAGS := -eu -o pipefail -c
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
 
-# --- Projekt ----------------------------------------------------------------
-BACKEND_DIR  := backend
-FRONTEND_DIR := frontend
-PYTHON_VERSION = $(shell cat $(BACKEND_DIR)/.python-version 2>/dev/null)
+# Local stack: base file (what Coolify deploys) plus local ports from docker-compose.dev.yaml.
+COMPOSE := docker compose -f docker-compose.yaml -f docker-compose.dev.yaml
 
-UV := uv --directory $(BACKEND_DIR)
-
-# System-Zertifikate für alle uv-Aufrufe (Firmen-Proxy).
-# Abschalten mit: make <target> UV_SYSTEM_CERTS=false
+# Load TLS certificates from the system store in every uv call (corporate proxy).
+# Turn off with: make <target> UV_SYSTEM_CERTS=false
 UV_SYSTEM_CERTS ?= true
 export UV_SYSTEM_CERTS
 
-# --- Docker Compose ---------------------------------------------------------
-# docker-compose.yaml          = Basis (prod-nah)
-# docker-compose.override.yaml = Dev-Ergänzungen
-# Dateinamen bei Bedarf beim Aufruf überschreiben:
-#   make docker-up COMPOSE_FILE=compose.yaml
-COMPOSE_FILE     ?= docker-compose.yaml
-COMPOSE_DEV_FILE ?= docker-compose.override.yaml
+# Backend tests and alembic use the test database of the local db container. Default: built from
+# POSTGRES_PASSWORD in .env. Set SMILE_TEST_DATABASE_URL yourself (e.g. in CI, or if the password
+# contains URL characters like @ / : # ?; make doctor warns). Recipes only use $$SMILE_TEST_DATABASE_URL,
+# so make never echoes it. scripts/env-value.sh reads .env the way docker compose does.
+ENV_DB_PASSWORD := $(shell bash scripts/env-value.sh POSTGRES_PASSWORD 2>/dev/null)
+ifeq ($(ENV_DB_PASSWORD),)
+ENV_DB_PASSWORD := smile
+endif
+SMILE_TEST_DATABASE_URL ?= postgresql+asyncpg://smile:$(ENV_DB_PASSWORD)@localhost:5432/smile_test
+export SMILE_TEST_DATABASE_URL
 
-COMPOSE     := docker compose -f $(COMPOSE_FILE)
-COMPOSE_DEV := docker compose -f $(COMPOSE_FILE) -f $(COMPOSE_DEV_FILE)
+# Shared guard for targets that use docker compose: CLI present, daemon running, .env present.
+REQUIRE_DOCKER = command -v docker >/dev/null 2>&1 || { echo 'docker not found. Run make doctor for the fix.' >&2; exit 1; }; \
+	docker info >/dev/null 2>&1 || { echo 'Docker is not running. Start Docker Desktop, then try again.' >&2; exit 1; }; \
+	[ -f .env ] || { echo '.env missing. Run make setup and fill in POSTGRES_PASSWORD and AGENT_TOKEN.' >&2; exit 1; }
 
-# Optional einen einzelnen Service ansprechen: make docker-logs s=backend
-s ?=
-
-.DEFAULT_GOAL := help
-
-.PHONY: help setup check-requirements install-python install-dependencies install-frontend \
-        install-hooks create-env dev-backend dev-frontend test lint format \
-        check-docker docker docker-up docker-dev docker-down docker-build docker-rebuild \
-        docker-restart docker-logs docker-ps docker-shell docker-clean
+.PHONY: help doctor setup test-db check check-agent check-backend check-frontend up down
 
 help:
-	@echo "Lokales Setup / Entwicklung:"
-	@echo "  make setup           Python, Abhängigkeiten, Hooks und .env einrichten"
-	@echo "  make dev-backend     Backend lokal mit Reload starten"
-	@echo "  make dev-frontend    Frontend lokal starten"
-	@echo "  make test | lint | format"
-	@echo ""
-	@echo "Docker:"
-	@echo "  make docker          = docker-up (Basis bauen und im Hintergrund starten)"
-	@echo "  make docker-dev      Mit $(COMPOSE_DEV_FILE) im Vordergrund starten"
-	@echo "  make docker-down     Alle Container stoppen und entfernen"
-	@echo "  make docker-build    Images bauen                   (s=<service> optional)"
-	@echo "  make docker-rebuild  Ohne Cache neu bauen und starten (s=<service> optional)"
-	@echo "  make docker-restart  Container neu starten          (s=<service> optional)"
-	@echo "  make docker-logs     Logs live verfolgen            (s=<service> optional)"
-	@echo "  make docker-ps       Status der Container"
-	@echo "  make docker-shell s=<service>  Shell im Container öffnen"
-	@echo "  make docker-clean    Container, Volumes und lokale Images löschen (Daten weg!)"
+	@echo 'smile developer commands (macOS, Linux or WSL 2; native Windows PowerShell is not supported)'
+	@echo ''
+	@echo '  make doctor          Check tools, Docker and .env; names the fix for anything missing'
+	@echo '  make setup           Install dependencies of all services; create .env from .env.template if missing'
+	@echo '  make test-db         Start the db container and create the database smile_test (backend tests)'
+	@echo '  make check           Run check-agent, check-backend and check-frontend'
+	@echo '  make check-agent     agent/: ruff check, ruff format --check, ty check, pytest'
+	@echo '  make check-backend   backend/: ruff, ty, reset test schema, alembic upgrade head + check, pytest (needs make test-db)'
+	@echo '  make check-frontend  frontend/: lint, build, Playwright tests'
+	@echo '  make up              Start the whole system -> http://localhost:8080'
+	@echo '  make down            Stop it; data stays in volume db-data'
+	@echo ''
+	@echo 'Backend tests read SMILE_TEST_DATABASE_URL; by default it is built from POSTGRES_PASSWORD in .env.'
 
-# --- Lokales Setup ----------------------------------------------------------
+doctor:
+	@bash scripts/doctor.sh
 
-setup: check-requirements install-python install-dependencies install-frontend install-hooks create-env
-
-check-requirements:
-	@echo "Prüfe uv..."
-	@command -v uv >/dev/null 2>&1 || { echo >&2 "Fehler: uv ist nicht installiert. Siehe https://docs.astral.sh/uv/getting-started/installation/"; exit 1; }
-	@if [ -f $(FRONTEND_DIR)/package.json ]; then \
-		echo "Prüfe npm..."; \
-		command -v npm >/dev/null 2>&1 || { echo >&2 "Fehler: npm ist nicht installiert."; exit 1; }; \
-	fi
-
-install-python:
-	@[ -n "$(PYTHON_VERSION)" ] || { echo >&2 "Fehler: $(BACKEND_DIR)/.python-version fehlt oder ist leer."; exit 1; }
-	@echo "Installiere Python $(PYTHON_VERSION)..."
-	uv python install $(PYTHON_VERSION)
-
-install-dependencies:
-	@echo "Installiere Backend-Abhängigkeiten..."
-	$(UV) sync
-
-install-frontend:
-	@if [ -f $(FRONTEND_DIR)/package.json ]; then \
-		echo "Installiere Frontend-Abhängigkeiten..."; \
-		cd $(FRONTEND_DIR) && npm install; \
-	else \
-		echo "Keine $(FRONTEND_DIR)/package.json gefunden, Frontend wird übersprungen."; \
-	fi
-
-install-hooks:
-	@echo "Richte pre-commit-Hooks ein..."
-	$(UV) run pre-commit install
-
-create-env:
+setup:
+	@command -v uv >/dev/null 2>&1 || { echo 'uv not found. Run make doctor for the fix.' >&2; exit 1; }
+	@command -v npm >/dev/null 2>&1 || { echo 'npm not found. Run make doctor for the fix.' >&2; exit 1; }
+	@echo '== agent: uv sync'
+	@cd agent && uv sync
+	@echo '== backend: uv sync, pre-commit install'
+	@cd backend && uv sync && uv run pre-commit install
+	@echo '== frontend: npm ci, Playwright browser'
+	@cd frontend && npm ci
+	@cd frontend && npx playwright install chromium || { \
+		echo 'Playwright browser install failed. On Linux/WSL 2 run once: cd frontend && npx playwright install-deps chromium (uses sudo)' >&2; \
+		exit 1; }
 	@if [ -f .env ]; then \
-		echo ".env existiert bereits."; \
-	elif [ -f .env.template ]; then \
-		echo "Erstelle .env aus .env.template..."; \
-		cp .env.template .env; \
+		echo '.env exists; left unchanged.'; \
 	else \
-		echo >&2 "Warnung: .env.template nicht gefunden."; \
+		cp .env.template .env && echo 'Created .env from .env.template. Fill in the values, then run make doctor.'; \
 	fi
 
-dev-backend: create-env
-	$(UV) run uvicorn app.main:app --reload --env-file ../.env
+test-db:
+	@$(REQUIRE_DOCKER)
+	@echo '== starting db (127.0.0.1:5432)'
+	@$(COMPOSE) up -d --wait db || { echo 'db did not start (see above). Run make doctor.' >&2; exit 1; }
+	@if $(COMPOSE) exec -T db psql -U smile -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'smile_test'" | grep -q 1; then \
+		echo 'Database smile_test exists.'; \
+	else \
+		$(COMPOSE) exec -T db createdb -U smile -E UTF8 -T template0 smile_test && echo 'Created database smile_test (UTF8).'; \
+	fi
 
-dev-frontend:
-	cd $(FRONTEND_DIR) && npm run dev
+check: check-agent check-backend check-frontend
 
-test:
-	$(UV) run pytest
+check-agent:
+	@echo '== agent: ruff check, ruff format --check, ty check, pytest'
+	@cd agent && uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest || { \
+		echo 'agent checks failed (see above). Formatting only? cd agent && uv run ruff format .' >&2; exit 1; }
 
-lint:
-	$(UV) run ruff check .
+check-backend:
+	@echo '== backend: ruff check, ruff format --check, ty check'
+	@cd backend && uv run ruff check . && uv run ruff format --check . && uv run ty check || { \
+		echo 'backend checks failed (see above). Formatting only? cd backend && uv run ruff format .' >&2; exit 1; }
+	@echo '== backend: reset test schema (only *_test on localhost), alembic upgrade head, alembic check'
+	@# tests/conftest.py builds tables with create_all, which would collide with migrations on the next run.
+	@cd backend && uv run python -m scripts.reset_test_db || { \
+		echo 'Test schema not reset (see above). Test database running? make test-db' >&2; exit 1; }
+	@cd backend && SMILE_DATABASE_URL="$$SMILE_TEST_DATABASE_URL" uv run alembic upgrade head \
+		&& SMILE_DATABASE_URL="$$SMILE_TEST_DATABASE_URL" uv run alembic check || { \
+		echo 'alembic failed (see above). A new migration may not match models.py.' >&2; exit 1; }
+	@echo '== backend: pytest'
+	@cd backend && uv run pytest || { echo 'backend tests failed (see above). Test database running? make test-db' >&2; exit 1; }
 
-format:
-	$(UV) run ruff format .
+check-frontend:
+	@echo '== frontend: lint, build, Playwright tests'
+	@cd frontend && npm run lint && npm run build && npm run test:e2e || { \
+		echo 'frontend checks failed (see above). Dependencies or browser missing? make setup' >&2; exit 1; }
 
-# --- Docker -----------------------------------------------------------------
+up:
+	@$(REQUIRE_DOCKER)
+	@$(COMPOSE) up -d --build || { echo 'Stack did not start (see above). Run make doctor.' >&2; exit 1; }
+	@echo 'smile runs on http://localhost:8080 (or the WEB_PORT set in .env). Logs: docker compose logs -f <service>'
 
-check-docker:
-	@command -v docker >/dev/null 2>&1 || { echo >&2 "Fehler: docker ist nicht installiert."; exit 1; }
-	@docker info >/dev/null 2>&1 || { echo >&2 "Fehler: Docker läuft nicht. Docker Desktop starten?"; exit 1; }
-	@[ -f $(COMPOSE_FILE) ] || { echo >&2 "Fehler: $(COMPOSE_FILE) nicht gefunden."; exit 1; }
-
-docker: docker-up
-
-docker-up: check-docker create-env
-	$(COMPOSE) up -d --build
-	@$(COMPOSE) ps
-
-docker-dev: check-docker create-env
-	@[ -f $(COMPOSE_DEV_FILE) ] || { echo >&2 "Fehler: $(COMPOSE_DEV_FILE) nicht gefunden."; exit 1; }
-	$(COMPOSE_DEV) up --build
-
-docker-down: check-docker
-	$(COMPOSE) down --remove-orphans
-
-docker-build: check-docker
-	$(COMPOSE) build $(s)
-
-docker-rebuild: check-docker
-	$(COMPOSE) build --no-cache $(s)
-	$(COMPOSE) up -d $(s)
-
-docker-restart: check-docker
-	$(COMPOSE) restart $(s)
-
-docker-logs: check-docker
-	$(COMPOSE) logs -f --tail=100 $(s)
-
-docker-ps: check-docker
-	$(COMPOSE) ps
-
-docker-shell: check-docker
-	@[ -n "$(s)" ] || { echo >&2 "Bitte Service angeben: make docker-shell s=backend"; exit 1; }
-	$(COMPOSE) exec $(s) sh -c 'command -v bash >/dev/null && exec bash || exec sh'
-
-docker-clean: check-docker
-	@read -r -p "Container, Volumes und lokale Images wirklich löschen? [y/N] " a; [ "$$a" = "y" ] || { echo "Abgebrochen."; exit 1; }
-	$(COMPOSE) down -v --remove-orphans --rmi local
+down:
+	@$(REQUIRE_DOCKER)
+	@$(COMPOSE) down
+	@echo 'Stopped. Data stays in volume db-data (docker compose down -v deletes it).'
