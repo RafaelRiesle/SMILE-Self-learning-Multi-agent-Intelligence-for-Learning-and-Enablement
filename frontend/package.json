@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "description": "SMILE – Self-learning Multi-agent Intelligence for Learning and Enablement (Frontend)",
   "type": "module",
+  "engines": {
+    "node": ">=22 <23"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
