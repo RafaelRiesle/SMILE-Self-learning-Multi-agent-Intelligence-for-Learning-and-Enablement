@@ -44,7 +44,7 @@ help:
 	@echo '  make test-db         Start the db container and create the database smile_test (backend tests)'
 	@echo '  make check           Run check-agent, check-backend and check-frontend'
 	@echo '  make check-agent     agent/: ruff check, ruff format --check, ty check, pytest'
-	@echo '  make check-backend   backend/: ruff, ty, alembic upgrade head + check, pytest (needs make test-db)'
+	@echo '  make check-backend   backend/: ruff, ty, reset test schema, alembic upgrade head + check, pytest (needs make test-db)'
 	@echo '  make check-frontend  frontend/: lint, build, Playwright tests'
 	@echo '  make up              Start the whole system -> http://localhost:8080'
 	@echo '  make down            Stop it; data stays in volume db-data'
@@ -93,11 +93,13 @@ check-backend:
 	@echo '== backend: ruff check, ruff format --check, ty check'
 	@cd backend && uv run ruff check . && uv run ruff format --check . && uv run ty check || { \
 		echo 'backend checks failed (see above). Formatting only? cd backend && uv run ruff format .' >&2; exit 1; }
-	@echo '== backend: alembic upgrade head, alembic check (test database)'
+	@echo '== backend: reset test schema (only *_test on localhost), alembic upgrade head, alembic check'
+	@# tests/conftest.py builds tables with create_all, which would collide with migrations on the next run.
+	@cd backend && uv run python -m scripts.reset_test_db || { \
+		echo 'Test schema not reset (see above). Test database running? make test-db' >&2; exit 1; }
 	@cd backend && SMILE_DATABASE_URL="$$SMILE_TEST_DATABASE_URL" uv run alembic upgrade head \
 		&& SMILE_DATABASE_URL="$$SMILE_TEST_DATABASE_URL" uv run alembic check || { \
-		echo 'alembic failed. Test database running? make test-db. "already exists": pytest ran before alembic;' \
-			'drop smile_test (docker compose exec db dropdb -U smile smile_test) and run make test-db again.' >&2; exit 1; }
+		echo 'alembic failed (see above). A new migration may not match models.py.' >&2; exit 1; }
 	@echo '== backend: pytest'
 	@cd backend && uv run pytest || { echo 'backend tests failed (see above). Test database running? make test-db' >&2; exit 1; }
 
