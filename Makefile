@@ -89,7 +89,8 @@ check-backend:
 	@echo '== backend: alembic upgrade head, alembic check (test database)'
 	@cd backend && SMILE_DATABASE_URL="$$SMILE_TEST_DATABASE_URL" uv run alembic upgrade head \
 		&& SMILE_DATABASE_URL="$$SMILE_TEST_DATABASE_URL" uv run alembic check || { \
-		echo 'alembic failed. Test database running? make test-db' >&2; exit 1; }
+		echo 'alembic failed. Test database running? make test-db. "already exists": pytest ran before alembic;' \
+			'drop smile_test (docker compose exec db dropdb -U smile smile_test) and run make test-db again.' >&2; exit 1; }
 	@echo '== backend: pytest'
 	@cd backend && uv run pytest || { echo 'backend tests failed (see above). Test database running? make test-db' >&2; exit 1; }
 
