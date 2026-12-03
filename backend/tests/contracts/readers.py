@@ -79,6 +79,19 @@ class PythonSource:
 class LiteralAliasReader(PythonSource):
     """Read the values of a `Name = Literal[...]` alias."""
 
+    def aliases(self) -> list[str]:
+        """Return the names of all module-level `Name = Literal[...]` aliases, in source order."""
+        return [
+            target.id
+            for node in self._tree.body
+            if isinstance(node, ast.Assign)
+            and isinstance(node.value, ast.Subscript)
+            and isinstance(node.value.value, ast.Name)
+            and node.value.value.id == 'Literal'
+            for target in node.targets
+            if isinstance(target, ast.Name)
+        ]
+
     def read(self, alias: str) -> SourceIds:
         """Return the alias values; raise LookupError if the alias is missing or not a Literal."""
         value = self._assigned_value(alias)
@@ -86,7 +99,7 @@ class LiteralAliasReader(PythonSource):
             raise LookupError(f'{alias} in {self.file} is not a Literal[...] alias')
         items = value.slice.elts if isinstance(value.slice, ast.Tuple) else [value.slice]
         values = [v for v in (self._string(item) for item in items) if v is not None]
-        return SourceIds(f'{alias} ({self.file})', self.file, value.lineno, values)
+        return SourceIds(alias, self.file, value.lineno, values)
 
 
 class DictKeyReader(PythonSource):
@@ -98,7 +111,7 @@ class DictKeyReader(PythonSource):
         if not isinstance(value, ast.Dict):
             raise LookupError(f'{name} in {self.file} is not a dict literal')
         values = [v for v in (self._string(key) for key in value.keys) if v is not None]
-        return SourceIds(f'{name} ({self.file})', self.file, value.lineno, values)
+        return SourceIds(name, self.file, value.lineno, values)
 
     def read_local(self, name: str) -> SourceIds:
         """Return the keys of the first dict literal assigned to `name` anywhere in the file, e.g. in a function."""
@@ -109,7 +122,7 @@ class DictKeyReader(PythonSource):
                 and isinstance(node.value, ast.Dict)
             ):
                 values = [v for v in (self._string(key) for key in node.value.keys) if v is not None]
-                return SourceIds(f'{name} ({self.file})', self.file, node.lineno, values)
+                return SourceIds(name, self.file, node.lineno, values)
         raise LookupError(f'no dict literal is assigned to {name} in {self.file}')
 
 
@@ -164,7 +177,7 @@ class FrontendIdReader:
         """Return every first group of `pattern` inside the block, with its line."""
         start, block = self._block(name)
         values = [SourceValue(m.group(1), self.file, self._line(start + m.start(1))) for m in pattern.finditer(block)]
-        return SourceIds(f'{name} ({self.file})', self.file, self._line(start), values)
+        return SourceIds(name, self.file, self._line(start), values)
 
     def read_ids(self, name: str) -> SourceIds:
         """Return all `id: '…'` values in the block (a list of options, or an object of objects with ids)."""

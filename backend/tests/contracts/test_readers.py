@@ -131,3 +131,7 @@ def test_shape_checker_missing_and_extra_keys_reported() -> None:
     assert "Outer: unknown key 'txt'" in problems
     assert "Outer.items[0]: unknown key 'extra'" in problems
     assert any('text' in p and 'Field required' in p for p in problems)
+
+
+def test_literal_alias_reader_aliases_lists_module_level_literals(python_file: Path) -> None:
+    assert LiteralAliasReader(python_file).aliases() == ['Color']
