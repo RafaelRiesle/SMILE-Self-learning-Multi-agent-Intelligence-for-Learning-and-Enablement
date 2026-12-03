@@ -15,25 +15,62 @@ export const ME = {
 
 const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [], news: [] };
 
-/** Route all /api calls of `page` to fixed answers; `password` is the only accepted login password. */
+/**
+ * Every mocked endpoint: method, path as in backend/openapi.json (templates like `{id}` allowed) and
+ * `handle({ session, body, password })`, which returns `[status, json]` and may change `session`.
+ * e2e/contract.spec.js validates every entry against backend/openapi.json.
+ */
+export const MOCK_ROUTES = [
+  {
+    method: 'GET',
+    path: '/api/me',
+    handle: ({ session }) => (session.loggedIn ? [200, ME] : [401, { detail: 'Nicht angemeldet.' }]),
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/login',
+    handle: ({ session, body, password }) => {
+      if (body?.password !== password) return [401, { detail: 'E-Mail oder Passwort ist falsch.' }];
+      session.loggedIn = true;
+      return [200, ME];
+    },
+  },
+  { method: 'GET', path: '/api/insights', handle: () => [200, INSIGHTS] },
+  { method: 'GET', path: '/api/services', handle: () => [200, []] },
+  { method: 'GET', path: '/api/conversations', handle: () => [200, []] },
+];
+
+/** True if `path` fits the OpenAPI path `template` (each `{param}` matches one path segment). */
+export function matchesTemplate(template, path) {
+  const pattern = template.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{[^/}]+\}/g, '[^/]+');
+  return new RegExp(`^${pattern}$`).test(path);
+}
+
+/** The route table entry for `method` and `path`, or undefined if it is not mocked. */
+export const findRoute = (method, path) =>
+  MOCK_ROUTES.find((entry) => entry.method === method && matchesTemplate(entry.path, path));
+
+/** The JSON body of a request, or null if it has none or it is not JSON (multipart, plain text). */
+function jsonBody(request) {
+  try {
+    return request.postDataJSON();
+  } catch {
+    return null;
+  }
+}
+
+/** Route all /api calls of `page` to the route table; `password` is the only accepted login password. */
 export async function mockApi(page, { password = 'sehr-geheim-123' } = {}) {
-  let loggedIn = false;
+  const session = { loggedIn: false };
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    const json = (status, body) => route.fulfill({ status, json: body });
-
-    if (path === '/api/me') return loggedIn ? json(200, ME) : json(401, { detail: 'Nicht angemeldet.' });
-    if (path === '/api/auth/login') {
-      if (request.postDataJSON().password !== password) {
-        return json(401, { detail: 'E-Mail oder Passwort ist falsch.' });
-      }
-      loggedIn = true;
-      return json(200, ME);
+    const entry = findRoute(request.method(), path);
+    if (!entry) {
+      return route.fulfill({ status: 404, json: { detail: `Not mocked: ${request.method()} ${path}` } });
     }
-    if (path === '/api/insights') return json(200, INSIGHTS);
-    if (path === '/api/services' || path === '/api/conversations') return json(200, []);
-    return json(404, { detail: `Not mocked: ${request.method()} ${path}` });
+    const [status, json] = entry.handle({ session, body: jsonBody(request), password });
+    return route.fulfill({ status, json });
   });
 }

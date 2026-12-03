@@ -2,6 +2,7 @@
 # CI job "changes": print which checks a PR needs, as GITHUB_OUTPUT lines (agent=, backend=, frontend=, hooks=).
 # Compares the PR head with its merge base (BASE...HEAD), so newer commits on the base branch do not count.
 # Shared files (Makefile, scripts/, .github/workflows/) can break any check, so they turn on all of them.
+# backend/openapi.json also turns on frontend: frontend/e2e/contract.spec.js validates the mock API against it.
 # Fails closed: if a commit is missing or git diff fails, all checks run.
 # Usage (repo root, full history): bash scripts/ci-changed-services.sh BASE_SHA HEAD_SHA >> "$GITHUB_OUTPUT"
 
@@ -40,6 +41,10 @@ else
 		case $file in
 		Makefile | scripts/* | .github/workflows/*) all ;;
 		agent/*) agent=true ;;
+		backend/openapi.json)
+			backend=true
+			frontend=true
+			;;
 		backend/*) backend=true ;;
 		frontend/* | .nvmrc) frontend=true ;;
 		esac
