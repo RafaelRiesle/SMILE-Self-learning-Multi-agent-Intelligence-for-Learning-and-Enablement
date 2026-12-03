@@ -1,5 +1,6 @@
 import { AI_NEWS, NEWS_SOURCE } from '@/data/homeContent';
 import ArrowLink from '@/components/ui/ArrowLink';
+import useInsights from '../useInsights';
 import styles from '../HomePage.module.css';
 
 const shortDate = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: 'short' });
@@ -12,7 +13,8 @@ const formatNewsDate = (iso) => (iso ? shortDate.format(new Date(iso)).toUpperCa
  * „Aktuelle KI-Erkenntnisse"
  * Mit Live-Daten aus Artificial Analysis (insights.news), sonst Beispieldaten.
  */
-export default function NewsSection({ insights }) {
+export default function NewsModule() {
+  const insights = useInsights();
   const live = insights?.news?.length > 0;
   const items = live
     ? insights.news.map((n) => ({

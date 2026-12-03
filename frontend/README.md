@@ -21,7 +21,8 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 
 1. **Login** (`/login`): sign in with email and password, or "Konto erstellen" with name, email and password.
 2. **Onboarding** (`/einrichtung`): three questions; every answer is saved to the account immediately.
-3. **Home** (`/`): KI-Kompass (this week, from the DB), Wochen-Update, Impulse, Modelle, News.
+3. **Home** (`/`): a list of modules: KI-Kompass (this week, from the DB) with Wochen-Update, Impulse, Modelle,
+   News (see "Home modules").
 4. **Chat** (`/chat`): starts with **"Deine letzten Gespräche"**. A new conversation gets the URL
    `/chat/verlauf/<id>`, so it can be linked and survives a reload. Conversations can be deleted.
 5. **Profile** (`/profil`): details, connected services, account and **"Abmelden"** (sign out).
@@ -64,7 +65,7 @@ frontend/
     └── pages/
         ├── Login/
         ├── Onboarding/
-        ├── Home/sections/    # KI-Kompass, Wochen-Update, Impulse, Modelle, News
+        ├── Home/modules/     # module registry, active list and the modules (week, impulse, models, news)
         ├── Chat/parts/       # welcome, messages, input field
         ├── Profile/
         └── Notifications/
@@ -76,6 +77,29 @@ frontend/
 - Text styles are set via the classes in `typography.css` (`t-label`, `t-small`, `c-muted` …).
 - Content (texts, models, news, options) lives in `src/data/`, so it can be changed without touching the components.
 
+## Home modules
+
+The Home page (`pages/Home/HomePage.jsx`) shows the greeting and then every module listed in
+`pages/Home/modules/activeModules.js`, in that order. It knows no single module.
+
+- `modules/registry.js` (`HOME_MODULES`): every module, once, with `id`, `title` and `Component`.
+- `modules/activeModules.js` (`ACTIVE_HOME_MODULES`): the IDs that are shown and their order. Fixed in code for now.
+  Unknown IDs are skipped; in development the console warns about them.
+- A module takes no props and loads its own data. Modules that need insights call `useInsights()`
+  (`pages/Home/useInsights.js`); all of them share one request to `/api/insights`.
+
+**Add a new module**
+
+1. Create `pages/Home/modules/<Name>Module.jsx` with its own `<Name>Module.module.css`. Give every section a
+   heading (`h3`); a module may group several cards (see `WeekModule`). Load data inside the module (a hook, or
+   a function from `src/services/smileApi.js`). The older modules still share `../HomePage.module.css`; new ones
+   do not add to it.
+2. Add an entry to `HOME_MODULES` in `modules/registry.js`: `myId: { id: 'myId', title: '…', Component }`.
+3. Add `'myId'` to `ACTIVE_HOME_MODULES` in `modules/activeModules.js` where it should appear.
+4. Extend `e2e/home.spec.js` (headings in order) and, for a new endpoint, `e2e/mockApi.js`.
+
+`HomePage.jsx` stays unchanged.
+
 ## Figma → code
 
 Figma frame names are kept as they are in Figma.
@@ -85,7 +109,7 @@ Figma frame names are kept as they are in Figma.
 | Login, Login · Name eingegeben                      | `pages/Login/LoginPage.jsx`                             |
 | Onboarding · Position / Antwortstil / Wochen-Update | `pages/Onboarding/OnboardingPage.jsx`                   |
 | Onboarding · Profil erstellt                        | `pages/Onboarding/OnboardingDone.jsx`                   |
-| Home                                                | `pages/Home/HomePage.jsx` + `sections/`                 |
+| Home                                                | `pages/Home/HomePage.jsx` + `modules/`                  |
 | Chat                                                | `pages/Chat/parts/ChatWelcome.jsx`                      |
 | Chat · Kontexttipps                                 | `pages/Chat/ChatSession.jsx` + `parts/ChatMessages.jsx` |
 | Profil (Group 1)                                    | `pages/Profile/ProfilePage.jsx`                         |

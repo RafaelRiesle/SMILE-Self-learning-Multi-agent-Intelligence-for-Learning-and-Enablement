@@ -13,7 +13,6 @@
   gap: var(--space-4);
 }
 
-.weekRow,
 .cardRow {
   display: flex;
   align-items: stretch;
@@ -140,7 +139,6 @@
 }
 
 @media (max-width: 1100px) {
-  .weekRow,
   .cardRow {
     flex-direction: column;
   }
