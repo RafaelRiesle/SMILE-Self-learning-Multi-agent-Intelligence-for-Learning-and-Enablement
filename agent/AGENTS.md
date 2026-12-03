@@ -21,7 +21,8 @@ uv run python -m agent_service.check_mcp jira   # check an MCP connection, no LL
 ## Rules
 
 - `agent_service/schemas.py` is the contract with the backend. When it changes, update
-  `backend/app/agent_client.py` and the `FakeAgent` in `backend/tests/conftest.py`.
+  `backend/app/agent_client.py` and the `FakeAgent` in `backend/tests/conftest.py`;
+  `backend/tests/contracts/` checks both against this file and `insights.py` on every PR.
 - Agent instances are created in or injected into `create_app`; no module-level agents.
 - MCP toolsets are passed per request via `ask(toolsets=...)`.
 - Security rules for instructions and enabled services: root `AGENTS.md`, "Boundaries".

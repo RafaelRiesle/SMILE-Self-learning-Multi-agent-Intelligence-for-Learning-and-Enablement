@@ -27,7 +27,7 @@ Node.js 22 (`.nvmrc`), Docker. Quick start in the repo root; checks per service 
 make doctor    # check tools, Docker and .env; names the fix for anything missing
 make setup     # uv sync, npm ci, Playwright browser; creates .env from .env.template if missing
 make test-db   # start db, create smile_test for backend tests
-make check     # all checks below; one part: check-hooks, check-agent, check-backend, check-frontend
+make check     # all checks below; one part: check-hooks, check-contracts, check-agent, check-backend, check-frontend
 make up        # whole system -> http://localhost:8080; logs: docker compose logs -f agent <!-- TODO prüfen -->
 make down      # stop; data stays in volume db-data (`down -v` deletes it) <!-- TODO prüfen -->
 ```
@@ -36,6 +36,7 @@ make down      # stop; data stays in volume db-data (`down -v` deletes it) <!-- 
 |---|---|---|
 | Setup | `uv sync` | `npm ci` |
 | Tests | `uv run pytest` | `npm run test:e2e` |
+| Contract tests | `uv run pytest tests/contracts` (`backend/` only, no DB) | `npx playwright test e2e/contract.spec.js` |
 | Type check | `uv run ty check` | – |
 | Lint | `uv run ruff check .` | `npm run lint` |
 | Format | `uv run ruff format .` | – |
@@ -130,7 +131,7 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 ## Boundaries
 
 **Always**
-- Before every PR: `make check-<service>` for each changed service, `make check-hooks` for `scripts/`. CI (`.github/workflows/ci.yml`) runs the same targets for what a PR changes; all of them if `Makefile`, `scripts/` or `.github/workflows/` change.
+- Before every PR: `make check-<service>` for each changed service, `make check-hooks` for `scripts/`, `make check-contracts` always. CI (`.github/workflows/ci.yml`) runs the same targets for what a PR changes (`contracts` on every PR); all of them if `Makefile`, `scripts/` or `.github/workflows/` change.
 - Add dependencies only via `uv add [--dev]` or `npm install [-D]`; never edit lockfiles by hand.
 - Check new files with `git status`: the Python `.gitignore` also matches folders such as `lib/` or `build/`.
 - Backend: protected endpoints take `user: CurrentUser` and filter all data to the current user;

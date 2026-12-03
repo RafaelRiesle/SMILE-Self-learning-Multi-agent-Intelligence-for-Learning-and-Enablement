@@ -12,6 +12,7 @@ npm run lint                     # oxlint; no new warnings
 npm run build                    # production build into dist/
 npx playwright install chromium  # once
 npm run test:e2e                 # Playwright; starts the dev server itself
+npx playwright test e2e/contract.spec.js  # mock API against backend/openapi.json, no browser
 ```
 
 ## Rules
@@ -34,7 +35,8 @@ npm run test:e2e                 # Playwright; starts the dev server itself
 
 - Tests live in `e2e/<flow>.spec.js`; test names describe behavior and expectation
   (`'login with wrong password shows error'`).
-- `e2e/mockApi.js` answers every `/api` call; tests need neither backend nor LLM.
-  Add new endpoints there; unknown ones return 404.
+- `e2e/mockApi.js` answers every `/api` call from the route table `MOCK_ROUTES`; tests need neither
+  backend nor LLM, unknown endpoints return 404. Add an endpoint as an entry there;
+  `e2e/contract.spec.js` validates every entry against `backend/openapi.json` (entries with a request body need a sample there).
 - Locate elements by role or label (`getByRole`, `getByLabel`), not by CSS classes.
 - Every new core flow (login, asking a question, showing the answer …) gets a spec.

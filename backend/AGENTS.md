@@ -19,6 +19,8 @@ SMILE_TEST_DATABASE_URL=postgresql+asyncpg://smile:<POSTGRES_PASSWORD>@localhost
 uv run ty check && uv run ruff check . && uv run ruff format --check .
 uv run alembic upgrade head                          # bring the schema up to date
 uv run alembic check                                 # models and migrations match
+uv run pytest tests/contracts                        # contract tests, no DB (make check-contracts)
+uv run python -m scripts.export_openapi              # rewrite openapi.json from create_app
 uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent/AGENTS.md)
 ```
 
@@ -26,11 +28,12 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 
 - `app/schemas.py` is the API contract with the frontend; models inherit `CamelModel`
   (camelCase JSON). The contract with the agent is `agent/agent_service/schemas.py`.
+- After changing `app/schemas.py`, run `uv run python -m scripts.export_openapi` and commit `backend/openapi.json` in the same PR.
 - Security rules (`CurrentUser`, data from the DB, not the request): root `AGENTS.md`, "Boundaries".
 - End the DB transaction with `await db.commit()` before calling the agent; LLM answers take time.
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.
 - IDs (`ServiceId`, `Position` …) are `Literal` aliases in `schemas.py` and must match
-  `agent/agent_service/schemas.py` and `frontend/src/data/`.
+  `agent/agent_service/schemas.py` and `frontend/src/data/` (checked by `tests/contracts/test_contract_ids.py`).
 
 ## If-then
 
@@ -47,7 +50,7 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
    In Docker the `migrate` service runs migrations before the backend starts.
 
 **Change the agent contract**: change `app/agent_client.py`, `FakeAgent` in `tests/conftest.py`
-and `agent/agent_service/schemas.py` together.
+and `agent/agent_service/schemas.py` together; `tests/contracts/test_agent_contract.py` checks them.
 
 ## Tests
 
