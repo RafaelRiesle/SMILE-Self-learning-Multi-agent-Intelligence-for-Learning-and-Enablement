@@ -1,4 +1,5 @@
-# CI for every PR into dev and main (AGALL-82 phase 4). It runs the same make check-* targets as a developer machine.
+# CI for every PR into dev and main (AGALL-82 phases 4 and 5). It runs the same make check-* targets as a developer
+# machine. The contracts job runs on every PR, whatever changed: a contract can drift from either side.
 # No workflow-level paths: filter. A job skipped by its if: reports "Skipped", which counts as passed for a required
 # check, so required checks never wait forever. The changes job decides which jobs run; it is a required check
 # itself, because if it fails, the jobs that need it are skipped and would count as passed. Jobs run unless
@@ -73,6 +74,29 @@ jobs:
         with:
           persist-credentials: false
       - run: make check-hooks
+
+  contracts:
+    name: contracts
+    # No needs/if: runs on every PR. No database: the contract tests use no DB and no network.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: make check-contracts
+      - name: backend/openapi.json is up to date
+        working-directory: backend
+        run: |
+          uv run python -m scripts.export_openapi
+          git diff --exit-code -- openapi.json || {
+            echo '::error file=backend/openapi.json::openapi.json is stale. Run in backend/: uv run python -m scripts.export_openapi, then commit it.'
+            exit 1
+          }
 
   agent:
     name: agent

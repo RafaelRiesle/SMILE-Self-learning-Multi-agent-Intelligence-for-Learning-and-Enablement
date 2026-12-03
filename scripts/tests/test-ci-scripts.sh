@@ -163,6 +163,13 @@ commit_files "$repo" .nvmrc
 run_in "$repo" "$changes" "$base" HEAD
 expect_outputs 'test_changes_nvmrc_marks_frontend' false false true false
 
+# The generated API contract is validated by the frontend's mock API spec, so it turns on frontend too.
+repo=$(make_repo changes_openapi)
+base=$(git -C "$repo" rev-parse HEAD)
+commit_files "$repo" backend/openapi.json
+run_in "$repo" "$changes" "$base" HEAD
+expect_outputs 'test_changes_openapi_json_marks_backend_and_frontend' false true true false
+
 repo=$(make_repo changes_two)
 base=$(git -C "$repo" rev-parse HEAD)
 commit_files "$repo" agent/a.py frontend/c.js
