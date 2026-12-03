@@ -85,10 +85,11 @@ test-db:
 check: check-hooks check-agent check-backend check-frontend
 
 check-hooks:
-	@for t in scripts/tests/test-*.sh; do \
+	@# Run every test file, then fail if any failed, so one run shows all broken scripts.
+	@rc=0; for t in scripts/tests/test-*.sh; do \
 		echo "== hooks: $$t"; \
-		bash "$$t" || { echo "script tests failed: $$t (see above)." >&2; exit 1; }; \
-	done
+		bash "$$t" || { echo "script tests failed: $$t (see above)." >&2; rc=1; }; \
+	done; exit $$rc
 
 check-agent:
 	@echo '== agent: ruff check, ruff format --check, ty check, pytest'

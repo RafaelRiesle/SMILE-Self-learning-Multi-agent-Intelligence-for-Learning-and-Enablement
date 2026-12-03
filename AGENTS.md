@@ -130,7 +130,7 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 ## Boundaries
 
 **Always**
-- Before every PR: the `make check-*` target of the affected service; CI (`.github/workflows/ci.yml`) runs the same on every PR.
+- Before every PR: `make check-<service>` for each changed service, `make check-hooks` for `scripts/`. CI (`.github/workflows/ci.yml`) runs the same targets for what a PR changes; all of them if `Makefile`, `scripts/` or `.github/workflows/` change.
 - Add dependencies only via `uv add [--dev]` or `npm install [-D]`; never edit lockfiles by hand.
 - Check new files with `git status`: the Python `.gitignore` also matches folders such as `lib/` or `build/`.
 - Backend: protected endpoints take `user: CurrentUser` and filter all data to the current user;

@@ -5,6 +5,9 @@
 
 set -u
 
+# Fixture repos must never touch the real repo (e.g. when run from a git hook) or depend on the user's git config.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+
 scripts="$(cd "$(dirname "$0")/.." && pwd -P)"
 guard="$scripts/ci-guard.sh"
 changes="$scripts/ci-changed-services.sh"
@@ -15,7 +18,8 @@ passed=0
 failed=0
 
 git_in() {
-	git -C "$1" -c user.name=t -c user.email=t@example.invalid "${@:2}"
+	git -C "$1" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null \
+		"${@:2}"
 }
 
 # Create a fixture repo with one commit that touches agent/, backend/, frontend/ and docs/. Prints its path.
@@ -123,6 +127,11 @@ printf '.venv/\n' >"$repo/agent/.gitignore"
 run_in "$repo" "$guard"
 expect_exit 'test_guard_untracked_and_ignored_files_exit_0' 0
 
+# Fail closed: outside a git repo the guard cannot list files and must not pass.
+mkdir -p "$work/not_a_repo"
+run_in "$work/not_a_repo" "$guard"
+expect_exit 'test_guard_outside_repo_exits_1' 1 'git ls-files failed'
+
 repo=$(make_repo guard_similar_name)
 commit_files "$repo" docs/NOT-CLAUDE.md docs/CLAUDE.md.bak
 run_in "$repo" "$guard"
@@ -160,7 +169,7 @@ commit_files "$repo" agent/a.py frontend/c.js
 run_in "$repo" "$changes" "$base" HEAD
 expect_outputs 'test_changes_two_services_marks_both' true false true false
 
-for shared in Makefile scripts/doctor.sh .github/workflows/ci.yml; do
+for shared in Makefile scripts/doctor.sh scripts/tests/test-x.sh .github/workflows/ci.yml; do
 	repo=$(make_repo "changes_shared_${shared//[\/.]/_}")
 	base=$(git -C "$repo" rev-parse HEAD)
 	commit_files "$repo" "$shared"
@@ -173,6 +182,13 @@ base=$(git -C "$repo" rev-parse HEAD)
 commit_files "$repo" docs/d.md README.md
 run_in "$repo" "$changes" "$base" HEAD
 expect_outputs 'test_changes_docs_only_marks_none' false false false false
+
+# Tool config outside scripts/ (.claude/, .github/ templates) is not checked by any job.
+repo=$(make_repo changes_tool_config)
+base=$(git -C "$repo" rev-parse HEAD)
+commit_files "$repo" .claude/settings.json .github/pull_request_template.md
+run_in "$repo" "$changes" "$base" HEAD
+expect_outputs 'test_changes_tool_config_marks_none' false false false false
 
 # Base branch moved on after the PR branched off: only the PR's own changes count (merge-base diff).
 repo=$(make_repo changes_merge_base)

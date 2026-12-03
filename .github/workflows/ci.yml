@@ -1,7 +1,10 @@
 # CI for every PR into dev and main (AGALL-82 phase 4). It runs the same make check-* targets as a developer machine.
 # No workflow-level paths: filter. A job skipped by its if: reports "Skipped", which counts as passed for a required
 # check, so required checks never wait forever. The changes job decides which jobs run; it is a required check
-# itself, because if it fails, the jobs that need it are skipped and would count as passed.
+# itself, because if it fails, the jobs that need it are skipped and would count as passed. Jobs run unless
+# changes says 'false', so a missing output runs the job (fail closed).
+# Not triggered by retargeting a PR (edited): that would also rerun CI on every description edit. After changing
+# a PR's base branch, push a commit or re-run the workflow.
 # No secrets, no real LLM calls: SMILE_MODEL=test, and the backend tests use a fake agent.
 # Actions are pinned to commit SHAs of releases at least two weeks old; the tag is in the comment.
 
@@ -13,6 +16,11 @@ on:
 
 permissions:
   contents: read
+
+# Explicit bash adds -o pipefail (the default shell is bash -e without it).
+defaults:
+  run:
+    shell: bash
 
 concurrency:
   group: ci-${{ github.event.pull_request.number }}
@@ -57,7 +65,7 @@ jobs:
   hooks:
     name: hooks
     needs: changes
-    if: needs.changes.outputs.hooks == 'true'
+    if: needs.changes.outputs.hooks != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -69,7 +77,7 @@ jobs:
   agent:
     name: agent
     needs: changes
-    if: needs.changes.outputs.agent == 'true'
+    if: needs.changes.outputs.agent != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -85,7 +93,7 @@ jobs:
   backend:
     name: backend
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
+    if: needs.changes.outputs.backend != 'false'
     # Runs on the runner, not in a container: check-backend resets the test schema only for a database
     # ending in _test on localhost or 127.0.0.1 (backend/scripts/reset_test_db.py).
     runs-on: ubuntu-latest
@@ -121,7 +129,7 @@ jobs:
   frontend:
     name: frontend
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    if: needs.changes.outputs.frontend != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
