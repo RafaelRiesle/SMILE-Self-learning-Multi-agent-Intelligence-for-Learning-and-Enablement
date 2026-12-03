@@ -450,6 +450,16 @@ Manual steps for humans: branch protection, the guardrail that also covers Antig
 - `main`: PR required, required status checks, 1 required approval.
 - Level 3 needing a second person stays a rule in the root `AGENTS.md` ("Done means", item 6), because GitHub cannot detect levels.
 
+Phase 4 decisions:
+
+- The logic of `changes` and `guard` lives in `scripts/ci-changed-services.sh` and `scripts/ci-guard.sh`, with fixture tests in `scripts/tests/test-ci-scripts.sh`; `make check-hooks` runs every `scripts/tests/test-*.sh`, and the `hooks` job runs it.
+- `changes` diffs against the merge base (`BASE...HEAD`, `--no-renames`, `-z`). `Makefile`, `scripts/` and `.github/workflows/` turn on all jobs; a missing commit or a failed diff also runs all jobs (fail closed).
+- `changes` is a required check itself: if it fails, the jobs that need it are skipped, and GitHub counts a skipped required check as passed. The other jobs run unless `changes` outputs `false`, so a missing output runs them; all steps use `shell: bash` (`-o pipefail`).
+- CI does not rerun when a PR's base branch is changed (`edited`), because that would also rerun it on every description edit (e.g. ticking a plan checklist). After retargeting a PR, push a commit or re-run the workflow.
+- `guard` checks tracked files only (`git ls-files -z`), case-insensitively (`claude.md` counts).
+- Actions are pinned to commit SHAs of releases at least two weeks old. `UV_LOCKED=1` fails a PR whose `uv.lock` does not match `pyproject.toml`. The uv version is not pinned; pin it only if a new release breaks CI.
+- Required checks: `changes`, `guard`, `hooks`, `agent`, `backend`, `frontend`.
+
 ---
 
 ## Phase 5: Contract tests (level 3, show the approach in the plan first)
@@ -510,7 +520,7 @@ A CI job `contracts` runs `uv run pytest tests/contracts` without DB on **every*
 - [x] Phase 3: `.claude/settings.json`, fast hooks, Antigravity settings, `/ticket`, `.mcp.json` (PR 3)
 - [ ] Manual: run the new Docker commands once on a machine with Docker, then remove their `TODO prüfen` markers
 - [ ] Manual: tool check on a test branch (3f); optional ticket template in Jira
-- [ ] Phase 4: CI pipeline (PR 4)
+- [x] Phase 4: CI pipeline (PR 4)
 - [ ] Manual: branch protection for `dev` and `main`
 - [ ] Phase 5: contract tests (PR 5)
 - [ ] Last step of the phase-5 PR, before merge: move this spec to `changes/archive/`

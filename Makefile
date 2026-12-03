@@ -42,7 +42,7 @@ help:
 	@echo '  make setup           Install dependencies of all services; create .env from .env.template if missing'
 	@echo '  make test-db         Start the db container and create the database smile_test (backend tests)'
 	@echo '  make check           Run check-hooks, check-agent, check-backend and check-frontend'
-	@echo '  make check-hooks     Fixture tests of the Claude Code hook scripts (no network, no Docker)'
+	@echo '  make check-hooks     Fixture tests of the hook and CI scripts in scripts/ (no network, no Docker)'
 	@echo '  make check-agent     agent/: ruff check, ruff format --check, ty check, pytest'
 	@echo '  make check-backend   backend/: ruff, ty, reset test schema, alembic upgrade head + check, pytest (needs make test-db)'
 	@echo '  make check-frontend  frontend/: lint, build, Playwright tests'
@@ -85,8 +85,11 @@ test-db:
 check: check-hooks check-agent check-backend check-frontend
 
 check-hooks:
-	@echo '== hooks: fixture tests of scripts/agent-quick-check.sh'
-	@bash scripts/tests/test-agent-quick-check.sh || { echo 'hook tests failed (see above).' >&2; exit 1; }
+	@# Run every test file, then fail if any failed, so one run shows all broken scripts.
+	@rc=0; for t in scripts/tests/test-*.sh; do \
+		echo "== hooks: $$t"; \
+		bash "$$t" || { echo "script tests failed: $$t (see above)." >&2; rc=1; }; \
+	done; exit $$rc
 
 check-agent:
 	@echo '== agent: ruff check, ruff format --check, ty check, pytest'
