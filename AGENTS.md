@@ -121,8 +121,7 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 - **Type hints** on every parameter and return value, including `-> None`. Modern syntax
   (`list[str]`, `X | None`). IDs use the `Literal` aliases from `schemas.py` (`ServiceId`,
   `Position` …), not `str`. `Any` only at external boundaries, with a comment.
-- **Formatting:** ruff, 120 characters, single quotes (config in `pyproject.toml`; it overrides
-  `CONTRIBUTING.md`).
+- **Formatting:** ruff, 120 characters, single quotes (config in `pyproject.toml`).
 - **Tests first.** Every new class, tool and endpoint gets at least one test; every bug fix gets a
   regression test. New test files mirror the source path
   (`agent_service/agents/smile.py` → `tests/agents/test_smile.py`); test names follow
