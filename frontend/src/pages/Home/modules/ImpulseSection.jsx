@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
 import { chatWithScenario } from '@/routes';
 import { SCENARIO_LIST } from '@/data/chatScenarios';
 import ArrowLink from '@/components/ui/ArrowLink';
+import DataSourcesDialog from '@/components/dialogs/DataSourcesDialog';
 import styles from '../HomePage.module.css';
 
 /** „Impulse aus deinem Alltag": KI-Tipps zu Beispiel-Mail und -Termin. */
-export default function ImpulseSection({ onOpenDataSources }) {
+export default function ImpulseSection() {
   const { name } = useSmile();
+  const [dataSourcesOpen, setDataSourcesOpen] = useState(false);
 
   return (
     <section className={styles.section} aria-labelledby="impulse">
@@ -14,7 +17,7 @@ export default function ImpulseSection({ onOpenDataSources }) {
         <h3 id="impulse" className="t-heading c-ink">
           Impulse aus deinem Alltag
         </h3>
-        <ArrowLink onClick={onOpenDataSources}>Datenquellen &amp; Leserechte</ArrowLink>
+        <ArrowLink onClick={() => setDataSourcesOpen(true)}>Datenquellen &amp; Leserechte</ArrowLink>
       </div>
       <p className="t-small c-muted">
         Beispieldaten · Keine Konten verbunden · Vorgesehen ist ausschließlich Lesezugriff.
@@ -36,6 +39,8 @@ export default function ImpulseSection({ onOpenDataSources }) {
           </article>
         ))}
       </div>
+
+      <DataSourcesDialog open={dataSourcesOpen} onClose={() => setDataSourcesOpen(false)} />
     </section>
   );
 }

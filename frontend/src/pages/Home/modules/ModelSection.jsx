@@ -1,5 +1,6 @@
 import { MODEL_RECOMMENDATIONS, USE_CASE_LABELS } from '@/data/homeContent';
 import ArrowLink from '@/components/ui/ArrowLink';
+import useInsights from '../useInsights';
 import styles from '../HomePage.module.css';
 
 const AA_URL = 'https://artificialanalysis.ai';
@@ -20,7 +21,8 @@ function statusNote(insights, live) {
  * „Welches Modell für welche Aufgabe?"
  * Mit Live-Daten aus Artificial Analysis (insights.models), sonst Beispieldaten.
  */
-export default function ModelSection({ insights }) {
+export default function ModelSection() {
+  const insights = useInsights();
   const live = insights?.models?.length > 0;
   const cards = live
     ? insights.models.map((m) => ({

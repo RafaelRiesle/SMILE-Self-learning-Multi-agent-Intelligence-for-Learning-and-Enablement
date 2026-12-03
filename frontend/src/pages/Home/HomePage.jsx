@@ -1,20 +1,14 @@
-import { useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
 import PageHeader from '@/components/layout/PageHeader';
-import DataSourcesDialog from '@/components/dialogs/DataSourcesDialog';
-import AiCompassCard from './sections/AiCompassCard';
-import WeeklyUpdateCard from './sections/WeeklyUpdateCard';
-import ImpulseSection from './sections/ImpulseSection';
-import ModelSection from './sections/ModelSection';
-import NewsSection from './sections/NewsSection';
-import useInsights from './useInsights';
+import { HOME_MODULES } from './modules/registry';
+import { ACTIVE_HOME_MODULES } from './modules/activeModules';
 import styles from './HomePage.module.css';
 
-/** Figma: „Home" */
+/** Figma: „Home" – greeting plus the active modules; knows no single section. */
 export default function HomePage() {
   const { name } = useSmile();
-  const [dataSourcesOpen, setDataSourcesOpen] = useState(false);
-  const insights = useInsights(); // Live-Überblick aus Artificial Analysis (oder null)
+  // Unknown IDs are skipped so the remaining modules still render.
+  const modules = ACTIVE_HOME_MODULES.map((id) => HOME_MODULES[id]).filter(Boolean);
 
   return (
     <>
@@ -26,17 +20,10 @@ export default function HomePage() {
           <p className="t-body c-muted">Dein Überblick für mehr KI im Arbeitsalltag.</p>
         </div>
 
-        <div className={styles.weekRow}>
-          <AiCompassCard />
-          <WeeklyUpdateCard />
-        </div>
-
-        <ImpulseSection onOpenDataSources={() => setDataSourcesOpen(true)} />
-        <ModelSection insights={insights} />
-        <NewsSection insights={insights} />
+        {modules.map(({ id, Component }) => (
+          <Component key={id} />
+        ))}
       </div>
-
-      <DataSourcesDialog open={dataSourcesOpen} onClose={() => setDataSourcesOpen(false)} />
     </>
   );
 }

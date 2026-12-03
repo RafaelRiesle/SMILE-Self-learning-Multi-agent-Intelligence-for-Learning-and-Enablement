@@ -28,6 +28,8 @@ npx playwright test e2e/contract.spec.js  # mock API against backend/openapi.jso
   `RequireOnboarding`.
 - Every component has its own CSS module `Name.module.css`; colors, spacing and radii only from
   `src/styles/tokens.css`, text styles via the classes in `typography.css`.
+- Home page = list of modules: register a new one in `pages/Home/modules/registry.js` and
+  `activeModules.js`, never in `HomePage.jsx`; steps in `README.md`, "Home modules".
 - Import from `src/` via the `@/` alias (e.g. `@/components/ui/Button`).
 - Change `nginx.conf` (proxy, security headers, SPA fallback) only after asking.
 
