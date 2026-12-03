@@ -1,201 +1,59 @@
-# Python Project Template (uv + `src/` Layout)
+# SMILE – Backend (FastAPI + PostgreSQL)
 
-This repository is a **Python project template** using **uv** for dependency management and virtual environments. It follows the recommended **`src/` layout** for clean, maintainable, and scalable Python packaging.
+API for the frontend: login, profile, chat history and the home page overview. It stores everything in PostgreSQL and
+calls the agent service for AI answers (header `X-Agent-Token`, see `../agent/README.md`). The browser reaches it only
+through `web` (nginx) under `/api`.
 
----
+| Endpoint                                                  | Purpose                                                   |
+| --------------------------------------------------------- | --------------------------------------------------------- |
+| `POST /api/auth/register`, `/login`, `/logout`            | account and login (httpOnly cookie)                       |
+| `GET /api/me`, `PATCH /api/me`                            | profile, enabled services, notification settings          |
+| `POST /api/methods/applied`                               | mark a suggested method as applied                        |
+| `POST /api/chat`                                          | send a message; the backend adds history and profile      |
+| `GET /api/conversations`, `GET`/`DELETE /api/conversations/{id}` | chat history of the current user                   |
+| `GET /api/insights`                                       | home page overview (KI-Kompass)                           |
+| `GET /api/services`                                       | which data sources the agent can reach                    |
+| `GET /api/health`                                         | health check                                              |
 
-# Core Concept
+The full contract is `openapi.json` (generated from `app/schemas.py`); the frontend's mock API is checked against it.
 
-The project is built around two key files.
+## Run locally (in `backend/`)
 
-## `pyproject.toml`
-
-Defines the **desired project configuration**, including:
-
-* Project metadata (name, version, description)
-* Runtime dependencies
-* Development dependency groups
-* Build system configuration
-
-Example:
-
-```toml
-[project]
-name = "my_project"
-version = "0.1.0"
-requires-python = ">=3.11"
-
-dependencies = [
-    "requests",
-]
-
-[dependency-groups]
-dev = [
-    "pytest",
-    "ruff",
-]
-```
-
----
-
-## `uv.lock`
-
-Contains the **exact resolved versions of all dependencies**.
-
-This ensures:
-
-* Reproducible installations
-* Consistent environments across developers and CI
-* Predictable dependency resolution
-* No unexpected version conflicts
-
-Do **not** edit this file manually. It is fully managed by `uv`.
-
----
-
-# Installation
-
-## Install `uv`
-
-### Linux / macOS
+Commands, checks and rules: `AGENTS.md` in this folder. The short version:
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-### Windows (PowerShell)
-
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
-
-Alternatively:
-
-```bash
-pip install uv
-```
-
-Verify the installation:
-
-```bash
-uv --version
-```
-
----
-
-# Set Up the Project
-
-Run the following commands from the **project root directory**:
-
-```bash
-uv venv
 uv sync
+make test-db                                       # from repo root: start PostgreSQL, create smile_test
+cp .env.example .env                               # values for a run without Docker
+uv run alembic upgrade head                        # bring the schema up to date
+uv run uvicorn app.main:app --reload --port 8000   # needs the agent on port 8001
 ```
 
-This will:
+To run the whole system instead, use `make up` in the repo root (see `../AGENTS.md`, "Commands").
 
-* Create a virtual environment (`.venv`)
-* Install all project dependencies
-* Create or update `uv.lock` when dependency resolution changes
+## What happens where
 
----
-
-# Virtual Environment
-
-Activating the virtual environment is optional when using `uv run`, as `uv` automatically executes commands inside the project's environment.
-
-If you want to activate it manually:
-
-## Linux / macOS
-
-```bash
-source .venv/bin/activate
+```
+backend/
+├── app/
+│   ├── main.py           # create_app(): routers, /api/health, /api/services
+│   ├── routers/          # one module per area: auth, me, chat, conversations, insights
+│   ├── schemas.py        # API contract with the frontend (camelCase JSON)
+│   ├── models.py         # SQLAlchemy tables
+│   ├── db.py             # async engine and session
+│   ├── security.py       # password hashing, session cookie, origin check
+│   ├── agent_client.py   # HTTP client for the agent service
+│   ├── history.py        # loads the stored agent turns sent to the agent as history
+│   ├── insights.py       # home page overview: cached, refreshed in the background
+│   ├── stats.py          # KI-Kompass: methods applied this week
+│   └── settings.py       # SMILE_* environment variables
+├── alembic/versions/     # database migrations (0001_…, 0002_…)
+├── scripts/              # export_openapi, reset_test_db
+├── tests/                # pytest against a real test DB; contracts/ runs without DB
+└── openapi.json          # generated, committed
 ```
 
-## Windows (PowerShell)
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
----
-
-# Project Structure
-
-```text
-.
-├── src/
-│   └── my_project/
-│       ├── __init__.py
-│       └── main.py
-├── tests/
-│   └── test_main.py
-├── .gitignore
-├── .env
-├── .env.template
-├── README.md
-├── pyproject.toml
-├── uv.lock
-└── .venv/
-```
-
----
-
-# Key Rules
-
-* `pyproject.toml` defines the desired project configuration.
-* `uv.lock` defines the exact installed dependency versions.
-* Never edit `uv.lock` manually.
-* Store environment-specific configuration in `.env` and provide a `.env.template` with the required variables.
-* Never commit `.env` to version control.
-* Always run project commands from the repository root.
-
----
-
-# Typical Workflow
-
-## uv Workflow
-
-```bash
-uv venv                              # Create a virtual environment
-uv sync                              # Install or synchronize dependencies
-
-uv run pre-commit install            # Install Git pre-commit hooks
-
-uv add <package>                     # Add a runtime dependency
-uv add --dev <package>               # Add a development dependency
-
-uv sync --upgrade                    # Upgrade dependencies within configured constraints
-
-uv run python -m my_project.main     # Run the application
-uv run pytest                        # Run all tests
-```
-
-## Ruff Workflow
-
-```bash
-uv run ruff format .                 # Format code
-
-uv run ruff check .                  # Run linting
-uv run ruff check . --fix            # Automatically fix lint issues
-
-uv run ruff check . --select I --fix # Fix import sorting only
-```
-
-## Testing Workflow
-
-```bash
-uv run pytest                        # Run all tests
-uv run pytest tests/test_main.py     # Run a specific test file
-uv run pytest -k "test_name"         # Run matching tests
-```
-
----
-
-# Makefile
-
-The Makefile lives in the repo root and covers all services (macOS, Linux or WSL 2 on Windows;
-native Windows PowerShell is not supported). Run `make help` there; the quick start is in the root
-`AGENTS.md`, "Commands": `make doctor`, `make setup`, `make test-db`, `make check`.
-
----
+- **Data per user:** protected endpoints take the current user from the login cookie and read profile and enabled
+  services from the database, never from the request.
+- **Agent calls:** the backend ends the DB transaction before calling the agent, because LLM answers take time.
+  Agent failures become German error messages for the user.
