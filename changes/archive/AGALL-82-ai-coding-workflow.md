@@ -1,6 +1,6 @@
 # AGALL-82: Introduce the AI coding workflow in the repository
 
-> Change spec (level 3). Location: `changes/AGALL-82-ai-coding-workflow.md`.
+> Change spec (level 3). Done: archived in `changes/archive/AGALL-82-ai-coding-workflow.md` by the phase-5 PR.
 > This version replaces all earlier drafts. Phase 0 is done; its decisions are recorded below.
 > Background for humans (German): Confluence pages "AI Coding Workflow – smile" and "KI-Coding-Agenten einrichten – smile".
 
@@ -484,6 +484,17 @@ Goal: test doubles and copies can no longer drift away from the real contracts u
 
 A CI job `contracts` runs `uv run pytest tests/contracts` without DB on **every** PR. Add the commands to the AGENTS.md tables.
 
+Phase 5 decisions:
+
+- `make check-contracts` runs `backend/tests/contracts`; `make check` runs it right after `check-hooks`. The `contracts` job has no `needs`/`if`, runs `make check-contracts`, then regenerates `backend/openapi.json` and fails on `git diff --exit-code`. The pytest test `test_openapi_export.py` checks the same locally, so `make check-contracts` never fails on uncommitted local work.
+- `backend/openapi.json` changes also turn on the `frontend` job (`scripts/ci-changed-services.sh`), because `e2e/contract.spec.js` validates the mock API against it.
+- Required checks: `changes`, `guard`, `hooks`, `contracts`, `agent`, `backend`, `frontend`.
+- `mockApi.js`: `MOCK_ROUTES` matches **method and path** (before: path only). Same endpoints and answers as before. The spec calls each entry logged out and logged in, and with every sample body from `SAMPLE_BODIES` if `openapi.json` documents a request body (a missing sample fails). A self-check proves the validator rejects a `/api/me` answer without `email`.
+- Unknown keys count as drift: `ShapeChecker` reports keys outside the Pydantic model (also nested), because our models ignore extra keys silently.
+- Two checks beyond the original text: the `profile` dict keys in `routers/chat.py` equal the agent's `UserProfile` fields, and `ServiceId` is also compared with `SERVICE_LABELS` in `backend/app/main.py`.
+- The phase-0 ID table was not in the repo; the mapping in `test_contract_ids.py` was rebuilt from the code: `Position`, `AnswerStyle`, `Weekday`, `ServiceId` (agent `schemas.py`, `profileOptions.js`, `connectedServices.js`), `Rhythm`, `DetailLevel` (`notificationOptions.js`), `Scenario` (`chatScenarios.js`), `UseCase` (agent `insights.py`, keys of `USE_CASE_LABELS` in `homeContent.js`). A new backend alias without a mapping fails.
+- Result: no mismatch between test doubles and the real contracts was found.
+
 ---
 
 ## Acceptance criteria
@@ -513,6 +524,8 @@ A CI job `contracts` runs `uv run pytest tests/contracts` without DB on **every*
 
 ## Tasks
 
+All agent tasks are done. The unticked items are manual steps for humans; the phase-5 PR description lists them.
+
 - [x] Phase 0: inventory and plan
 - [x] Fix ticket `parts/` (separate, prerequisite for phase 4): met by `2a684a4`
 - [x] Phase 1: AGENTS.md, language rule, templates, ADRs, PR template, follow-up ticket drafts (PR 1, #15)
@@ -522,8 +535,9 @@ A CI job `contracts` runs `uv run pytest tests/contracts` without DB on **every*
 - [ ] Manual: tool check on a test branch (3f); optional ticket template in Jira
 - [x] Phase 4: CI pipeline (PR 4)
 - [ ] Manual: branch protection for `dev` and `main`
-- [ ] Phase 5: contract tests (PR 5)
-- [ ] Last step of the phase-5 PR, before merge: move this spec to `changes/archive/`
+- [x] Phase 5: contract tests (PR 5)
+- [x] Last step of the phase-5 PR, before merge: move this spec to `changes/archive/`
+- [ ] Manual: add `contracts` to the required status checks on `dev` and `main`
 - [ ] After the last merge, manual (humans, by hand in Confluence; do not automate):
   - replace the copied root-AGENTS.md snippet, the `settings.json` example and the change-spec template on "AI Coding Workflow – smile" with links to the repo files
   - remove the "Stand" note and the "Übergang" / "(in Arbeit)" notes
