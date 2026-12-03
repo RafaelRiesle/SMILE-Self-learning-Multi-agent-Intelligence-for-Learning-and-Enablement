@@ -97,11 +97,24 @@ def test_fake_agent_insights_match_insights_result(contract: AgentContract) -> N
     assert ShapeChecker().problems(contract.insights_result, result) == []
 
 
-def test_chat_router_reads_only_run_response_keys(contract: AgentContract) -> None:
-    keys = ResultKeyReader(CHAT_ROUTER).read('result')
-    assert keys, 'no result[...] reads found in routers/chat.py; the reader may no longer fit the file'
-    fields = contract.run_response.model_fields
-    assert [f'{k.value!r} ({k.where}) is not a RunResponse field' for k in keys if k.value not in fields] == []
+# Where the backend reads agent JSON: file in backend/app/, variable holding the answer, agent model.
+AGENT_READS = [
+    ('routers/chat.py', 'result', 'run_response'),
+    ('main.py', 's', 'service_info'),
+    ('insights.py', 'data', 'insights_result'),
+]
+
+
+@pytest.mark.parametrize(('file', 'variable', 'model_name'), AGENT_READS, ids=[r[0] for r in AGENT_READS])
+def test_backend_reads_only_agent_contract_keys(
+    contract: AgentContract, file: str, variable: str, model_name: str
+) -> None:
+    keys = ResultKeyReader(REPO_ROOT / 'backend' / 'app' / file).read(variable)
+    assert keys, f'no {variable}[...] reads found in backend/app/{file}; the reader may no longer fit the file'
+    model: type[BaseModel] = getattr(contract, model_name)
+    fields = model.model_fields
+    unknown = [f'{k.value!r} ({k.where}) is not a {model.__name__} field' for k in keys if k.value not in fields]
+    assert unknown == []
 
 
 def test_chat_router_profile_keys_match_user_profile(contract: AgentContract) -> None:

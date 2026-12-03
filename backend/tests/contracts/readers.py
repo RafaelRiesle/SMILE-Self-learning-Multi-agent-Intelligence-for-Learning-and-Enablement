@@ -6,8 +6,8 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
-from typing import Any, get_args
+from types import ModuleType, UnionType
+from typing import Any, Union, get_args, get_origin
 
 from pydantic import BaseModel, ValidationError
 
@@ -59,14 +59,23 @@ class PythonSource:
         self.file = display_path(path)
         self._tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
 
-    def _assigned_value(self, name: str) -> ast.expr:
-        """Return the value of the module-level assignment `name = …` or `name: T = …`."""
+    def _assignments(self) -> list[tuple[str, ast.expr]]:
+        """Return (name, value) of every module-level `name = …`, `name: T = …` and `type name = …`."""
+        found: list[tuple[str, ast.expr]] = []
         for node in self._tree.body:
-            if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
-                return node.value
-            if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == name:
-                if node.value is not None:
-                    return node.value
+            if isinstance(node, ast.Assign):
+                found += [(t.id, node.value) for t in node.targets if isinstance(t, ast.Name)]
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value is not None:
+                found.append((node.target.id, node.value))
+            elif isinstance(node, ast.TypeAlias) and isinstance(node.name, ast.Name):
+                found.append((node.name.id, node.value))
+        return found
+
+    def _assigned_value(self, name: str) -> ast.expr:
+        """Return the value of the module-level assignment to `name`."""
+        for assigned, value in self._assignments():
+            if assigned == name:
+                return value
         raise LookupError(f'{name} is not assigned at module level in {self.file}')
 
     def _string(self, node: ast.expr | None) -> SourceValue | None:
@@ -77,29 +86,28 @@ class PythonSource:
 
 
 class LiteralAliasReader(PythonSource):
-    """Read the values of a `Name = Literal[...]` alias."""
+    """Read the values of a `Literal[...]` alias (`Name = …`, `Name: TypeAlias = …` or `type Name = …`)."""
+
+    @staticmethod
+    def _is_literal(value: ast.expr) -> bool:
+        """True for a `Literal[...]` subscript."""
+        return isinstance(value, ast.Subscript) and isinstance(value.value, ast.Name) and value.value.id == 'Literal'
 
     def aliases(self) -> list[str]:
-        """Return the names of all module-level `Name = Literal[...]` aliases, in source order."""
-        return [
-            target.id
-            for node in self._tree.body
-            if isinstance(node, ast.Assign)
-            and isinstance(node.value, ast.Subscript)
-            and isinstance(node.value.value, ast.Name)
-            and node.value.value.id == 'Literal'
-            for target in node.targets
-            if isinstance(target, ast.Name)
-        ]
+        """Return the names of all module-level Literal aliases, in source order."""
+        return [name for name, value in self._assignments() if self._is_literal(value)]
 
     def read(self, alias: str) -> SourceIds:
-        """Return the alias values; raise LookupError if the alias is missing or not a Literal."""
+        """Return the alias values; raise LookupError if it is missing, not a Literal or not only strings."""
         value = self._assigned_value(alias)
-        if not (isinstance(value, ast.Subscript) and isinstance(value.value, ast.Name) and value.value.id == 'Literal'):
+        if not isinstance(value, ast.Subscript) or not self._is_literal(value):
             raise LookupError(f'{alias} in {self.file} is not a Literal[...] alias')
         items = value.slice.elts if isinstance(value.slice, ast.Tuple) else [value.slice]
-        values = [v for v in (self._string(item) for item in items) if v is not None]
-        return SourceIds(alias, self.file, value.lineno, values)
+        values = [self._string(item) for item in items]
+        strings = [v for v in values if v is not None]
+        if len(strings) != len(values):
+            raise LookupError(f'{alias} in {self.file}:{value.lineno} must contain only string constants')
+        return SourceIds(alias, self.file, value.lineno, strings)
 
 
 class DictKeyReader(PythonSource):
@@ -192,12 +200,18 @@ class IdComparer:
     """Compare a set of IDs against the reference set (the backend alias)."""
 
     def mismatches(self, reference: SourceIds, other: SourceIds) -> list[str]:
-        """Return one message per missing or extra ID, each with file and line."""
+        """Return one message per missing, extra or duplicated ID, each with file and line."""
         problems = [
             f'{ids.label} ({ids.where}) has no IDs; the reader pattern may no longer fit the file'
             for ids in (reference, other)
             if not ids.values
         ]
+        for ids in (reference, other):
+            seen: set[str] = set()
+            for v in ids.values:
+                if v.value in seen:
+                    problems.append(f"'{v.value}' is listed twice in {ids.label} ({v.where})")
+                seen.add(v.value)
         ref_values = {v.value for v in reference.values}
         other_values = {v.value for v in other.values}
         problems += [
@@ -235,26 +249,23 @@ class ShapeChecker:
         problems = [f"{path}: unknown key '{key}'" for key in data if key not in allowed]
         for field_name, field in fields.items():
             key = field.alias or field_name
-            nested = self._nested_model(field.annotation)
-            value = data.get(key)
-            if nested is None:
-                continue
-            if isinstance(value, dict):
-                problems += self._unknown_keys(nested, value, f'{path}.{key}')
-            elif isinstance(value, list):
-                for i, item in enumerate(value):
-                    problems += self._unknown_keys(nested, item, f'{path}.{key}[{i}]')
+            if key in data:
+                problems += self._unknown_in_value(field.annotation, data[key], f'{path}.{key}')
         return problems
 
-    def _nested_model(self, annotation: Any) -> type[BaseModel] | None:  # Any: a typing annotation
-        """Return the BaseModel inside an annotation such as `Item`, `list[Item]` or `Item | None`."""
+    def _unknown_in_value(self, annotation: Any, value: Any, path: str) -> list[str]:  # Any: annotation and JSON
+        """Return unknown keys inside `value`, following models, lists, dict values and optional types."""
         if isinstance(annotation, type) and issubclass(annotation, BaseModel):
-            return annotation
-        for arg in get_args(annotation):
-            found = self._nested_model(arg)
-            if found is not None:
-                return found
-        return None
+            return self._unknown_keys(annotation, value, path)
+        origin, args = get_origin(annotation), get_args(annotation)
+        if origin in (list, set, frozenset, tuple) and isinstance(value, list) and args:
+            return [p for i, item in enumerate(value) for p in self._unknown_in_value(args[0], item, f'{path}[{i}]')]
+        if origin is dict and isinstance(value, dict) and len(args) == 2:
+            return [p for k, item in value.items() for p in self._unknown_in_value(args[1], item, f'{path}[{k!r}]')]
+        options = [a for a in args if a is not type(None)]
+        if origin in (Union, UnionType) and len(options) == 1:
+            return self._unknown_in_value(options[0], value, path)
+        return []
 
 
 class ModuleLoader:

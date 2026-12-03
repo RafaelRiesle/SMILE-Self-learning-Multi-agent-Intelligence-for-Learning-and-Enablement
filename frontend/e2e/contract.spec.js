@@ -1,7 +1,8 @@
 /**
  * Contract test without a browser: every entry of the mock API route table (e2e/mockApi.js) must match
  * backend/openapi.json. 2xx answers are validated against the documented schema, 4xx answers only
- * against FastAPI's error shape {detail: string}. Regenerate openapi.json in backend/ with
+ * against FastAPI's error shape {detail: string}; sample request bodies against the request schema.
+ * Keys the backend does not document count as drift. Regenerate openapi.json in backend/ with
  * `uv run python -m scripts.export_openapi`.
  */
 
@@ -13,6 +14,14 @@ import { ME, MOCK_ROUTES, findRoute, matchesTemplate } from './mockApi';
 
 const PASSWORD = 'sehr-geheim-123';
 const openapi = JSON.parse(readFileSync(new URL('../../backend/openapi.json', import.meta.url), 'utf8'));
+
+// FastAPI does not forbid unknown keys, so a key the backend dropped would still pass. Close every object
+// schema that lists its properties, so stale or misspelled keys in the mock fail.
+for (const schema of Object.values(openapi.components?.schemas ?? {})) {
+  if (schema.type === 'object' && schema.properties && schema.additionalProperties === undefined) {
+    schema.additionalProperties = false;
+  }
+}
 
 // strict: false, because the OpenAPI document has keywords that are not JSON Schema (openapi, info, paths …).
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -38,13 +47,19 @@ const escapePointer = (part) => String(part).replaceAll('~', '~0').replaceAll('/
 /** Return the OpenAPI operation of a route entry, or undefined if openapi.json does not know it. */
 const operationOf = (method, path) => openapi.paths[path]?.[method.toLowerCase()];
 
-/** Return an ajv validator for the JSON answer of `status` of an operation. */
-function answerValidator(method, path, status) {
-  const ref = ['paths', path, method.toLowerCase(), 'responses', status, 'content', 'application/json', 'schema']
-    .map(escapePointer)
-    .join('/');
-  return ajv.getSchema(`openapi.json#/${ref}`) ?? ajv.compile({ $ref: `openapi.json#/${ref}` });
+/** Return an ajv validator for the schema at `parts` inside openapi.json. */
+function validatorAt(...parts) {
+  const ref = `openapi.json#/${parts.map(escapePointer).join('/')}`;
+  return ajv.getSchema(ref) ?? ajv.compile({ $ref: ref });
 }
+
+/** Return an ajv validator for the JSON answer of `status` of an operation. */
+const answerValidator = (method, path, status) =>
+  validatorAt('paths', path, method.toLowerCase(), 'responses', status, 'content', 'application/json', 'schema');
+
+/** Return an ajv validator for the JSON request body of an operation. */
+const bodyValidator = (method, path) =>
+  validatorAt('paths', path, method.toLowerCase(), 'requestBody', 'content', 'application/json', 'schema');
 
 for (const entry of MOCK_ROUTES) {
   const name = `${entry.method} ${entry.path}`;
@@ -55,6 +70,13 @@ for (const entry of MOCK_ROUTES) {
 
     const bodies = operation.requestBody ? SAMPLE_BODIES[name] : [undefined];
     expect(bodies, `${name} takes a request body: add samples to SAMPLE_BODIES in this file`).toBeDefined();
+    if (operation.requestBody) {
+      const validateBody = bodyValidator(entry.method, entry.path);
+      for (const body of bodies) {
+        const valid = validateBody(body);
+        expect(valid, `${name} sample ${JSON.stringify(body)}: ${ajv.errorsText(validateBody.errors)}`).toBe(true);
+      }
+    }
 
     for (const loggedIn of [false, true]) {
       for (const body of bodies) {
@@ -87,6 +109,17 @@ test('contract check rejects a /api/me answer without a required field', () => {
 
   expect(validate(ME)).toBe(true);
   expect(validate(withoutEmail)).toBe(false);
+});
+
+test('contract check rejects a /api/me answer with a key the backend does not send', () => {
+  const validate = answerValidator('GET', '/api/me', 200);
+  expect(validate({ ...ME, oldField: 'x' })).toBe(false);
+});
+
+test('contract check rejects a login body with a renamed field', () => {
+  const validate = bodyValidator('POST', '/api/auth/login');
+  expect(validate({ email: ME.email, password: PASSWORD })).toBe(true);
+  expect(validate({ username: ME.email, password: PASSWORD })).toBe(false);
 });
 
 test('mock routes match method and path template', () => {

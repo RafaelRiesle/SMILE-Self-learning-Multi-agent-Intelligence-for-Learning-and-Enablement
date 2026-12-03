@@ -135,3 +135,42 @@ def test_shape_checker_missing_and_extra_keys_reported() -> None:
 
 def test_literal_alias_reader_aliases_lists_module_level_literals(python_file: Path) -> None:
     assert LiteralAliasReader(python_file).aliases() == ['Color']
+
+
+def test_literal_alias_reader_annotated_and_type_statement_aliases_found(tmp_path: Path) -> None:
+    path = tmp_path / 'aliases.py'
+    path.write_text(
+        'from typing import Literal, TypeAlias\n\n'
+        "Plain = Literal['a']\n"
+        "Annotated: TypeAlias = Literal['b']\n"
+        "type Statement = Literal['c', 'd']\n",
+        encoding='utf-8',
+    )
+    reader = LiteralAliasReader(path)
+    assert reader.aliases() == ['Plain', 'Annotated', 'Statement']
+    assert [v.value for v in reader.read('Annotated').values] == ['b']
+    assert [v.value for v in reader.read('Statement').values] == ['c', 'd']
+
+
+def test_literal_alias_reader_non_string_element_raises(tmp_path: Path) -> None:
+    path = tmp_path / 'nested.py'
+    path.write_text("from typing import Literal\n\nColor = Literal['red', Other]\n", encoding='utf-8')
+    with pytest.raises(LookupError, match='only string'):
+        LiteralAliasReader(path).read('Color')
+
+
+def test_id_comparer_duplicate_values_reported() -> None:
+    reference = _ids('backend Color', 'b.py', 1, ['red'])
+    other = _ids('frontend COLORS', 'c.js', 5, ['red', 'red'])
+    assert IdComparer().mismatches(reference, other) == ["'red' is listed twice in frontend COLORS (c.js:6)"]
+
+
+class Holder(BaseModel):
+    by_key: dict[str, Inner] = {}
+
+
+def test_shape_checker_dict_of_models_checks_values_not_keys() -> None:
+    assert ShapeChecker().problems(Holder, {'by_key': {'texts': {'name': 'x'}}}) == []
+    assert ShapeChecker().problems(Holder, {'by_key': {'texts': {'name': 'x', 'extra': 1}}}) == [
+        "Holder.by_key['texts']: unknown key 'extra'"
+    ]

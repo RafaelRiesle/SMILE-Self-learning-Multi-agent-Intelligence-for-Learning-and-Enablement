@@ -28,7 +28,8 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 
 - `app/schemas.py` is the API contract with the frontend; models inherit `CamelModel`
   (camelCase JSON). The contract with the agent is `agent/agent_service/schemas.py`.
-- After changing `app/schemas.py`, run `uv run python -m scripts.export_openapi` and commit `backend/openapi.json` in the same PR.
+- After changing `app/schemas.py`, run `uv run python -m scripts.export_openapi` and commit `backend/openapi.json` in the same PR;
+  then run `make check-frontend`, whose `e2e/contract.spec.js` checks the mock API against it.
 - Security rules (`CurrentUser`, data from the DB, not the request): root `AGENTS.md`, "Boundaries".
 - End the DB transaction with `await db.commit()` before calling the agent; LLM answers take time.
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.

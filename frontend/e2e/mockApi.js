@@ -50,6 +50,15 @@ export function matchesTemplate(template, path) {
 export const findRoute = (method, path) =>
   MOCK_ROUTES.find((entry) => entry.method === method && matchesTemplate(entry.path, path));
 
+/** The JSON body of a request, or null if it has none or it is not JSON (multipart, plain text). */
+function jsonBody(request) {
+  try {
+    return request.postDataJSON();
+  } catch {
+    return null;
+  }
+}
+
 /** Route all /api calls of `page` to the route table; `password` is the only accepted login password. */
 export async function mockApi(page, { password = 'sehr-geheim-123' } = {}) {
   const session = { loggedIn: false };
@@ -61,7 +70,7 @@ export async function mockApi(page, { password = 'sehr-geheim-123' } = {}) {
     if (!entry) {
       return route.fulfill({ status: 404, json: { detail: `Not mocked: ${request.method()} ${path}` } });
     }
-    const [status, json] = entry.handle({ session, body: request.postDataJSON(), password });
+    const [status, json] = entry.handle({ session, body: jsonBody(request), password });
     return route.fulfill({ status, json });
   });
 }
