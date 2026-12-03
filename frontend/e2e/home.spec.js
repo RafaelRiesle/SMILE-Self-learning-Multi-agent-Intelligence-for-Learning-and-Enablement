@@ -12,6 +12,10 @@ async function loginToHome(page) {
 
 test('home shows all modules in the configured order', async ({ page }) => {
   await mockApi(page);
+  const unknownModules = [];
+  page.on('console', (msg) => {
+    if (msg.text().includes('unknown module ID')) unknownModules.push(msg.text());
+  });
   await loginToHome(page);
 
   await expect(page.getByRole('heading', { level: 2, name: `Hallo ${ME.name}.` })).toBeVisible();
@@ -23,6 +27,7 @@ test('home shows all modules in the configured order', async ({ page }) => {
     'Welches Modell für welche Aufgabe?',
     'Aktuelle KI-Erkenntnisse',
   ]);
+  expect(unknownModules).toEqual([]);
 });
 
 test('home with models and news loads insights only once', async ({ page }) => {

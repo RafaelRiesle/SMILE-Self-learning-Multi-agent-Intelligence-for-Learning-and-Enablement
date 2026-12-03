@@ -7,7 +7,7 @@ import DataSourcesDialog from '@/components/dialogs/DataSourcesDialog';
 import styles from '../HomePage.module.css';
 
 /** „Impulse aus deinem Alltag": KI-Tipps zu Beispiel-Mail und -Termin. */
-export default function ImpulseSection() {
+export default function ImpulseModule() {
   const { name } = useSmile();
   const [dataSourcesOpen, setDataSourcesOpen] = useState(false);
 

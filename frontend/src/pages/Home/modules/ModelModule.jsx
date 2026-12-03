@@ -21,7 +21,7 @@ function statusNote(insights, live) {
  * „Welches Modell für welche Aufgabe?"
  * Mit Live-Daten aus Artificial Analysis (insights.models), sonst Beispieldaten.
  */
-export default function ModelSection() {
+export default function ModelModule() {
   const insights = useInsights();
   const live = insights?.models?.length > 0;
   const cards = live

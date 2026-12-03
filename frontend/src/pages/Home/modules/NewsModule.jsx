@@ -13,7 +13,7 @@ const formatNewsDate = (iso) => (iso ? shortDate.format(new Date(iso)).toUpperCa
  * „Aktuelle KI-Erkenntnisse"
  * Mit Live-Daten aus Artificial Analysis (insights.news), sonst Beispieldaten.
  */
-export default function NewsSection() {
+export default function NewsModule() {
   const insights = useInsights();
   const live = insights?.news?.length > 0;
   const items = live

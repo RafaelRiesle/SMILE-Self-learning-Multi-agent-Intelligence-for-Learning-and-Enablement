@@ -84,15 +84,16 @@ The Home page (`pages/Home/HomePage.jsx`) shows the greeting and then every modu
 
 - `modules/registry.js` (`HOME_MODULES`): every module, once, with `id`, `title` and `Component`.
 - `modules/activeModules.js` (`ACTIVE_HOME_MODULES`): the IDs that are shown and their order. Fixed in code for now.
-  Unknown IDs are skipped.
+  Unknown IDs are skipped; in development the console warns about them.
 - A module takes no props and loads its own data. Modules that need insights call `useInsights()`
   (`pages/Home/useInsights.js`); all of them share one request to `/api/insights`.
 
 **Add a new module**
 
-1. Create `pages/Home/modules/<Name>Module.jsx`. Render one `<section>` with a heading (`h3`) and load data
-   inside the module (a hook, or a function from `src/services/smileApi.js`). Shared Home styles come from
-   `../HomePage.module.css`; styles only this module uses go into its own `<Name>Module.module.css`.
+1. Create `pages/Home/modules/<Name>Module.jsx` with its own `<Name>Module.module.css`. Give every section a
+   heading (`h3`); a module may group several cards (see `WeekModule`). Load data inside the module (a hook, or
+   a function from `src/services/smileApi.js`). The older modules still share `../HomePage.module.css`; new ones
+   do not add to it.
 2. Add an entry to `HOME_MODULES` in `modules/registry.js`: `myId: { id: 'myId', title: '…', Component }`.
 3. Add `'myId'` to `ACTIVE_HOME_MODULES` in `modules/activeModules.js` where it should appear.
 4. Extend `e2e/home.spec.js` (headings in order) and, for a new endpoint, `e2e/mockApi.js`.

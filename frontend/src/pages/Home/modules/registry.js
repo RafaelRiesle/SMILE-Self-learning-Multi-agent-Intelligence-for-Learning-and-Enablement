@@ -1,7 +1,7 @@
 import WeekModule from './WeekModule';
-import ImpulseSection from './ImpulseSection';
-import ModelSection from './ModelSection';
-import NewsSection from './NewsSection';
+import ImpulseModule from './ImpulseModule';
+import ModelModule from './ModelModule';
+import NewsModule from './NewsModule';
 
 /**
  * @typedef {object} HomeModule
@@ -13,7 +13,7 @@ import NewsSection from './NewsSection';
 /** Every module the Home page can show, by ID. Steps for a new module: frontend/README.md. */
 export const HOME_MODULES = {
   week: { id: 'week', title: 'Diese Woche', Component: WeekModule },
-  impulse: { id: 'impulse', title: 'Impulse aus deinem Alltag', Component: ImpulseSection },
-  models: { id: 'models', title: 'Welches Modell für welche Aufgabe?', Component: ModelSection },
-  news: { id: 'news', title: 'Aktuelle KI-Erkenntnisse', Component: NewsSection },
+  impulse: { id: 'impulse', title: 'Impulse aus deinem Alltag', Component: ImpulseModule },
+  models: { id: 'models', title: 'Welches Modell für welche Aufgabe?', Component: ModelModule },
+  news: { id: 'news', title: 'Aktuelle KI-Erkenntnisse', Component: NewsModule },
 };

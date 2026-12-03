@@ -4,11 +4,19 @@ import { HOME_MODULES } from './modules/registry';
 import { ACTIVE_HOME_MODULES } from './modules/activeModules';
 import styles from './HomePage.module.css';
 
+/** The registered modules listed in ACTIVE_HOME_MODULES; unknown IDs are skipped so the others still render. */
+function activeModules() {
+  return ACTIVE_HOME_MODULES.flatMap((id) => {
+    if (HOME_MODULES[id]) return [HOME_MODULES[id]];
+    if (import.meta.env.DEV) console.warn(`Home: unknown module ID "${id}" in ACTIVE_HOME_MODULES – skipped.`);
+    return [];
+  });
+}
+
 /** Figma: „Home" – greeting plus the active modules; knows no single section. */
 export default function HomePage() {
   const { name } = useSmile();
-  // Unknown IDs are skipped so the remaining modules still render.
-  const modules = ACTIVE_HOME_MODULES.map((id) => HOME_MODULES[id]).filter(Boolean);
+  const modules = activeModules();
 
   return (
     <>
