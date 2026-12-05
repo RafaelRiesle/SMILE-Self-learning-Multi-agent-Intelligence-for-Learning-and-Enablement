@@ -19,7 +19,7 @@ from tests.contracts.readers import (
 )
 
 BACKEND_SCHEMAS = REPO_ROOT / 'backend' / 'app' / 'schemas.py'
-BACKEND_MAIN = REPO_ROOT / 'backend' / 'app' / 'main.py'
+BACKEND_ACCESS = REPO_ROOT / 'backend' / 'app' / 'access.py'
 AGENT_SCHEMAS = REPO_ROOT / 'agent' / 'agent_service' / 'schemas.py'
 AGENT_INSIGHTS = REPO_ROOT / 'agent' / 'agent_service' / 'insights.py'
 FRONTEND_DATA = REPO_ROOT / 'frontend' / 'src' / 'data'
@@ -53,7 +53,7 @@ MAPPINGS = [
             agent_alias('ServiceId'),
             frontend_ids('connectedServices.js', 'CONNECTED_SERVICES'),
             # A ServiceId missing here would silently drop out of GET /api/services.
-            lambda: DictKeyReader(BACKEND_MAIN).read('SERVICE_LABELS'),
+            lambda: DictKeyReader(BACKEND_ACCESS).read('SERVICE_LABELS'),
         ),
     ),
     IdMapping('Rhythm', (frontend_ids('notificationOptions.js', 'RHYTHMS'),)),

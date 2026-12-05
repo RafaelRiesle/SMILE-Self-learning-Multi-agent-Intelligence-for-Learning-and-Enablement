@@ -149,3 +149,14 @@ class OriginCheckMiddleware(BaseHTTPMiddleware):
 
 # Kurzform für Endpunkte:  async def endpoint(user: CurrentUser): ...
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+async def current_admin(user: CurrentUser) -> User:
+    """Return the logged-in user if they are an admin, otherwise answer 403."""
+    if not user.is_admin:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, 'Nur für Admins.')
+    return user
+
+
+# For admin endpoints: 401 when logged out, 403 for everyone who is not an admin.
+CurrentAdmin = Annotated[User, Depends(current_admin)]

@@ -18,23 +18,16 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
+from .access import SERVICE_LABELS, ServiceAccess
 from .agent_client import AgentClient, AgentError
 from .db import DbSession, make_engine, make_sessionmaker
 from .insights import InsightsService
 from .routers import admin, auth, chat, conversations, insights, me
-from .schemas import WORK_DATA_SERVICES, ServiceId, ServiceInfo
+from .schemas import ServiceInfo
 from .security import CurrentUser, LoginRateLimiter, OriginCheckMiddleware
 from .settings import Settings, get_settings
 
 log = logging.getLogger('smile')
-
-SERVICE_LABELS: dict[ServiceId, str] = {
-    'artificial_analysis': 'Artificial Analysis',
-    'outlook': 'Outlook',
-    'calendar': 'Kalender',
-    'jira': 'Jira',
-    'confluence': 'Confluence',
-}
 
 
 def create_app(settings: Settings | None = None, agent_transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
@@ -84,7 +77,8 @@ def create_app(settings: Settings | None = None, agent_transport: httpx.AsyncBas
     @app.get('/api/services', response_model=list[ServiceInfo])
     async def services(user: CurrentUser, db: DbSession) -> list[ServiceInfo]:
         """List every data source with its availability and whether the current user may use it."""
-        granted = set(user.granted_services)
+        access = ServiceAccess()
+        granted = {sid: access.is_granted(user, sid) for sid in SERVICE_LABELS}
         await db.commit()  # end the login read transaction and free the connection before calling the agent
         try:
             available = {s['id'] for s in await app.state.agent.services() if s['available']}
@@ -96,7 +90,7 @@ def create_app(settings: Settings | None = None, agent_transport: httpx.AsyncBas
                 id=sid,
                 label=label,
                 available=sid in available,
-                granted=sid not in WORK_DATA_SERVICES or sid in granted,
+                granted=granted[sid],
             )
             for sid, label in SERVICE_LABELS.items()
         ]
