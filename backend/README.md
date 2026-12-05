@@ -12,7 +12,8 @@ through `web` (nginx) under `/api`.
 | `POST /api/chat`                                          | send a message; the backend adds history and profile      |
 | `GET /api/conversations`, `GET`/`DELETE /api/conversations/{id}` | chat history of the current user                   |
 | `GET /api/insights`                                       | home page overview (KI-Kompass)                           |
-| `GET /api/services`                                       | which data sources the agent can reach                    |
+| `GET /api/services`                                       | data sources: reachable by the agent, granted to the current user (login required) |
+| `GET /api/admin/users`, `PATCH /api/admin/users/{id}`     | user management for admins: admin role and work data grants (stubs answering 501 until AGALL-101) |
 | `GET /api/health`                                         | health check                                              |
 
 The full contract is `openapi.json` (generated from `app/schemas.py`); the frontend's mock API is checked against it.

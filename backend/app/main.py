@@ -6,6 +6,7 @@ FastAPI-App für das SMILE-Frontend (Login, Profil, Verläufe). Die KI-Arbeit ma
   POST   /api/chat
   GET    /api/conversations GET/DELETE /api/conversations/{id}
   GET    /api/services      GET /api/health
+  GET    /api/admin/users   PATCH /api/admin/users/{id}   (user management, admins only)
   GET    /api/insights      Home-Überblick aus Artificial Analysis
 
 Start lokal:  uv run alembic upgrade head && uv run uvicorn app.main:app --reload --port 8000
@@ -18,11 +19,11 @@ import httpx
 from fastapi import FastAPI
 
 from .agent_client import AgentClient, AgentError
-from .db import make_engine, make_sessionmaker
+from .db import DbSession, make_engine, make_sessionmaker
 from .insights import InsightsService
-from .routers import auth, chat, conversations, insights, me
-from .schemas import ServiceId, ServiceInfo
-from .security import LoginRateLimiter, OriginCheckMiddleware
+from .routers import admin, auth, chat, conversations, insights, me
+from .schemas import WORK_DATA_SERVICES, ServiceId, ServiceInfo
+from .security import CurrentUser, LoginRateLimiter, OriginCheckMiddleware
 from .settings import Settings, get_settings
 
 log = logging.getLogger('smile')
@@ -74,19 +75,31 @@ def create_app(settings: Settings | None = None, agent_transport: httpx.AsyncBas
     app.include_router(chat.router)
     app.include_router(conversations.router)
     app.include_router(insights.router)
+    app.include_router(admin.router)
 
     @app.get('/api/health')
     async def health() -> dict:
         return {'status': 'ok'}
 
     @app.get('/api/services', response_model=list[ServiceInfo])
-    async def services() -> list[ServiceInfo]:
+    async def services(user: CurrentUser, db: DbSession) -> list[ServiceInfo]:
+        """List every data source with its availability and whether the current user may use it."""
+        granted = set(user.granted_services)
+        await db.commit()  # end the login read transaction and free the connection before calling the agent
         try:
             available = {s['id'] for s in await app.state.agent.services() if s['available']}
         except AgentError:
             log.warning('Agent-Service nicht erreichbar – alle Dienste als nicht verfügbar gemeldet')
             available = set()
-        return [ServiceInfo(id=sid, label=label, available=sid in available) for sid, label in SERVICE_LABELS.items()]
+        return [
+            ServiceInfo(
+                id=sid,
+                label=label,
+                available=sid in available,
+                granted=sid not in WORK_DATA_SERVICES or sid in granted,
+            )
+            for sid, label in SERVICE_LABELS.items()
+        ]
 
     return app
 

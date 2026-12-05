@@ -59,6 +59,9 @@ MAPPINGS = [
     IdMapping('Rhythm', (frontend_ids('notificationOptions.js', 'RHYTHMS'),)),
     IdMapping('DetailLevel', (frontend_ids('notificationOptions.js', 'DETAIL_LEVELS'),)),
     IdMapping('Scenario', (frontend_ids('chatScenarios.js', 'CHAT_SCENARIOS'),)),
+    # Backend only: admin endpoints and the audit log; test_work_data_service_ids_… checks the subset rule.
+    IdMapping('WorkDataServiceId', ()),
+    IdMapping('AuditAction', ()),
     IdMapping(
         'UseCase',
         (
@@ -80,3 +83,10 @@ def test_every_backend_alias_has_a_mapping() -> None:
     mapped = {m.alias for m in MAPPINGS}
     unmapped = [a for a in LiteralAliasReader(BACKEND_SCHEMAS).aliases() if a not in mapped]
     assert not unmapped, f'add these aliases from backend/app/schemas.py to MAPPINGS in this file: {unmapped}'
+
+
+def test_work_data_service_ids_are_a_subset_of_service_ids() -> None:
+    reader = LiteralAliasReader(BACKEND_SCHEMAS)
+    service_ids = {v.value for v in reader.read('ServiceId').values}
+    unknown = [f'{v.value} ({v.where})' for v in reader.read('WorkDataServiceId').values if v.value not in service_ids]
+    assert not unknown, f'WorkDataServiceId values missing from ServiceId: {unknown}'

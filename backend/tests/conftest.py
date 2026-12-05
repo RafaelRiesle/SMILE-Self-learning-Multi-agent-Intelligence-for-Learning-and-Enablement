@@ -10,6 +10,7 @@ Dienste und Verlauf aus der DB korrekt beim Agent ankommen. Den echten Agent tes
 import asyncio
 import json
 import os
+from collections.abc import Callable
 
 import httpx
 import pytest
@@ -32,6 +33,8 @@ class FakeAgent:
         self.down = False
         self.available = {'jira', 'outlook'}
         self.insights_calls = 0
+        # Called with every request before it is answered, e.g. to observe backend state during the agent call.
+        self.on_request: Callable[[httpx.Request], None] | None = None
         self.insights_result: dict = {
             'models': [
                 {
@@ -47,6 +50,8 @@ class FakeAgent:
         }
 
     def handler(self, request: httpx.Request) -> httpx.Response:
+        if self.on_request:
+            self.on_request(request)
         if self.down:
             raise httpx.ConnectError('Agent ist aus')
         assert request.headers['X-Agent-Token'] == 'test-token'
