@@ -23,6 +23,7 @@ router = APIRouter(prefix='/api', tags=['me'])
 
 
 async def build_me(db: AsyncSession, user: User, settings: Settings) -> MeResponse:
+    """Build the /api/me answer for `user` from the database."""
     return MeResponse(
         id=user.id,
         email=user.email,

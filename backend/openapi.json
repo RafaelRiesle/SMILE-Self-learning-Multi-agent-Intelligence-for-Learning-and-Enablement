@@ -49,35 +49,21 @@
         "description": "Change a person's admin role or grants; only set fields change.",
         "properties": {
           "grantedServices": {
-            "anyOf": [
-              {
-                "items": {
-                  "enum": [
-                    "outlook",
-                    "calendar",
-                    "jira",
-                    "confluence"
-                  ],
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Grantedservices"
+            "items": {
+              "enum": [
+                "outlook",
+                "calendar",
+                "jira",
+                "confluence"
+              ],
+              "type": "string"
+            },
+            "title": "Grantedservices",
+            "type": "array"
           },
           "isAdmin": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Isadmin"
+            "title": "Isadmin",
+            "type": "boolean"
           }
         },
         "title": "AdminUserUpdate",
@@ -590,6 +576,7 @@
         "type": "object"
       },
       "MeResponse": {
+        "description": "Return the current user's profile, settings and role to the frontend.",
         "properties": {
           "answerStyle": {
             "anyOf": [
@@ -970,6 +957,7 @@
         "type": "object"
       },
       "ServiceInfo": {
+        "description": "Describe one data source: reachable by the agent and granted to the current user.",
         "properties": {
           "available": {
             "title": "Available",

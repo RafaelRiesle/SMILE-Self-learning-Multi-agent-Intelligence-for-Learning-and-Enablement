@@ -39,6 +39,8 @@ def _now_column() -> Mapped[datetime]:
 
 
 class User(Base):
+    """Store one account with profile, settings, admin role, enabled services and grants."""
+
     __tablename__ = 'users'
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
