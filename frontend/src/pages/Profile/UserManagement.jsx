@@ -7,9 +7,10 @@ import styles from './UserManagement.module.css';
 
 /**
  * Admin-only section: grant work data sources and the admin role per person.
- * `onOwnChange` runs after a change to the admin's own row (own grants or role changed).
+ * `onOwnAccessChange` runs when the own access may have changed: after a change to the own row, or on a 403
+ * because another admin removed the own admin role meanwhile.
  */
-export default function UserManagement({ onOwnChange }) {
+export default function UserManagement({ onOwnAccessChange }) {
   const { id: myId } = useSmile();
   const headingId = useId();
   const [users, setUsers] = useState(null); // null = still loading
@@ -23,12 +24,14 @@ export default function UserManagement({ onOwnChange }) {
         if (!cancelled) setUsers(list);
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message);
+        if (cancelled) return;
+        setError(err.message);
+        if (err.status === 403) onOwnAccessChange?.();
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [onOwnAccessChange]);
 
   const update = async (user, changes) => {
     setError('');
@@ -36,9 +39,10 @@ export default function UserManagement({ onOwnChange }) {
     try {
       const updated = await updateAdminUser(user.id, changes);
       setUsers((list) => list.map((u) => (u.id === user.id ? updated : u)));
-      if (user.id === myId) await onOwnChange?.();
+      if (user.id === myId) await onOwnAccessChange?.();
     } catch (err) {
       setError(err.message);
+      if (err.status === 403) await onOwnAccessChange?.();
     } finally {
       setPending((ids) => {
         const next = new Set(ids);

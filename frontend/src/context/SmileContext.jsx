@@ -35,6 +35,9 @@ export function SmileProvider({ children }) {
     setStatus(me ? 'ready' : 'anonymous');
   }, []);
 
+  /** Reload the own profile, e.g. after an admin changed the own role or grants. */
+  const reloadMe = useCallback(async () => applyMe(await api.getMe()), [applyMe]);
+
   useEffect(() => {
     api
       .getMe()
@@ -70,8 +73,7 @@ export function SmileProvider({ children }) {
         await api.logout().catch(() => {});
         applyMe(null);
       },
-      /** Reload the own profile, e.g. after an admin changed the own role or grants. */
-      reloadMe: async () => applyMe(await api.getMe()),
+      reloadMe,
 
       /** changes: { name?, position?, answerStyle?, updateDay? } */
       updateProfile: (changes) => {
@@ -91,7 +93,7 @@ export function SmileProvider({ children }) {
         setUser((u) => ({ ...u, appliedMethods: appliedMethodsThisWeek }));
       },
     }),
-    [applyMe, patch, user],
+    [applyMe, patch, reloadMe, user],
   );
 
   const value = useMemo(

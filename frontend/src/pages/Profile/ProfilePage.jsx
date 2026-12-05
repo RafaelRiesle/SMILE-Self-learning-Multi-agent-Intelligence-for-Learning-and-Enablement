@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
 import { ANSWER_STYLES, POSITIONS, UPDATE_DAYS, labelOf } from '@/data/profileOptions';
 import PageHeader from '@/components/layout/PageHeader';
@@ -71,11 +71,11 @@ export default function ProfilePage() {
     }
   };
 
-  /** Reload own profile and services after an admin changed the own grants or role. */
-  const handleOwnAccessChange = async () => {
+  /** Reload own profile and services after the own grants or admin role changed. */
+  const handleOwnAccessChange = useCallback(async () => {
     await reloadMe().catch(() => {});
     setServicesVersion((v) => v + 1);
-  };
+  }, [reloadMe]);
 
   const handleCancel = () => {
     setDraft(savedValues);
@@ -131,7 +131,7 @@ export default function ProfilePage() {
 
             <ConnectedServices reloadKey={servicesVersion} />
 
-            {isAdmin && <UserManagement onOwnChange={handleOwnAccessChange} />}
+            {isAdmin && <UserManagement onOwnAccessChange={handleOwnAccessChange} />}
           </div>
 
           <ProfileInfoPanel />
