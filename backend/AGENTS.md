@@ -21,6 +21,8 @@ uv run alembic upgrade head                          # bring the schema up to da
 uv run alembic check                                 # models and migrations match
 uv run pytest tests/contracts                        # contract tests, no DB (make check-contracts)
 uv run python -m scripts.export_openapi              # rewrite openapi.json from create_app
+uv run python -m scripts.admin make-admin <email>    # make a registered person admin (audited, actor_id NULL)
+# in the container (no uv there): docker compose exec backend python -m scripts.admin make-admin <email>
 uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent/AGENTS.md)
 ```
 
@@ -31,6 +33,10 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 - After changing `app/schemas.py`, run `uv run python -m scripts.export_openapi` and commit `backend/openapi.json` in the same PR;
   then run `make check-frontend`, whose `e2e/contract.spec.js` checks the mock API against it.
 - Security rules (`CurrentUser`, data from the DB, not the request): root `AGENTS.md`, "Boundaries".
+- Admin endpoints take `admin: CurrentAdmin` (403 „Nur für Admins.“). Change admin roles and grants only through
+  `UserAdministration` in `app/admin.py`, which writes one `admin_audit_log` row per changed value.
+- Whether a person may use a data source is decided only by `ServiceAccess` in `app/access.py`;
+  `/api/services`, `/api/me` and `/api/chat` use it. Never pass `user.enabled_services` to the agent directly, only `ServiceAccess().usable(user)`.
 - End the DB transaction with `await db.commit()` before calling the agent; LLM answers take time.
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.
 - IDs (`ServiceId`, `Position` …) are `Literal` aliases in `schemas.py` and must match

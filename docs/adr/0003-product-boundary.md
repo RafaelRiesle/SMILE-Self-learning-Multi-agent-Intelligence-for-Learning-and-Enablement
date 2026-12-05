@@ -53,8 +53,9 @@ lists the missing ADR under „Offene Fragen“.
 
 - New features have a clear, checkable place; `/ticket` and reviewers can test against the table above.
 - Work data needs an admin role, per-person approvals and an audit log (AGALL-100, AGALL-101, AGALL-102).
-  Until AGALL-101 is merged the gate is not enforced: any user can still turn on work data sources themselves via
-  `PATCH /api/me` (`enabled_services`). New work data features must not rely on the gate before then.
+  Since AGALL-101 the backend enforces the gate: `PATCH /api/me` refuses work data sources without a grant (`403`),
+  and the agent only gets sources that are switched on and public or granted. Revoking a grant also switches the
+  source off. The first admin is made with `python -m scripts.admin make-admin <email>` in the backend container.
 - Whether Outlook and calendar count as work data still awaits the supervisor's confirmation; if the answer differs,
   a follow-up ADR changes the list.
 
