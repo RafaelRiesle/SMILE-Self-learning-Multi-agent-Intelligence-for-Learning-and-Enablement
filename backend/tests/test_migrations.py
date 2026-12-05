@@ -71,7 +71,7 @@ def test_upgrade_with_jira_enabled_creates_no_grants(migrations: MigrationRunner
     )
     execute("INSERT INTO user_services (user_id, service_id) VALUES ('00000000-0000-0000-0000-000000000001', 'jira')")
 
-    migrations.run('upgrade', 'head')
+    migrations.run('upgrade', '0003')
 
     assert execute('SELECT count(*) FROM user_service_grants') == [(0,)]
     assert execute('SELECT is_admin FROM users') == [(False,)]
@@ -79,7 +79,7 @@ def test_upgrade_with_jira_enabled_creates_no_grants(migrations: MigrationRunner
 
 
 def test_downgrade_one_step_succeeds(migrations: MigrationRunner) -> None:
-    migrations.run('upgrade', 'head')
+    migrations.run('upgrade', '0003')
 
     migrations.run('downgrade', '-1')
 

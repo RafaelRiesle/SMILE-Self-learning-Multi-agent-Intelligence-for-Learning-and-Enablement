@@ -2,15 +2,19 @@
 
 import asyncio
 import uuid
+from collections.abc import AsyncIterator
 
+import httpx
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import make_engine, make_sessionmaker
+from app.db import get_db, make_engine, make_sessionmaker
 from app.models import UserServiceGrant
 from app.schemas import WorkDataServiceId
 from app.settings import Settings
 
-from .conftest import register
+from .conftest import FakeAgent, register
 
 
 def grant(settings: Settings, user_id: str, service_id: WorkDataServiceId) -> None:
@@ -58,3 +62,25 @@ def test_services_grant_of_another_user_is_not_shown(client: TestClient, setting
 
     granted = {s['id'] for s in client.get('/api/services').json() if s['granted']}
     assert granted == {'artificial_analysis'}
+
+
+def test_services_agent_call_has_no_open_db_transaction(client: TestClient, agent: FakeAgent) -> None:
+    register(client)
+    assert isinstance(client.app, FastAPI)
+    sessions: list[AsyncSession] = []
+    in_transaction: list[bool] = []
+
+    async def recording_db(request: Request) -> AsyncIterator[AsyncSession]:
+        async for session in get_db(request):
+            sessions.append(session)
+            yield session
+
+    def observe(request: httpx.Request) -> None:
+        if request.url.path == '/services':
+            in_transaction.append(sessions[-1].in_transaction())
+
+    client.app.dependency_overrides[get_db] = recording_db
+    agent.on_request = observe
+
+    assert client.get('/api/services').status_code == 200
+    assert in_transaction == [False]

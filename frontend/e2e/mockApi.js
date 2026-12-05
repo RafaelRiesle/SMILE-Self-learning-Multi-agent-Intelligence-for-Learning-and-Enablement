@@ -48,10 +48,16 @@ const asAdmin = (session, answer) => {
 const invalid = (field, msg) => [422, { detail: [{ loc: ['body', field], msg, type: 'value_error' }] }];
 
 /**
- * Answer an AdminUserUpdate body like the backend: 422 for an explicit null or a source that is not work data,
- * otherwise ADMIN_USER with the set fields applied (grants de-duplicated and sorted; unknown keys ignored).
+ * Answer an AdminUserUpdate body like the backend: 422 if the body is not a JSON object, for an explicit null or a
+ * source that is not work data, otherwise ADMIN_USER with the set fields applied (grants de-duplicated and sorted;
+ * unknown keys ignored).
  */
 function updateAdminUser(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    // jsonBody() returns null for a missing body as well as for JSON null; FastAPI says 'missing' for the first.
+    const type = body == null ? 'missing' : 'model_attributes_type';
+    return [422, { detail: [{ loc: ['body'], msg: 'Die Anfrage muss ein JSON-Objekt enthalten.', type }] }];
+  }
   const user = { ...ADMIN_USER };
   if (body?.isAdmin !== undefined) {
     if (typeof body.isAdmin !== 'boolean') return invalid('isAdmin', 'isAdmin muss true oder false sein.');

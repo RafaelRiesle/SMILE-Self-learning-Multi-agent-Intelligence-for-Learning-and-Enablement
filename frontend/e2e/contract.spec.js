@@ -163,7 +163,15 @@ test('mock PATCH /api/admin/users answers 422 for bodies the backend contract re
   const validateBody = bodyValidator('PATCH', route.path);
   const validate422 = answerValidator('PATCH', route.path, 422);
 
-  for (const body of [{ isAdmin: null }, { grantedServices: null }, { grantedServices: ['artificial_analysis'] }]) {
+  const rejected = [
+    null,
+    [],
+    'x',
+    { isAdmin: null },
+    { grantedServices: null },
+    { grantedServices: ['artificial_analysis'] },
+  ];
+  for (const body of rejected) {
     expect(validateBody(body), `openapi.json should reject ${JSON.stringify(body)}`).toBe(false);
     const [status, answer] = route.handle({ session: { loggedIn: true, isAdmin: true }, body });
     expect(status, JSON.stringify(body)).toBe(422);

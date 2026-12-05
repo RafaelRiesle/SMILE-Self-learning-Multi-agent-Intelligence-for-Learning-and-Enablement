@@ -19,7 +19,7 @@ import httpx
 from fastapi import FastAPI
 
 from .agent_client import AgentClient, AgentError
-from .db import make_engine, make_sessionmaker
+from .db import DbSession, make_engine, make_sessionmaker
 from .insights import InsightsService
 from .routers import admin, auth, chat, conversations, insights, me
 from .schemas import WORK_DATA_SERVICES, ServiceId, ServiceInfo
@@ -82,14 +82,15 @@ def create_app(settings: Settings | None = None, agent_transport: httpx.AsyncBas
         return {'status': 'ok'}
 
     @app.get('/api/services', response_model=list[ServiceInfo])
-    async def services(user: CurrentUser) -> list[ServiceInfo]:
+    async def services(user: CurrentUser, db: DbSession) -> list[ServiceInfo]:
         """List every data source with its availability and whether the current user may use it."""
+        granted = set(user.granted_services)
+        await db.commit()  # end the login read transaction and free the connection before calling the agent
         try:
             available = {s['id'] for s in await app.state.agent.services() if s['available']}
         except AgentError:
             log.warning('Agent-Service nicht erreichbar – alle Dienste als nicht verfügbar gemeldet')
             available = set()
-        granted = set(user.granted_services)
         return [
             ServiceInfo(
                 id=sid,
