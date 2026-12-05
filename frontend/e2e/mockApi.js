@@ -11,20 +11,51 @@ export const ME = {
   notifications: { allowed: false, rhythm: 'hourly', detail: 'short' },
   enabledServices: [],
   appliedMethodsThisWeek: 0,
+  isAdmin: false,
 };
+
+/** One person in the admin user management list (GET/PATCH /api/admin/users). */
+export const ADMIN_USER = {
+  id: '00000000-0000-0000-0000-000000000002',
+  email: 'kim@example.com',
+  name: 'Kim',
+  isAdmin: false,
+  grantedServices: [],
+};
+
+const NOT_LOGGED_IN = [401, { detail: 'Nicht angemeldet.' }];
+const NOT_ADMIN = [403, { detail: 'Nur für Admins.' }];
+
+/** The /api/me answer for the session: ME with the session's admin role. */
+const meOf = (session) => ({ ...ME, isAdmin: session.isAdmin });
+
+/** 401 if logged out, 403 if not an admin, otherwise the result of `answer()`. */
+const asAdmin = (session, answer) => {
+  if (!session.loggedIn) return NOT_LOGGED_IN;
+  return session.isAdmin ? answer() : NOT_ADMIN;
+};
+
+/** ADMIN_USER with only the fields an AdminUserUpdate body sets; unknown keys and nulls are ignored. */
+function updatedAdminUser(body) {
+  const user = { ...ADMIN_USER };
+  if (typeof body?.isAdmin === 'boolean') user.isAdmin = body.isAdmin;
+  if (Array.isArray(body?.grantedServices)) user.grantedServices = [...new Set(body.grantedServices)].sort();
+  return user;
+}
 
 const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [], news: [] };
 
 /**
  * Every mocked endpoint: method, path as in backend/openapi.json (templates like `{id}` allowed) and
- * `handle({ session, body, password })`, which returns `[status, json]` and may change `session`.
+ * `handle({ session, body, password })`, which returns `[status, json]` and may change `session`
+ * (`{ loggedIn, isAdmin }`).
  * e2e/contract.spec.js validates every entry against backend/openapi.json.
  */
 export const MOCK_ROUTES = [
   {
     method: 'GET',
     path: '/api/me',
-    handle: ({ session }) => (session.loggedIn ? [200, ME] : [401, { detail: 'Nicht angemeldet.' }]),
+    handle: ({ session }) => (session.loggedIn ? [200, meOf(session)] : NOT_LOGGED_IN),
   },
   {
     method: 'POST',
@@ -32,12 +63,26 @@ export const MOCK_ROUTES = [
     handle: ({ session, body, password }) => {
       if (body?.password !== password) return [401, { detail: 'E-Mail oder Passwort ist falsch.' }];
       session.loggedIn = true;
-      return [200, ME];
+      return [200, meOf(session)];
     },
   },
   { method: 'GET', path: '/api/insights', handle: () => [200, INSIGHTS] },
-  { method: 'GET', path: '/api/services', handle: () => [200, []] },
+  {
+    method: 'GET',
+    path: '/api/services',
+    handle: ({ session }) => (session.loggedIn ? [200, []] : NOT_LOGGED_IN),
+  },
   { method: 'GET', path: '/api/conversations', handle: () => [200, []] },
+  {
+    method: 'GET',
+    path: '/api/admin/users',
+    handle: ({ session }) => asAdmin(session, () => [200, [ADMIN_USER]]),
+  },
+  {
+    method: 'PATCH',
+    path: '/api/admin/users/{user_id}',
+    handle: ({ session, body }) => asAdmin(session, () => [200, updatedAdminUser(body)]),
+  },
 ];
 
 /** True if `path` fits the OpenAPI path `template` (each `{param}` matches one path segment). */
@@ -59,9 +104,12 @@ function jsonBody(request) {
   }
 }
 
-/** Route all /api calls of `page` to the route table; `password` is the only accepted login password. */
-export async function mockApi(page, { password = 'sehr-geheim-123' } = {}) {
-  const session = { loggedIn: false };
+/**
+ * Route all /api calls of `page` to the route table; `password` is the only accepted login password,
+ * `isAdmin` the role of the logged-in user.
+ */
+export async function mockApi(page, { password = 'sehr-geheim-123', isAdmin = false } = {}) {
+  const session = { loggedIn: false, isAdmin };
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();

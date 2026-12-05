@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { ME, MOCK_ROUTES, findRoute, matchesTemplate } from './mockApi';
+import { ADMIN_USER, ME, MOCK_ROUTES, findRoute, matchesTemplate } from './mockApi';
 
 const PASSWORD = 'sehr-geheim-123';
 const openapi = JSON.parse(readFileSync(new URL('../../backend/openapi.json', import.meta.url), 'utf8'));
@@ -40,7 +40,15 @@ const SAMPLE_BODIES = {
     { email: ME.email, password: PASSWORD },
     { email: ME.email, password: 'falsches-passwort' },
   ],
+  'PATCH /api/admin/users/{user_id}': [{ grantedServices: ['jira', 'confluence'] }, { isAdmin: true }],
 };
+
+// Every route entry is called as: logged out, logged in as a normal user, logged in as an admin.
+const SESSIONS = [
+  { loggedIn: false, isAdmin: false },
+  { loggedIn: true, isAdmin: false },
+  { loggedIn: true, isAdmin: true },
+];
 
 const escapePointer = (part) => String(part).replaceAll('~', '~0').replaceAll('/', '~1');
 
@@ -78,10 +86,10 @@ for (const entry of MOCK_ROUTES) {
       }
     }
 
-    for (const loggedIn of [false, true]) {
+    for (const session of SESSIONS) {
       for (const body of bodies) {
-        const [status, answer] = entry.handle({ session: { loggedIn }, body, password: PASSWORD });
-        const where = `${name} (loggedIn=${loggedIn}, body=${JSON.stringify(body)}) answered ${status}`;
+        const [status, answer] = entry.handle({ session: { ...session }, body, password: PASSWORD });
+        const where = `${name} (session=${JSON.stringify(session)}, body=${JSON.stringify(body)}) answered ${status}`;
 
         if (status >= 200 && status < 300) {
           const response = operation.responses[String(status)];
@@ -127,4 +135,24 @@ test('mock routes match method and path template', () => {
   expect(matchesTemplate('/api/conversations/{conversation_id}', '/api/conversations/abc/x')).toBe(false);
   expect(findRoute('GET', '/api/me')?.path).toBe('/api/me');
   expect(findRoute('PATCH', '/api/me')).toBeUndefined();
+});
+
+test('mock answers protected routes like the backend: 401 logged out, 403 for admin routes without admin role', () => {
+  const statusOf = (method, path, session, body) =>
+    findRoute(method, path).handle({ session, body, password: PASSWORD })[0];
+  const user = { loggedIn: true, isAdmin: false };
+  const admin = { loggedIn: true, isAdmin: true };
+
+  expect(statusOf('GET', '/api/services', { loggedIn: false, isAdmin: false })).toBe(401);
+  expect(statusOf('GET', '/api/admin/users', user)).toBe(403);
+  expect(statusOf('PATCH', '/api/admin/users/abc', user, { isAdmin: true })).toBe(403);
+  expect(statusOf('GET', '/api/admin/users', admin)).toBe(200);
+});
+
+test('mock PATCH /api/admin/users ignores nulls and unknown keys', () => {
+  const [, answer] = findRoute('PATCH', '/api/admin/users/abc').handle({
+    session: { loggedIn: true, isAdmin: true },
+    body: { isAdmin: null, grantedServices: ['jira', 'jira'], oldField: 'x' },
+  });
+  expect(answer).toEqual({ ...ADMIN_USER, grantedServices: ['jira'] });
 });

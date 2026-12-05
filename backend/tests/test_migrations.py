@@ -1,0 +1,89 @@
+"""Migration 0003 on a real PostgreSQL: it creates no grants for existing users, and one downgrade step works."""
+
+import asyncio
+import os
+import subprocess
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from sqlalchemy import text
+
+from app.db import make_engine
+from scripts.reset_test_db import SchemaResetter
+
+from .conftest import TEST_DB_URL
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+class MigrationRunner:
+    """Run alembic in a subprocess against the test database, so env.py reads the test URL and not .env."""
+
+    def __init__(self, url: str) -> None:
+        """Keep the database URL alembic migrates."""
+        self._url = url
+
+    def run(self, *args: str) -> None:
+        """Run `alembic <args>` and fail the test with alembic's output if it exits non-zero."""
+        env = {**os.environ, 'SMILE_DATABASE_URL': self._url}
+        result = subprocess.run(
+            [sys.executable, '-m', 'alembic', *args], cwd=BACKEND_DIR, env=env, capture_output=True, text=True
+        )
+        assert result.returncode == 0, f'alembic {" ".join(args)} failed:\n{result.stdout}\n{result.stderr}'
+
+
+def execute(sql: str) -> list[tuple]:
+    """Run one SQL statement on the test database and return its rows (empty for statements without rows)."""
+
+    async def run() -> list[tuple]:
+        engine = make_engine(TEST_DB_URL)
+        try:
+            async with engine.begin() as conn:
+                result = await conn.execute(text(sql))
+                return [tuple(row) for row in result] if result.returns_rows else []
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+def table_exists(name: str) -> bool:
+    """Return whether a table called `name` exists in the public schema."""
+    return execute(f"SELECT to_regclass('public.{name}') IS NOT NULL")[0][0]
+
+
+@pytest.fixture
+def migrations() -> Iterator[MigrationRunner]:
+    """Give each test an empty schema and leave an empty one behind for the tests that use create_all."""
+    resetter = SchemaResetter(TEST_DB_URL)
+    asyncio.run(resetter.reset())
+    yield MigrationRunner(TEST_DB_URL)
+    asyncio.run(resetter.reset())
+
+
+def test_upgrade_with_jira_enabled_creates_no_grants(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0002')
+    execute(
+        'INSERT INTO users (id, email, password_hash, name) '
+        "VALUES ('00000000-0000-0000-0000-000000000001', 'alex@example.com', 'x', 'Alex')"
+    )
+    execute("INSERT INTO user_services (user_id, service_id) VALUES ('00000000-0000-0000-0000-000000000001', 'jira')")
+
+    migrations.run('upgrade', 'head')
+
+    assert execute('SELECT count(*) FROM user_service_grants') == [(0,)]
+    assert execute('SELECT is_admin FROM users') == [(False,)]
+    assert execute('SELECT service_id FROM user_services') == [('jira',)]
+
+
+def test_downgrade_one_step_succeeds(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', 'head')
+
+    migrations.run('downgrade', '-1')
+
+    assert not table_exists('user_service_grants')
+    assert not table_exists('admin_audit_log')
+    columns = execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'users'")
+    assert ('is_admin',) not in columns

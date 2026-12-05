@@ -3,6 +3,8 @@ Datenbank-Tabellen.
 
 users                 Konto + Profil + Benachrichtigungs-Einstellungen
 user_services         eingeschaltete Dienste (Toggle-Switches) je Nutzer:in
+user_service_grants   work data sources an admin granted per user (ADR 0003; no row = no grant)
+admin_audit_log       every change to grants and admin roles
 auth_sessions         Login-Sitzungen (nur der SHA-256-Hash des Cookie-Tokens wird gespeichert)
 conversations         Gespräche je Nutzer:in
 chat_messages         Nachrichten für die Anzeige im Frontend
@@ -14,12 +16,22 @@ insights_snapshots    Home-Überblick aus Artificial Analysis (JSONB, der neuest
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String, Text, false, func
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, String, Text, false, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
-from .schemas import AnswerStyle, DetailLevel, Position, Rhythm, Scenario, ServiceId, Weekday
+from .schemas import (
+    AnswerStyle,
+    AuditAction,
+    DetailLevel,
+    Position,
+    Rhythm,
+    Scenario,
+    ServiceId,
+    Weekday,
+    WorkDataServiceId,
+)
 
 
 def _now_column() -> Mapped[datetime]:
@@ -27,12 +39,15 @@ def _now_column() -> Mapped[datetime]:
 
 
 class User(Base):
+    """Store one account with profile, settings, admin role, enabled services and grants."""
+
     __tablename__ = 'users'
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(254), unique=True)  # immer kleingeschrieben gespeichert
     password_hash: Mapped[str] = mapped_column(String(255))
     name: Mapped[str] = mapped_column(String(60))
+    is_admin: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     # Profil (IDs, siehe schemas.py)
     position: Mapped[Position | None] = mapped_column(String(32))
@@ -50,10 +65,18 @@ class User(Base):
     services: Mapped[list['UserService']] = relationship(
         back_populates='user', cascade='all, delete-orphan', lazy='selectin'
     )
+    grants: Mapped[list['UserServiceGrant']] = relationship(
+        back_populates='user', cascade='all, delete-orphan', lazy='selectin', foreign_keys='UserServiceGrant.user_id'
+    )
 
     @property
     def enabled_services(self) -> list[ServiceId]:
         return sorted(s.service_id for s in self.services)
+
+    @property
+    def granted_services(self) -> list[WorkDataServiceId]:
+        """Return the work data sources an admin has granted to this user, sorted."""
+        return sorted(g.service_id for g in self.grants)
 
 
 class UserService(Base):
@@ -63,6 +86,37 @@ class UserService(Base):
     service_id: Mapped[ServiceId] = mapped_column(String(32), primary_key=True)
 
     user: Mapped[User] = relationship(back_populates='services')
+
+
+class UserServiceGrant(Base):
+    """An admin's permission for one person to use one work data source."""
+
+    __tablename__ = 'user_service_grants'
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    service_id: Mapped[WorkDataServiceId] = mapped_column(String(32), primary_key=True)
+    # NULL: granted by the admin command in the backend container, or the granting admin was deleted.
+    granted_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    granted_at: Mapped[datetime] = _now_column()
+
+    user: Mapped[User] = relationship(back_populates='grants', foreign_keys=[user_id])
+
+
+class AdminAuditEntry(Base):
+    """One change to a person's grants or admin role, kept even if the people involved are deleted."""
+
+    __tablename__ = 'admin_audit_log'
+    __table_args__ = (Index('ix_admin_audit_log_target_created', 'target_user_id', 'created_at'),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    # NULL: changed by the admin command in the backend container, or the admin was deleted.
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    target_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    action: Mapped[AuditAction] = mapped_column(String(32))
+    service_id: Mapped[WorkDataServiceId | None] = mapped_column(String(32))  # only for 'service_grant'
+    old_value: Mapped[bool] = mapped_column(Boolean)
+    new_value: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = _now_column()
 
 
 class AuthSession(Base):

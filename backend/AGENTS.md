@@ -35,6 +35,8 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.
 - IDs (`ServiceId`, `Position` …) are `Literal` aliases in `schemas.py` and must match
   `agent/agent_service/schemas.py` and `frontend/src/data/` (checked by `tests/contracts/test_contract_ids.py`).
+  `WorkDataServiceId` (work data sources that need an admin's grant, ADR 0003) and `AuditAction` are backend-only;
+  `WorkDataServiceId` must stay a subset of `ServiceId`.
 
 ## If-then
 
@@ -45,7 +47,7 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 
 **Change the DB schema** (ask first)
 1. Update `models.py`.
-2. Generate a migration: `uv run alembic revision --autogenerate --rev-id 0003 -m "<topic>"`
+2. Generate a migration: `uv run alembic revision --autogenerate --rev-id 0004 -m "<topic>"`
    (sequential numbers like `0001_…`, `0002_…`) and review the generated file.
 3. `uv run alembic upgrade head` and `uv run alembic check` must pass.
    In Docker the `migrate` service runs migrations before the backend starts.
