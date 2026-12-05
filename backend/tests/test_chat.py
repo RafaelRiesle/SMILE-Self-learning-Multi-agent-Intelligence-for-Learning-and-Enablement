@@ -30,7 +30,9 @@ def test_chat_requires_login(client):
     assert client.get('/api/conversations').status_code == 401
 
 
-def test_profile_and_toggles_from_db_are_sent_to_agent(client, agent, settings):
+def test_profile_and_toggles_from_db_are_sent_to_agent(
+    client: TestClient, agent: FakeAgent, settings: Settings
+) -> None:
     grant(settings, register(client)['id'], 'jira', 'confluence')
     onboard(client, enabledServices=['jira', 'confluence'])
 

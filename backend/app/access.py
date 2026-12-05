@@ -41,5 +41,7 @@ class ServiceAccess:
     def missing_grant_message(self, service_ids: list[ServiceId]) -> str:
         """Return the German error text for switching on work data sources without a grant."""
         labels = [self._labels[sid] for sid in service_ids]
+        if not labels:
+            raise ValueError('service_ids must not be empty')
         names = labels[0] if len(labels) == 1 else f'{", ".join(labels[:-1])} und {labels[-1]}'
         return f'Für {names} fehlt dir die Freigabe. Frag einen Admin.'

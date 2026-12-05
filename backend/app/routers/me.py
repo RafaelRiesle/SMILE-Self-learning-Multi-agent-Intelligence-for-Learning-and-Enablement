@@ -59,9 +59,10 @@ async def get_me(request: Request, user: CurrentUser, db: DbSession) -> MeRespon
 async def update_me(body: MeUpdate, request: Request, user: CurrentUser, db: DbSession) -> MeResponse:
     """Change only the fields that are set; work data sources can only be switched on with an admin's grant."""
     if body.enabled_services is not None:
-        # Lock the row like UserAdministration does, so a grant revoked meanwhile is seen and not undone.
+        # Lock the row like UserAdministration does and re-read both collections, so a grant revoked or a
+        # service saved meanwhile is seen: the replace below diffs against what is loaded.
         await db.execute(select(User.id).where(User.id == user.id).with_for_update())
-        await db.refresh(user, ['grants'])
+        await db.refresh(user, ['services', 'grants'])
         access = ServiceAccess()
         missing = access.ungranted(user, body.enabled_services)
         if missing:
