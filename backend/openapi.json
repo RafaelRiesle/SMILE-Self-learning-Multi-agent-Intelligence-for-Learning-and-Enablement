@@ -1,6 +1,88 @@
 {
   "components": {
     "schemas": {
+      "AdminUserSummary": {
+        "description": "One person in the admin's user management list.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "grantedServices": {
+            "items": {
+              "enum": [
+                "outlook",
+                "calendar",
+                "jira",
+                "confluence"
+              ],
+              "type": "string"
+            },
+            "title": "Grantedservices",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isAdmin": {
+            "title": "Isadmin",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "isAdmin",
+          "grantedServices"
+        ],
+        "title": "AdminUserSummary",
+        "type": "object"
+      },
+      "AdminUserUpdate": {
+        "description": "Change a person's admin role or grants; only set fields change.",
+        "properties": {
+          "grantedServices": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "outlook",
+                    "calendar",
+                    "jira",
+                    "confluence"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grantedservices"
+          },
+          "isAdmin": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isadmin"
+          }
+        },
+        "title": "AdminUserUpdate",
+        "type": "object"
+      },
       "ChatContext": {
         "description": "Beispiel-Anlass aus dem Frontend (E-Mail/Termin). Wird NICHT in die Instructions übernommen.",
         "properties": {
@@ -552,6 +634,10 @@
             "title": "Id",
             "type": "string"
           },
+          "isAdmin": {
+            "title": "Isadmin",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -606,7 +692,8 @@
           "onboarded",
           "notifications",
           "enabledServices",
-          "appliedMethodsThisWeek"
+          "appliedMethodsThisWeek",
+          "isAdmin"
         ],
         "title": "MeResponse",
         "type": "object"
@@ -888,6 +975,11 @@
             "title": "Available",
             "type": "boolean"
           },
+          "granted": {
+            "description": "True for public sources and for work data sources an admin granted to this user",
+            "title": "Granted",
+            "type": "boolean"
+          },
           "id": {
             "enum": [
               "artificial_analysis",
@@ -907,7 +999,8 @@
         "required": [
           "id",
           "label",
-          "available"
+          "available",
+          "granted"
         ],
         "title": "ServiceInfo",
         "type": "object"
@@ -960,6 +1053,86 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/admin/users": {
+      "get": {
+        "description": "List every person with admin role and granted work data sources (stub until AGALL-101).",
+        "operationId": "list_users_api_admin_users_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserSummary"
+                  },
+                  "title": "Response List Users Api Admin Users Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Users",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{user_id}": {
+      "patch": {
+        "description": "Change a person's admin role or granted work data sources (stub until AGALL-101).",
+        "operationId": "update_user_api_admin_users__user_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUserUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update User",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "login_api_auth_login_post",
@@ -1367,6 +1540,7 @@
     },
     "/api/services": {
       "get": {
+        "description": "List every data source with its availability and whether the current user may use it.",
         "operationId": "services_api_services_get",
         "responses": {
           "200": {

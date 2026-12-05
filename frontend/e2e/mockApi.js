@@ -11,7 +11,19 @@ export const ME = {
   notifications: { allowed: false, rhythm: 'hourly', detail: 'short' },
   enabledServices: [],
   appliedMethodsThisWeek: 0,
+  isAdmin: false,
 };
+
+/** One person in the admin user management list (GET/PATCH /api/admin/users). */
+export const ADMIN_USER = {
+  id: '00000000-0000-0000-0000-000000000002',
+  email: 'kim@example.com',
+  name: 'Kim',
+  isAdmin: false,
+  grantedServices: [],
+};
+
+const NOT_LOGGED_IN = [401, { detail: 'Nicht angemeldet.' }];
 
 const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [], news: [] };
 
@@ -24,7 +36,7 @@ export const MOCK_ROUTES = [
   {
     method: 'GET',
     path: '/api/me',
-    handle: ({ session }) => (session.loggedIn ? [200, ME] : [401, { detail: 'Nicht angemeldet.' }]),
+    handle: ({ session }) => (session.loggedIn ? [200, ME] : NOT_LOGGED_IN),
   },
   {
     method: 'POST',
@@ -38,6 +50,16 @@ export const MOCK_ROUTES = [
   { method: 'GET', path: '/api/insights', handle: () => [200, INSIGHTS] },
   { method: 'GET', path: '/api/services', handle: () => [200, []] },
   { method: 'GET', path: '/api/conversations', handle: () => [200, []] },
+  {
+    method: 'GET',
+    path: '/api/admin/users',
+    handle: ({ session }) => (session.loggedIn ? [200, [ADMIN_USER]] : NOT_LOGGED_IN),
+  },
+  {
+    method: 'PATCH',
+    path: '/api/admin/users/{user_id}',
+    handle: ({ session, body }) => (session.loggedIn ? [200, { ...ADMIN_USER, ...body }] : NOT_LOGGED_IN),
+  },
 ];
 
 /** True if `path` fits the OpenAPI path `template` (each `{param}` matches one path segment). */

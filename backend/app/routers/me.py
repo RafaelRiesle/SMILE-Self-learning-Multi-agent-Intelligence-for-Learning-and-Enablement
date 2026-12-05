@@ -38,6 +38,7 @@ async def build_me(db: AsyncSession, user: User, settings: Settings) -> MeRespon
         ),
         enabled_services=user.enabled_services,
         applied_methods_this_week=await applied_this_week(db, user.id, settings.timezone),
+        is_admin=user.is_admin,
     )
 
 

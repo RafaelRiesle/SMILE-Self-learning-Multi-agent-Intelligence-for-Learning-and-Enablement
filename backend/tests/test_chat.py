@@ -130,6 +130,7 @@ def test_agent_errors_are_passed_on_and_nothing_is_saved(client, agent):
 
 
 def test_services_endpoint(client, agent):
+    register(client)
     services = {s['id']: s['available'] for s in client.get('/api/services').json()}
     assert services == {
         'artificial_analysis': False,

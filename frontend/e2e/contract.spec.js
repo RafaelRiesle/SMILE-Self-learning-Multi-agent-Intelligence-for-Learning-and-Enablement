@@ -40,6 +40,7 @@ const SAMPLE_BODIES = {
     { email: ME.email, password: PASSWORD },
     { email: ME.email, password: 'falsches-passwort' },
   ],
+  'PATCH /api/admin/users/{user_id}': [{ grantedServices: ['jira', 'confluence'] }, { isAdmin: true }],
 };
 
 const escapePointer = (part) => String(part).replaceAll('~', '~0').replaceAll('/', '~1');

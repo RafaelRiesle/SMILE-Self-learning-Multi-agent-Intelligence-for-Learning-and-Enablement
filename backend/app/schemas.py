@@ -8,7 +8,7 @@ damit sie gefahrlos in die Agent-Instructions übernommen werden können.
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from pydantic.alias_generators import to_camel
@@ -17,6 +17,11 @@ Position = Literal['project_manager', 'leadership', 'marketing', 'specialist']
 AnswerStyle = Literal['concise', 'examples', 'detailed']
 Weekday = Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
 ServiceId = Literal['artificial_analysis', 'outlook', 'calendar', 'jira', 'confluence']
+# Work data sources (ADR 0003): off by default, a person needs an admin's grant per source. Subset of ServiceId.
+WorkDataServiceId = Literal['outlook', 'calendar', 'jira', 'confluence']
+WORK_DATA_SERVICES: frozenset[str] = frozenset(get_args(WorkDataServiceId))
+# What an admin_audit_log row records: a granted/revoked data source or a granted/revoked admin role.
+AuditAction = Literal['service_grant', 'admin_role']
 Rhythm = Literal['event', 'hourly', 'daily']
 DetailLevel = Literal['short', 'reasoned']
 Scenario = Literal['mail', 'termin']
@@ -74,6 +79,7 @@ class MeResponse(CamelModel):
     notifications: NotificationSettings
     enabled_services: list[ServiceId]
     applied_methods_this_week: int
+    is_admin: bool
 
 
 class MeUpdate(CamelModel):
@@ -156,6 +162,28 @@ class ServiceInfo(CamelModel):
     id: ServiceId
     label: str
     available: bool
+    granted: bool = Field(description='True for public sources and for work data sources an admin granted to this user')
+
+
+# --- Admin: user management (/api/admin) --------------------------------------------------------
+
+
+class AdminUserSummary(CamelModel):
+    """One person in the admin's user management list."""
+
+    id: uuid.UUID
+    email: str
+    name: str
+    is_admin: bool
+    granted_services: list[WorkDataServiceId]
+
+
+class AdminUserUpdate(CamelModel):
+    """Change a person's admin role or grants; only set fields change."""
+
+    is_admin: bool | None = None
+    # Replaces the whole set of grants, like MeUpdate.enabled_services.
+    granted_services: list[WorkDataServiceId] | None = None
 
 
 # --- Home-Überblick (Artificial Analysis) ------------------------------------------------------
