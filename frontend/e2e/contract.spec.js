@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { WORK_DATA_IDS } from '../src/data/connectedServices.js';
 import { ADMIN_USER, ME, MOCK_ROUTES, WORK_DATA_SERVICES, findRoute, matchesTemplate } from './mockApi';
 
 const PASSWORD = 'sehr-geheim-123';
@@ -191,4 +192,10 @@ test('mock PATCH /api/admin/users de-duplicates grants and ignores unknown keys'
 test('mock work data sources match WorkDataServiceId in backend/openapi.json', () => {
   const grants = openapi.components.schemas.AdminUserUpdate.properties.grantedServices;
   expect([...WORK_DATA_SERVICES].sort()).toEqual([...grants.items.enum].sort());
+});
+
+// The app locks these sources and shows them as grant switches; a missing ID would count as public.
+test('app work data sources match WorkDataServiceId in backend/openapi.json', () => {
+  const grants = openapi.components.schemas.AdminUserUpdate.properties.grantedServices;
+  expect([...WORK_DATA_IDS].sort()).toEqual([...grants.items.enum].sort());
 });

@@ -41,8 +41,9 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.
 - IDs (`ServiceId`, `Position` …) are `Literal` aliases in `schemas.py` and must match
   `agent/agent_service/schemas.py` and `frontend/src/data/` (checked by `tests/contracts/test_contract_ids.py`).
-  `WorkDataServiceId` (work data sources that need an admin's grant, ADR 0003) and `AuditAction` are backend-only;
-  `WorkDataServiceId` must stay a subset of `ServiceId`.
+  `WorkDataServiceId` (work data sources that need an admin's grant, ADR 0003) must stay a subset of `ServiceId` and
+  match `WORK_DATA_IDS` in `frontend/src/data/connectedServices.js` and the mock in `e2e/mockApi.js` (checked by
+  `frontend/e2e/contract.spec.js`). `AuditAction` is backend-only.
 
 ## If-then
 

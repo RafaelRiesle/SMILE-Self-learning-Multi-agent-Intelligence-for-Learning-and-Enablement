@@ -59,7 +59,8 @@ MAPPINGS = [
     IdMapping('Rhythm', (frontend_ids('notificationOptions.js', 'RHYTHMS'),)),
     IdMapping('DetailLevel', (frontend_ids('notificationOptions.js', 'DETAIL_LEVELS'),)),
     IdMapping('Scenario', (frontend_ids('chatScenarios.js', 'CHAT_SCENARIOS'),)),
-    # Backend only: admin endpoints and the audit log; test_work_data_service_ids_… checks the subset rule.
+    # Backend only here: frontend/e2e/contract.spec.js checks the work data IDs of the frontend against
+    # openapi.json; test_work_data_service_ids_… checks the subset rule.
     IdMapping('WorkDataServiceId', ()),
     IdMapping('AuditAction', ()),
     IdMapping(

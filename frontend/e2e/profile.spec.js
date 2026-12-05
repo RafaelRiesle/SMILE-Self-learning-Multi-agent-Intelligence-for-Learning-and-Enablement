@@ -195,3 +195,92 @@ test('service rejected by the backend shows the error and locks the switch', asy
   await expect(jira).toBeDisabled();
   await expect(jira).toHaveAttribute('aria-checked', 'false');
 });
+
+test('failed service reload after a rejected switch locks work data', async ({ page }) => {
+  await mockApi(page);
+  await login(page);
+  let rejected = false;
+  await page.route('**/api/services', (route) =>
+    rejected
+      ? route.fulfill({ status: 500, json: { detail: 'Interner Fehler.' } })
+      : route.fulfill({ json: servicesWithJira(true) }),
+  );
+  await page.route('**/api/me', (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    rejected = true;
+    return route.fulfill({ status: 403, json: { detail: 'Für Jira fehlt dir die Freigabe. Frag einen Admin.' } });
+  });
+  await openProfile(page);
+
+  const jira = page.getByRole('switch', { name: 'Jira verbinden' });
+  await expect(jira).toBeEnabled();
+  await jira.click();
+
+  await expect(page.getByText('Freigaben konnten nicht geladen werden. Arbeitsdaten bleiben gesperrt.')).toBeVisible();
+  await expect(jira).toBeDisabled();
+});
+
+test('own grant change clears an earlier switch error', async ({ page }) => {
+  await mockApi(page, { isAdmin: true });
+  await login(page);
+  const denied = 'Für Jira fehlt dir die Freigabe. Frag einen Admin.';
+  let granted = true;
+  await page.route('**/api/services', (route) => route.fulfill({ json: servicesWithJira(granted) }));
+  await page.route('**/api/me', (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    granted = false;
+    return route.fulfill({ status: 403, json: { detail: denied } });
+  });
+  await page.route('**/api/admin/users', (route) => route.fulfill({ json: [SELF] }));
+  await page.route(`**/api/admin/users/${ME.id}`, (route) => {
+    granted = true;
+    return route.fulfill({ json: { ...SELF, grantedServices: ['jira'] } });
+  });
+  await openProfile(page);
+
+  const jira = page.getByRole('switch', { name: 'Jira verbinden' });
+  await jira.click();
+  await expect(page.getByText(denied)).toBeVisible();
+  await userManagement(page).getByRole('switch', { name: `Jira für ${ME.name} freigeben` }).click();
+
+  await expect(jira).toBeEnabled();
+  await expect(page.getByText(denied)).toHaveCount(0);
+});
+
+test('admin demoted by someone else loses user management when a change is rejected', async ({ page }) => {
+  await mockApi(page, { isAdmin: true });
+  await login(page);
+  let rejected = false;
+  await page.route('**/api/me', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { ...ME, isAdmin: !rejected } }) : route.fallback(),
+  );
+  await page.route('**/api/admin/users/*', (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    rejected = true;
+    return route.fulfill({ status: 403, json: { detail: 'Nur für Admins.' } });
+  });
+  await openProfile(page);
+
+  await userManagement(page).getByRole('switch', { name: 'Admin-Rolle für Kim' }).click();
+
+  await expect(userManagement(page)).toHaveCount(0);
+});
+
+test('service switches stay disabled until the running change is answered', async ({ page }) => {
+  await mockApi(page);
+  await login(page);
+  let answer;
+  const answered = new Promise((resolve) => (answer = resolve));
+  await page.route('**/api/me', async (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    await answered;
+    return route.fallback();
+  });
+  await openProfile(page);
+
+  const switchAa = page.getByRole('switch', { name: 'Artificial Analysis verbinden' });
+  await switchAa.click();
+  await expect(switchAa).toBeDisabled();
+  answer();
+  await expect(switchAa).toBeEnabled();
+});

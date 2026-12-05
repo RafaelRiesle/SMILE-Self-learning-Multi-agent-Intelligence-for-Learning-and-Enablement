@@ -20,6 +20,12 @@ export default function ConnectedServices({ reloadKey = 0 }) {
   const [ownReload, setOwnReload] = useState(0);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
+  const [pending, setPending] = useState(false); // a toggle is in flight; each PATCH sends the whole list
+
+  // Own grants changed elsewhere (e.g. the user management): an earlier toggle error no longer applies.
+  useEffect(() => {
+    setError('');
+  }, [reloadKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,8 +36,10 @@ export default function ConnectedServices({ reloadKey = 0 }) {
         setLoadFailed(false);
       })
       .catch(() => {
-        // Grants unknown: work data stays locked, public sources stay usable.
-        if (!cancelled) setLoadFailed(true);
+        // Grants unknown: drop stale grants so work data stays locked; public sources stay usable.
+        if (cancelled) return;
+        setServiceInfo(null);
+        setLoadFailed(true);
       });
     return () => {
       cancelled = true;
@@ -40,6 +48,7 @@ export default function ConnectedServices({ reloadKey = 0 }) {
 
   const handleToggle = async (id) => {
     setError('');
+    setPending(true);
     try {
       await toggleService(id);
     } catch (err) {
@@ -49,6 +58,8 @@ export default function ConnectedServices({ reloadKey = 0 }) {
         setOwnReload((n) => n + 1);
         reloadMe().catch(() => {});
       }
+    } finally {
+      setPending(false);
     }
   };
 
@@ -87,7 +98,7 @@ export default function ConnectedServices({ reloadKey = 0 }) {
                 checked={!notGranted && Boolean(services[service.id])}
                 onChange={() => handleToggle(service.id)}
                 label={`${service.label} verbinden`}
-                disabled={locked}
+                disabled={locked || pending}
                 describedBy={hint ? serviceHintId : undefined}
               />
             </li>

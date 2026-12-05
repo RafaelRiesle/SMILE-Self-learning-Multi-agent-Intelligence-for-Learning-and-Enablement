@@ -18,7 +18,7 @@ from .conftest import FakeAgent, register
 
 
 def grant(settings: Settings, user_id: str, service_id: WorkDataServiceId) -> None:
-    """Insert a grant row directly, because the admin endpoints only arrive with AGALL-101."""
+    """Insert a grant row directly, without going through the admin endpoints."""
 
     async def run() -> None:
         engine = make_engine(settings.database_url)

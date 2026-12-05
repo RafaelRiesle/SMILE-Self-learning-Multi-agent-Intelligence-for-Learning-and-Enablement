@@ -1,4 +1,4 @@
-"""AdminUserUpdate rejects explicit nulls and removes duplicate grants before AGALL-101 writes them to the DB."""
+"""AdminUserUpdate rejects explicit nulls and removes duplicate grants before they reach the DB."""
 
 import pytest
 from pydantic import ValidationError

@@ -16,10 +16,12 @@ def test_me_new_user_is_not_admin(client: TestClient) -> None:
 
 def test_enable_work_data_without_grant_returns_403(client: TestClient) -> None:
     register(client)
-    res = client.patch('/api/me', json={'enabledServices': ['artificial_analysis', 'jira']})
+    res = client.patch('/api/me', json={'enabledServices': ['artificial_analysis', 'jira'], 'answerStyle': 'detailed'})
     assert res.status_code == 403
     assert res.json() == {'detail': 'Für Jira fehlt dir die Freigabe. Frag einen Admin.'}
-    assert client.get('/api/me').json()['enabledServices'] == []
+    # The whole request is rejected, so the other field in it is not saved either.
+    me = client.get('/api/me').json()
+    assert me['enabledServices'] == [] and me['answerStyle'] is None
 
 
 def test_enable_several_work_data_without_grant_names_all(client: TestClient) -> None:
