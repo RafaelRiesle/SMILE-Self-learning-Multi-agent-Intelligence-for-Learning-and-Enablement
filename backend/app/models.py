@@ -89,7 +89,7 @@ class UserService(Base):
 
 
 class UserServiceGrant(Base):
-    """An admin's permission for one person to use one work data source."""
+    """Store an admin's permission for one person to use one work data source."""
 
     __tablename__ = 'user_service_grants'
 
@@ -103,7 +103,7 @@ class UserServiceGrant(Base):
 
 
 class AdminAuditEntry(Base):
-    """One change to a person's grants or admin role, kept even if the people involved are deleted."""
+    """Record one change to a person's grants or admin role, kept even if the people involved are deleted."""
 
     __tablename__ = 'admin_audit_log'
     __table_args__ = (Index('ix_admin_audit_log_target_created', 'target_user_id', 'created_at'),)

@@ -69,7 +69,9 @@ class AdminUserUpdate(CamelModel):         # all fields optional, only set field
 
 After the AI review: both fields are `X | SkipJsonSchema[None]`, so `openapi.json` documents no `null`; an explicit
 `null` is rejected with `422`, and `granted_services` is de-duplicated and sorted. The e2e mock answers `401` when
-logged out and `403` on admin routes for a non-admin session (`mockApi(page, { isAdmin })`).
+logged out and `403` on admin routes for a non-admin session (`mockApi(page, { isAdmin })`). Like the backend, the
+mock answers `PATCH /api/admin/users/{user_id}` with `422` (FastAPI's `{detail: [...]}` shape) for an explicit `null` or
+a source that is not work data, and `GET /api/services` returns sample items so `granted` is checked against the contract.
 
 New endpoints (router `routers/admin.py`, prefix `/api/admin`, tag `admin`):
 

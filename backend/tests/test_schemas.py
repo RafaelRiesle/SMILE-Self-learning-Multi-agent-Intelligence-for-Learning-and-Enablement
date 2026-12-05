@@ -12,6 +12,11 @@ def test_admin_user_update_explicit_null_raises(body: dict) -> None:
         AdminUserUpdate.model_validate(body)
 
 
+def test_admin_user_update_null_in_unknown_key_is_ignored() -> None:
+    update = AdminUserUpdate.model_validate({'grantedServices': ['jira'], 'note': None})
+    assert update.granted_services == ['jira']
+
+
 def test_admin_user_update_duplicate_grants_are_removed_and_sorted() -> None:
     update = AdminUserUpdate.model_validate({'grantedServices': ['jira', 'confluence', 'jira']})
     assert update.granted_services == ['confluence', 'jira']

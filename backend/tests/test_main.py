@@ -3,14 +3,17 @@
 import asyncio
 import uuid
 
+from fastapi.testclient import TestClient
+
 from app.db import make_engine, make_sessionmaker
 from app.models import UserServiceGrant
+from app.schemas import WorkDataServiceId
 from app.settings import Settings
 
 from .conftest import register
 
 
-def grant(settings: Settings, user_id: str, service_id: str) -> None:
+def grant(settings: Settings, user_id: str, service_id: WorkDataServiceId) -> None:
     """Insert a grant row directly, because the admin endpoints only arrive with AGALL-101."""
 
     async def run() -> None:
@@ -23,11 +26,11 @@ def grant(settings: Settings, user_id: str, service_id: str) -> None:
     asyncio.run(run())
 
 
-def test_services_without_login_returns_401(client) -> None:
+def test_services_without_login_returns_401(client: TestClient) -> None:
     assert client.get('/api/services').status_code == 401
 
 
-def test_services_without_grants_grants_only_public_sources(client) -> None:
+def test_services_without_grants_grants_only_public_sources(client: TestClient) -> None:
     register(client)
     granted = {s['id']: s['granted'] for s in client.get('/api/services').json()}
     assert granted == {
@@ -39,7 +42,7 @@ def test_services_without_grants_grants_only_public_sources(client) -> None:
     }
 
 
-def test_services_with_jira_grant_marks_jira_granted(client, settings: Settings) -> None:
+def test_services_with_jira_grant_marks_jira_granted(client: TestClient, settings: Settings) -> None:
     me = register(client)
     grant(settings, me['id'], 'jira')
 
@@ -47,7 +50,7 @@ def test_services_with_jira_grant_marks_jira_granted(client, settings: Settings)
     assert granted == {'artificial_analysis', 'jira'}
 
 
-def test_services_grant_of_another_user_is_not_shown(client, settings: Settings) -> None:
+def test_services_grant_of_another_user_is_not_shown(client: TestClient, settings: Settings) -> None:
     other = register(client, email='kim@example.com', name='Kim')
     client.post('/api/auth/logout')
     register(client)

@@ -23,6 +23,15 @@ export const ADMIN_USER = {
   grantedServices: [],
 };
 
+/** Work data sources an admin can grant (WorkDataServiceId in backend/app/schemas.py; contract.spec.js checks it). */
+export const WORK_DATA_SERVICES = ['outlook', 'calendar', 'jira', 'confluence'];
+
+/** One sample per data source, as GET /api/services answers a user without grants. */
+export const SERVICES = [
+  { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true },
+  { id: 'jira', label: 'Jira', available: true, granted: false },
+];
+
 const NOT_LOGGED_IN = [401, { detail: 'Nicht angemeldet.' }];
 const NOT_ADMIN = [403, { detail: 'Nur für Admins.' }];
 
@@ -35,12 +44,27 @@ const asAdmin = (session, answer) => {
   return session.isAdmin ? answer() : NOT_ADMIN;
 };
 
-/** ADMIN_USER with only the fields an AdminUserUpdate body sets; unknown keys and nulls are ignored. */
-function updatedAdminUser(body) {
+/** A 422 answer in FastAPI's shape for a request body field at `field`. */
+const invalid = (field, msg) => [422, { detail: [{ loc: ['body', field], msg, type: 'value_error' }] }];
+
+/**
+ * Answer an AdminUserUpdate body like the backend: 422 for an explicit null or a source that is not work data,
+ * otherwise ADMIN_USER with the set fields applied (grants de-duplicated and sorted; unknown keys ignored).
+ */
+function updateAdminUser(body) {
   const user = { ...ADMIN_USER };
-  if (typeof body?.isAdmin === 'boolean') user.isAdmin = body.isAdmin;
-  if (Array.isArray(body?.grantedServices)) user.grantedServices = [...new Set(body.grantedServices)].sort();
-  return user;
+  if (body?.isAdmin !== undefined) {
+    if (typeof body.isAdmin !== 'boolean') return invalid('isAdmin', 'isAdmin muss true oder false sein.');
+    user.isAdmin = body.isAdmin;
+  }
+  if (body?.grantedServices !== undefined) {
+    const services = body.grantedServices;
+    if (!Array.isArray(services) || !services.every((id) => WORK_DATA_SERVICES.includes(id))) {
+      return invalid('grantedServices', 'grantedServices darf nur Arbeitsdaten-Dienste enthalten.');
+    }
+    user.grantedServices = [...new Set(services)].sort();
+  }
+  return [200, user];
 }
 
 const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [], news: [] };
@@ -70,9 +94,13 @@ export const MOCK_ROUTES = [
   {
     method: 'GET',
     path: '/api/services',
+    handle: ({ session }) => (session.loggedIn ? [200, SERVICES] : NOT_LOGGED_IN),
+  },
+  {
+    method: 'GET',
+    path: '/api/conversations',
     handle: ({ session }) => (session.loggedIn ? [200, []] : NOT_LOGGED_IN),
   },
-  { method: 'GET', path: '/api/conversations', handle: () => [200, []] },
   {
     method: 'GET',
     path: '/api/admin/users',
@@ -81,7 +109,7 @@ export const MOCK_ROUTES = [
   {
     method: 'PATCH',
     path: '/api/admin/users/{user_id}',
-    handle: ({ session, body }) => asAdmin(session, () => [200, updatedAdminUser(body)]),
+    handle: ({ session, body }) => asAdmin(session, () => updateAdminUser(body)),
   },
 ];
 

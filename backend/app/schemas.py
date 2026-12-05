@@ -174,7 +174,7 @@ class ServiceInfo(CamelModel):
 
 
 class AdminUserSummary(CamelModel):
-    """One person in the admin's user management list."""
+    """Describe one person in the admin's user management list."""
 
     id: uuid.UUID
     email: str
@@ -194,9 +194,10 @@ class AdminUserUpdate(CamelModel):
     @model_validator(mode='before')
     @classmethod
     def reject_null(cls, data: object) -> object:
-        """Reject an explicit null, which would otherwise be written as NULL into a NOT NULL column."""
+        """Reject an explicit null in an own field, which would otherwise be written as NULL into a NOT NULL column."""
         if isinstance(data, dict):
-            nulls = [key for key, value in data.items() if value is None]
+            own = {name for field, info in cls.model_fields.items() for name in (field, info.alias) if name}
+            nulls = [key for key, value in data.items() if value is None and key in own]
             if nulls:
                 raise ValueError(f'Diese Felder dürfen nicht null sein: {", ".join(nulls)}')
         return data

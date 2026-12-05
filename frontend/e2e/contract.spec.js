@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { ADMIN_USER, ME, MOCK_ROUTES, findRoute, matchesTemplate } from './mockApi';
+import { ADMIN_USER, ME, MOCK_ROUTES, WORK_DATA_SERVICES, findRoute, matchesTemplate } from './mockApi';
 
 const PASSWORD = 'sehr-geheim-123';
 const openapi = JSON.parse(readFileSync(new URL('../../backend/openapi.json', import.meta.url), 'utf8'));
@@ -101,7 +101,11 @@ for (const entry of MOCK_ROUTES) {
           const validate = answerValidator(entry.method, entry.path, status);
           expect(validate(answer), `${where}: ${ajv.errorsText(validate.errors)}`).toBe(true);
         } else if (status >= 400 && status < 500) {
-          expect(validateError(answer), `${where}: ${ajv.errorsText(validateError.errors)}`).toBe(true);
+          // A documented 4xx (e.g. FastAPI's 422) has its own schema; any other 4xx uses {detail: string}.
+          const validate = operation.responses[String(status)]?.content
+            ? answerValidator(entry.method, entry.path, status)
+            : validateError;
+          expect(validate(answer), `${where}: ${ajv.errorsText(validate.errors)}`).toBe(true);
         } else {
           throw new Error(`${where}: the mock may only answer 2xx or 4xx`);
         }
@@ -149,10 +153,34 @@ test('mock answers protected routes like the backend: 401 logged out, 403 for ad
   expect(statusOf('GET', '/api/admin/users', admin)).toBe(200);
 });
 
-test('mock PATCH /api/admin/users ignores nulls and unknown keys', () => {
-  const [, answer] = findRoute('PATCH', '/api/admin/users/abc').handle({
+test('mock answers GET /api/conversations with 401 when logged out', () => {
+  const [status] = findRoute('GET', '/api/conversations').handle({ session: { loggedIn: false, isAdmin: false } });
+  expect(status).toBe(401);
+});
+
+test('mock PATCH /api/admin/users answers 422 for bodies the backend contract rejects', () => {
+  const route = findRoute('PATCH', '/api/admin/users/abc');
+  const validateBody = bodyValidator('PATCH', route.path);
+  const validate422 = answerValidator('PATCH', route.path, 422);
+
+  for (const body of [{ isAdmin: null }, { grantedServices: null }, { grantedServices: ['artificial_analysis'] }]) {
+    expect(validateBody(body), `openapi.json should reject ${JSON.stringify(body)}`).toBe(false);
+    const [status, answer] = route.handle({ session: { loggedIn: true, isAdmin: true }, body });
+    expect(status, JSON.stringify(body)).toBe(422);
+    expect(validate422(answer), ajv.errorsText(validate422.errors)).toBe(true);
+  }
+});
+
+test('mock PATCH /api/admin/users de-duplicates grants and ignores unknown keys', () => {
+  const [status, answer] = findRoute('PATCH', '/api/admin/users/abc').handle({
     session: { loggedIn: true, isAdmin: true },
-    body: { isAdmin: null, grantedServices: ['jira', 'jira'], oldField: 'x' },
+    body: { grantedServices: ['jira', 'jira'], oldField: 'x' },
   });
+  expect(status).toBe(200);
   expect(answer).toEqual({ ...ADMIN_USER, grantedServices: ['jira'] });
+});
+
+test('mock work data sources match WorkDataServiceId in backend/openapi.json', () => {
+  const grants = openapi.components.schemas.AdminUserUpdate.properties.grantedServices;
+  expect([...WORK_DATA_SERVICES].sort()).toEqual([...grants.items.enum].sort());
 });

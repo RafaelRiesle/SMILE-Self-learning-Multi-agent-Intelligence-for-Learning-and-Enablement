@@ -2,7 +2,7 @@
   "components": {
     "schemas": {
       "AdminUserSummary": {
-        "description": "One person in the admin's user management list.",
+        "description": "Describe one person in the admin's user management list.",
         "properties": {
           "email": {
             "title": "Email",
