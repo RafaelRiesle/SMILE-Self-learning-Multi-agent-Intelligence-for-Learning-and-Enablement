@@ -191,3 +191,32 @@ def test_enabled_service_without_grant_is_not_sent_to_agent(
 
     assert client.post('/api/chat', json={'message': 'Welche Tickets sind offen?'}).status_code == 200
     assert agent.last['enabled_services'] == ['artificial_analysis', 'confluence']
+
+
+def test_jira_reaches_agent_only_after_admin_grant_and_switch_on(
+    client: TestClient, agent: FakeAgent, settings: Settings
+) -> None:
+    # Acceptance criteria 1-3 of AGALL-98, walked through the real endpoints.
+    register(client)
+    make_admin(settings)
+    person_id = register(client, email='kim@example.com', name='Kim')['id']
+
+    # 3: a public source needs no grant.
+    assert client.patch('/api/me', json={'enabledServices': ['artificial_analysis']}).is_success
+    # 1: without a grant jira cannot be switched on and does not reach the agent.
+    assert client.patch('/api/me', json={'enabledServices': ['artificial_analysis', 'jira']}).status_code == 403
+    assert client.post('/api/chat', json={'message': 'Welche Tickets sind offen?'}).status_code == 200
+    assert agent.last['enabled_services'] == ['artificial_analysis']
+
+    client.post('/api/auth/logout')
+    client.post('/api/auth/login', json={'email': 'alex@example.com', 'password': 'sehr-geheim-123'})
+    assert client.patch(f'/api/admin/users/{person_id}', json={'grantedServices': ['jira']}).status_code == 200
+    client.post('/api/auth/logout')
+    client.post('/api/auth/login', json={'email': 'kim@example.com', 'password': 'sehr-geheim-123'})
+
+    # 2: a grant alone does not switch jira on; once the person does, it reaches the agent.
+    assert client.post('/api/chat', json={'message': 'Welche Tickets sind offen?'}).status_code == 200
+    assert agent.last['enabled_services'] == ['artificial_analysis']
+    assert client.patch('/api/me', json={'enabledServices': ['artificial_analysis', 'jira']}).is_success
+    assert client.post('/api/chat', json={'message': 'Welche Tickets sind offen?'}).status_code == 200
+    assert agent.last['enabled_services'] == ['artificial_analysis', 'jira']
