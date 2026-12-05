@@ -3,7 +3,19 @@ Profil und Dienst-Schalter kommen aus der DB und gehen an den Agent; Verläufe w
 PostgreSQL gespeichert und sind strikt pro Nutzer:in getrennt.
 """
 
-from .conftest import register
+from fastapi.testclient import TestClient
+from sqlalchemy import insert
+
+from app.models import UserService, UserServiceGrant
+from app.schemas import WorkDataServiceId
+from app.settings import Settings
+
+from .conftest import FakeAgent, execute, make_admin, register
+
+
+def grant(settings: Settings, user_id: str, *service_ids: WorkDataServiceId) -> None:
+    """Insert grant rows directly, as if an admin had granted the work data sources."""
+    execute(settings, insert(UserServiceGrant).values([{'user_id': user_id, 'service_id': s} for s in service_ids]))
 
 
 def onboard(client, **profile):
@@ -18,8 +30,10 @@ def test_chat_requires_login(client):
     assert client.get('/api/conversations').status_code == 401
 
 
-def test_profile_and_toggles_from_db_are_sent_to_agent(client, agent):
-    register(client)
+def test_profile_and_toggles_from_db_are_sent_to_agent(
+    client: TestClient, agent: FakeAgent, settings: Settings
+) -> None:
+    grant(settings, register(client)['id'], 'jira', 'confluence')
     onboard(client, enabledServices=['jira', 'confluence'])
 
     res = client.post('/api/chat', json={'message': 'Was kann ich tun?'})
@@ -130,6 +144,7 @@ def test_agent_errors_are_passed_on_and_nothing_is_saved(client, agent):
 
 
 def test_services_endpoint(client, agent):
+    register(client)
     services = {s['id']: s['available'] for s in client.get('/api/services').json()}
     assert services == {
         'artificial_analysis': False,
@@ -140,3 +155,68 @@ def test_services_endpoint(client, agent):
     }
     agent.down = True
     assert not any(s['available'] for s in client.get('/api/services').json())
+
+
+def test_revoked_grant_is_missing_from_enabled_services(
+    client: TestClient, agent: FakeAgent, settings: Settings
+) -> None:
+    register(client)
+    make_admin(settings)
+    person_id = register(client, email='kim@example.com', name='Kim')['id']
+    grant(settings, person_id, 'jira', 'confluence')
+    assert client.patch('/api/me', json={'enabledServices': ['artificial_analysis', 'jira', 'confluence']}).is_success
+    client.post('/api/auth/logout')
+    client.post('/api/auth/login', json={'email': 'alex@example.com', 'password': 'sehr-geheim-123'})
+    res = client.patch(f'/api/admin/users/{person_id}', json={'grantedServices': ['confluence']})
+    assert res.status_code == 200, res.text
+
+    client.post('/api/auth/logout')
+    client.post('/api/auth/login', json={'email': 'kim@example.com', 'password': 'sehr-geheim-123'})
+    assert client.post('/api/chat', json={'message': 'Welche Tickets sind offen?'}).status_code == 200
+    assert agent.last['enabled_services'] == ['artificial_analysis', 'confluence']
+
+
+def test_enabled_service_without_grant_is_not_sent_to_agent(
+    client: TestClient, agent: FakeAgent, settings: Settings
+) -> None:
+    # Legacy row: switched on before grants existed, so there is no grant.
+    user_id = register(client)['id']
+    execute(
+        settings,
+        insert(UserService).values(
+            [{'user_id': user_id, 'service_id': s} for s in ('artificial_analysis', 'jira', 'confluence')]
+        ),
+    )
+    grant(settings, user_id, 'confluence')
+
+    assert client.post('/api/chat', json={'message': 'Welche Tickets sind offen?'}).status_code == 200
+    assert agent.last['enabled_services'] == ['artificial_analysis', 'confluence']
+
+
+def test_jira_reaches_agent_only_after_admin_grant_and_switch_on(
+    client: TestClient, agent: FakeAgent, settings: Settings
+) -> None:
+    # Acceptance criteria 1-3 of AGALL-98, walked through the real endpoints.
+    register(client)
+    make_admin(settings)
+    person_id = register(client, email='kim@example.com', name='Kim')['id']
+
+    # 3: a public source needs no grant.
+    assert client.patch('/api/me', json={'enabledServices': ['artificial_analysis']}).is_success
+    # 1: without a grant jira cannot be switched on and does not reach the agent.
+    assert client.patch('/api/me', json={'enabledServices': ['artificial_analysis', 'jira']}).status_code == 403
+    assert client.post('/api/chat', json={'message': 'Welche Tickets sind offen?'}).status_code == 200
+    assert agent.last['enabled_services'] == ['artificial_analysis']
+
+    client.post('/api/auth/logout')
+    client.post('/api/auth/login', json={'email': 'alex@example.com', 'password': 'sehr-geheim-123'})
+    assert client.patch(f'/api/admin/users/{person_id}', json={'grantedServices': ['jira']}).status_code == 200
+    client.post('/api/auth/logout')
+    client.post('/api/auth/login', json={'email': 'kim@example.com', 'password': 'sehr-geheim-123'})
+
+    # 2: a grant alone does not switch jira on; once the person does, it reaches the agent.
+    assert client.post('/api/chat', json={'message': 'Welche Tickets sind offen?'}).status_code == 200
+    assert agent.last['enabled_services'] == ['artificial_analysis']
+    assert client.patch('/api/me', json={'enabledServices': ['artificial_analysis', 'jira']}).is_success
+    assert client.post('/api/chat', json={'message': 'Welche Tickets sind offen?'}).status_code == 200
+    assert agent.last['enabled_services'] == ['artificial_analysis', 'jira']

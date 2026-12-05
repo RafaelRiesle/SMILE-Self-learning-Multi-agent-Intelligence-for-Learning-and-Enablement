@@ -21,6 +21,8 @@ uv run alembic upgrade head                          # bring the schema up to da
 uv run alembic check                                 # models and migrations match
 uv run pytest tests/contracts                        # contract tests, no DB (make check-contracts)
 uv run python -m scripts.export_openapi              # rewrite openapi.json from create_app
+uv run python -m scripts.admin make-admin <email>    # make a registered person admin (audited, actor_id NULL)
+# in the container (no uv there): docker compose exec backend python -m scripts.admin make-admin <email>
 uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent/AGENTS.md)
 ```
 
@@ -31,10 +33,17 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 - After changing `app/schemas.py`, run `uv run python -m scripts.export_openapi` and commit `backend/openapi.json` in the same PR;
   then run `make check-frontend`, whose `e2e/contract.spec.js` checks the mock API against it.
 - Security rules (`CurrentUser`, data from the DB, not the request): root `AGENTS.md`, "Boundaries".
+- Admin endpoints take `admin: CurrentAdmin` (403 „Nur für Admins.“). Change admin roles and grants only through
+  `UserAdministration` in `app/admin.py`, which writes one `admin_audit_log` row per changed value.
+- Whether a person may use a data source is decided only by `ServiceAccess` in `app/access.py`;
+  `/api/services`, `/api/me` and `/api/chat` use it. Never pass `user.enabled_services` to the agent directly, only `ServiceAccess().usable(user)`.
 - End the DB transaction with `await db.commit()` before calling the agent; LLM answers take time.
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.
 - IDs (`ServiceId`, `Position` …) are `Literal` aliases in `schemas.py` and must match
   `agent/agent_service/schemas.py` and `frontend/src/data/` (checked by `tests/contracts/test_contract_ids.py`).
+  `WorkDataServiceId` (work data sources that need an admin's grant, ADR 0003) must stay a subset of `ServiceId` and
+  match `WORK_DATA_IDS` in `frontend/src/data/connectedServices.js` and the mock in `e2e/mockApi.js` (checked by
+  `frontend/e2e/contract.spec.js`). `AuditAction` is backend-only.
 
 ## If-then
 
@@ -45,7 +54,7 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 
 **Change the DB schema** (ask first)
 1. Update `models.py`.
-2. Generate a migration: `uv run alembic revision --autogenerate --rev-id 0003 -m "<topic>"`
+2. Generate a migration: `uv run alembic revision --autogenerate --rev-id 0004 -m "<topic>"`
    (sequential numbers like `0001_…`, `0002_…`) and review the generated file.
 3. `uv run alembic upgrade head` and `uv run alembic check` must pass.
    In Docker the `migrate` service runs migrations before the backend starts.

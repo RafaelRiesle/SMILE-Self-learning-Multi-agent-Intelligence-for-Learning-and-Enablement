@@ -9,3 +9,9 @@ export const CONNECTED_SERVICES = [
   { id: 'jira', label: 'Jira' },
   { id: 'confluence', label: 'Confluence' },
 ];
+
+/** IDs of work data sources an admin grants per person (WorkDataServiceId in backend/app/schemas.py; e2e/contract.spec.js checks it). */
+export const WORK_DATA_IDS = ['outlook', 'calendar', 'jira', 'confluence'];
+
+/** Work data sources shown as grant switches in the admin user management. */
+export const WORK_DATA_SERVICES = CONNECTED_SERVICES.filter((service) => WORK_DATA_IDS.includes(service.id));

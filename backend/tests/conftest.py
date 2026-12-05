@@ -10,13 +10,15 @@ Dienste und Verlauf aus der DB korrekt beim Agent ankommen. Den echten Agent tes
 import asyncio
 import json
 import os
+from collections.abc import Callable
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.sql.expression import Executable
 
 from app import models  # noqa: F401
-from app.db import Base, make_engine
+from app.db import Base, make_engine, make_sessionmaker
 from app.main import create_app
 from app.settings import Settings
 
@@ -32,6 +34,8 @@ class FakeAgent:
         self.down = False
         self.available = {'jira', 'outlook'}
         self.insights_calls = 0
+        # Called with every request before it is answered, e.g. to observe backend state during the agent call.
+        self.on_request: Callable[[httpx.Request], None] | None = None
         self.insights_result: dict = {
             'models': [
                 {
@@ -47,6 +51,8 @@ class FakeAgent:
         }
 
     def handler(self, request: httpx.Request) -> httpx.Response:
+        if self.on_request:
+            self.on_request(request)
         if self.down:
             raise httpx.ConnectError('Agent ist aus')
         assert request.headers['X-Agent-Token'] == 'test-token'
@@ -134,3 +140,39 @@ def register(
     res = client.post('/api/auth/register', json={'name': name, 'email': email, 'password': password})
     assert res.status_code == 201, res.text
     return res.json()
+
+
+def fetch_all(settings: Settings, statement: Executable) -> list:
+    """Run a SELECT on the test database outside the app and return all rows (scalars)."""
+
+    async def run() -> list:
+        engine = make_engine(settings.database_url)
+        try:
+            async with make_sessionmaker(engine)() as db:
+                return list((await db.scalars(statement)).all())
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+def execute(settings: Settings, statement: Executable) -> None:
+    """Run a write statement on the test database outside the app and commit it."""
+
+    async def run() -> None:
+        engine = make_engine(settings.database_url)
+        try:
+            async with make_sessionmaker(engine)() as db:
+                await db.execute(statement)
+                await db.commit()
+        finally:
+            await engine.dispose()
+
+    asyncio.run(run())
+
+
+def make_admin(settings: Settings, email: str = 'alex@example.com') -> None:
+    """Make a registered person admin via the admin command, like the first admin in production."""
+    from scripts.admin import main
+
+    assert main(['make-admin', email], settings=settings) == 0

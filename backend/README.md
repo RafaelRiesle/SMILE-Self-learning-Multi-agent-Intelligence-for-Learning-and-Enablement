@@ -12,7 +12,8 @@ through `web` (nginx) under `/api`.
 | `POST /api/chat`                                          | send a message; the backend adds history and profile      |
 | `GET /api/conversations`, `GET`/`DELETE /api/conversations/{id}` | chat history of the current user                   |
 | `GET /api/insights`                                       | home page overview (KI-Kompass)                           |
-| `GET /api/services`                                       | which data sources the agent can reach                    |
+| `GET /api/services`                                       | data sources: reachable by the agent, granted to the current user (login required) |
+| `GET /api/admin/users`, `PATCH /api/admin/users/{id}`     | user management for admins: admin role and work data grants, each change in `admin_audit_log` |
 | `GET /api/health`                                         | health check                                              |
 
 The full contract is `openapi.json` (generated from `app/schemas.py`); the frontend's mock API is checked against it.
@@ -37,7 +38,9 @@ To run the whole system instead, use `make up` in the repo root (see `../AGENTS.
 backend/
 ├── app/
 │   ├── main.py           # create_app(): routers, /api/health, /api/services
-│   ├── routers/          # one module per area: auth, me, chat, conversations, insights
+│   ├── routers/          # one module per area: auth, me, chat, conversations, insights, admin
+│   ├── access.py         # which data sources a person may use (work data only with an admin's grant)
+│   ├── admin.py          # admin role and grants, one audit row per change (used by routers/admin.py, scripts/admin.py)
 │   ├── schemas.py        # API contract with the frontend (camelCase JSON)
 │   ├── models.py         # SQLAlchemy tables
 │   ├── db.py             # async engine and session
@@ -48,7 +51,7 @@ backend/
 │   ├── stats.py          # KI-Kompass: methods applied this week
 │   └── settings.py       # SMILE_* environment variables
 ├── alembic/versions/     # database migrations (0001_…, 0002_…)
-├── scripts/              # export_openapi, reset_test_db
+├── scripts/              # export_openapi, reset_test_db, admin (make-admin)
 ├── tests/                # pytest against a real test DB; contracts/ runs without DB
 └── openapi.json          # generated, committed
 ```

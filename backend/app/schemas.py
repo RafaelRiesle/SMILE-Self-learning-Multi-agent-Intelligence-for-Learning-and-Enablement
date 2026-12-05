@@ -8,15 +8,21 @@ damit sie gefahrlos in die Agent-Instructions übernommen werden können.
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
+from pydantic.json_schema import SkipJsonSchema
 
 Position = Literal['project_manager', 'leadership', 'marketing', 'specialist']
 AnswerStyle = Literal['concise', 'examples', 'detailed']
 Weekday = Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
 ServiceId = Literal['artificial_analysis', 'outlook', 'calendar', 'jira', 'confluence']
+# Work data sources (ADR 0003): off by default, a person needs an admin's grant per source. Subset of ServiceId.
+WorkDataServiceId = Literal['outlook', 'calendar', 'jira', 'confluence']
+WORK_DATA_SERVICES: frozenset[WorkDataServiceId] = frozenset(get_args(WorkDataServiceId))
+# What an admin_audit_log row records: a granted/revoked data source or a granted/revoked admin role.
+AuditAction = Literal['service_grant', 'admin_role']
 Rhythm = Literal['event', 'hourly', 'daily']
 DetailLevel = Literal['short', 'reasoned']
 Scenario = Literal['mail', 'termin']
@@ -64,6 +70,8 @@ class NotificationSettingsUpdate(CamelModel):
 
 
 class MeResponse(CamelModel):
+    """Return the current user's profile, settings and role to the frontend."""
+
     id: uuid.UUID
     email: str
     name: str
@@ -74,6 +82,7 @@ class MeResponse(CamelModel):
     notifications: NotificationSettings
     enabled_services: list[ServiceId]
     applied_methods_this_week: int
+    is_admin: bool
 
 
 class MeUpdate(CamelModel):
@@ -153,9 +162,51 @@ class ConversationDetail(ConversationSummary):
 
 
 class ServiceInfo(CamelModel):
+    """Describe one data source: reachable by the agent and granted to the current user."""
+
     id: ServiceId
     label: str
     available: bool
+    granted: bool = Field(description='True for public sources and for work data sources an admin granted to this user')
+
+
+# --- Admin: user management (/api/admin) --------------------------------------------------------
+
+
+class AdminUserSummary(CamelModel):
+    """Describe one person in the admin's user management list."""
+
+    id: uuid.UUID
+    email: str
+    name: str
+    is_admin: bool
+    granted_services: list[WorkDataServiceId]
+
+
+class AdminUserUpdate(CamelModel):
+    """Change a person's admin role or grants; only set fields change."""
+
+    # SkipJsonSchema: leaving a field out means "unchanged", but null is not part of the contract.
+    is_admin: bool | SkipJsonSchema[None] = None
+    # Replaces the whole set of grants, like MeUpdate.enabled_services.
+    granted_services: list[WorkDataServiceId] | SkipJsonSchema[None] = None
+
+    @model_validator(mode='before')
+    @classmethod
+    def reject_null(cls, data: object) -> object:
+        """Reject an explicit null in an own field, which would otherwise be written as NULL into a NOT NULL column."""
+        if isinstance(data, dict):
+            own = {name for field, info in cls.model_fields.items() for name in (field, info.alias) if name}
+            nulls = [key for key, value in data.items() if value is None and key in own]
+            if nulls:
+                raise ValueError(f'Diese Felder dürfen nicht null sein: {", ".join(nulls)}')
+        return data
+
+    @field_validator('granted_services')
+    @classmethod
+    def unique_services(cls, v: list[WorkDataServiceId] | None) -> list[WorkDataServiceId] | None:
+        """Remove duplicates and sort, because each grant is one row with (user_id, service_id) as key."""
+        return None if v is None else sorted(set(v))
 
 
 # --- Home-Überblick (Artificial Analysis) ------------------------------------------------------

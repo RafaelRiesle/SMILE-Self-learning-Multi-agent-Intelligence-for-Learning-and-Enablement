@@ -22,7 +22,8 @@ router = APIRouter(prefix='/api/auth', tags=['auth'])
 
 
 @router.post('/register', response_model=MeResponse, status_code=status.HTTP_201_CREATED)
-async def register(body: RegisterRequest, request: Request, response: Response, db: DbSession):
+async def register(body: RegisterRequest, request: Request, response: Response, db: DbSession) -> MeResponse:
+    """Create an account, log it in and return its profile."""
     settings = request.app.state.settings
     user = User(email=body.email.lower(), name=body.name, password_hash=hash_password(body.password))
     db.add(user)
@@ -34,7 +35,7 @@ async def register(body: RegisterRequest, request: Request, response: Response, 
 
     token = await create_session(db, user, settings)
     await db.commit()
-    await db.refresh(user, ['services'])
+    await db.refresh(user, ['services', 'grants'])
     set_session_cookie(response, token, settings)
     return await build_me(db, user, settings)
 

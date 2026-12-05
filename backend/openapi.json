@@ -1,6 +1,74 @@
 {
   "components": {
     "schemas": {
+      "AdminUserSummary": {
+        "description": "Describe one person in the admin's user management list.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "grantedServices": {
+            "items": {
+              "enum": [
+                "outlook",
+                "calendar",
+                "jira",
+                "confluence"
+              ],
+              "type": "string"
+            },
+            "title": "Grantedservices",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isAdmin": {
+            "title": "Isadmin",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "isAdmin",
+          "grantedServices"
+        ],
+        "title": "AdminUserSummary",
+        "type": "object"
+      },
+      "AdminUserUpdate": {
+        "description": "Change a person's admin role or grants; only set fields change.",
+        "properties": {
+          "grantedServices": {
+            "items": {
+              "enum": [
+                "outlook",
+                "calendar",
+                "jira",
+                "confluence"
+              ],
+              "type": "string"
+            },
+            "title": "Grantedservices",
+            "type": "array"
+          },
+          "isAdmin": {
+            "title": "Isadmin",
+            "type": "boolean"
+          }
+        },
+        "title": "AdminUserUpdate",
+        "type": "object"
+      },
       "ChatContext": {
         "description": "Beispiel-Anlass aus dem Frontend (E-Mail/Termin). Wird NICHT in die Instructions übernommen.",
         "properties": {
@@ -508,6 +576,7 @@
         "type": "object"
       },
       "MeResponse": {
+        "description": "Return the current user's profile, settings and role to the frontend.",
         "properties": {
           "answerStyle": {
             "anyOf": [
@@ -551,6 +620,10 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "isAdmin": {
+            "title": "Isadmin",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -606,7 +679,8 @@
           "onboarded",
           "notifications",
           "enabledServices",
-          "appliedMethodsThisWeek"
+          "appliedMethodsThisWeek",
+          "isAdmin"
         ],
         "title": "MeResponse",
         "type": "object"
@@ -883,9 +957,15 @@
         "type": "object"
       },
       "ServiceInfo": {
+        "description": "Describe one data source: reachable by the agent and granted to the current user.",
         "properties": {
           "available": {
             "title": "Available",
+            "type": "boolean"
+          },
+          "granted": {
+            "description": "True for public sources and for work data sources an admin granted to this user",
+            "title": "Granted",
             "type": "boolean"
           },
           "id": {
@@ -907,7 +987,8 @@
         "required": [
           "id",
           "label",
-          "available"
+          "available",
+          "granted"
         ],
         "title": "ServiceInfo",
         "type": "object"
@@ -960,6 +1041,98 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/admin/users": {
+      "get": {
+        "description": "List every person with admin role and granted work data sources, sorted by email.",
+        "operationId": "list_users_api_admin_users_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserSummary"
+                  },
+                  "title": "Response List Users Api Admin Users Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "The logged-in user is not an admin (\"Nur für Admins.\")."
+          }
+        },
+        "summary": "List Users",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{user_id}": {
+      "patch": {
+        "description": "Change a person's admin role or granted work data sources; revoking a source also switches it off.",
+        "operationId": "update_user_api_admin_users__user_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUserUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "The logged-in user is not an admin (\"Nur für Admins.\")."
+          },
+          "404": {
+            "description": "No person with this id."
+          },
+          "409": {
+            "description": "The change would remove the last admin; nothing was changed."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update User",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "login_api_auth_login_post",
@@ -1017,6 +1190,7 @@
     },
     "/api/auth/register": {
       "post": {
+        "description": "Create an account, log it in and return its profile.",
         "operationId": "register_api_auth_register_post",
         "requestBody": {
           "content": {
@@ -1058,6 +1232,7 @@
     },
     "/api/chat": {
       "post": {
+        "description": "Answer a chat message via the agent with the profile and usable data sources from the DB, then store it.",
         "operationId": "chat_api_chat_post",
         "requestBody": {
           "content": {
@@ -1266,6 +1441,7 @@
     },
     "/api/me": {
       "get": {
+        "description": "Return the current user's profile, settings and usable data sources.",
         "operationId": "get_me_api_me_get",
         "responses": {
           "200": {
@@ -1285,6 +1461,7 @@
         ]
       },
       "patch": {
+        "description": "Change only the fields that are set; work data sources can only be switched on with an admin's grant.",
         "operationId": "update_me_api_me_patch",
         "requestBody": {
           "content": {
@@ -1306,6 +1483,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "403": {
+            "description": "A work data source in enabledServices has no admin grant; nothing was changed."
           },
           "422": {
             "content": {
@@ -1367,6 +1547,7 @@
     },
     "/api/services": {
       "get": {
+        "description": "List every data source with its availability and whether the current user may use it.",
         "operationId": "services_api_services_get",
         "responses": {
           "200": {

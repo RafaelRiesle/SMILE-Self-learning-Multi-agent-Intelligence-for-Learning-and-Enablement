@@ -19,7 +19,7 @@ from tests.contracts.readers import (
 )
 
 BACKEND_SCHEMAS = REPO_ROOT / 'backend' / 'app' / 'schemas.py'
-BACKEND_MAIN = REPO_ROOT / 'backend' / 'app' / 'main.py'
+BACKEND_ACCESS = REPO_ROOT / 'backend' / 'app' / 'access.py'
 AGENT_SCHEMAS = REPO_ROOT / 'agent' / 'agent_service' / 'schemas.py'
 AGENT_INSIGHTS = REPO_ROOT / 'agent' / 'agent_service' / 'insights.py'
 FRONTEND_DATA = REPO_ROOT / 'frontend' / 'src' / 'data'
@@ -53,12 +53,16 @@ MAPPINGS = [
             agent_alias('ServiceId'),
             frontend_ids('connectedServices.js', 'CONNECTED_SERVICES'),
             # A ServiceId missing here would silently drop out of GET /api/services.
-            lambda: DictKeyReader(BACKEND_MAIN).read('SERVICE_LABELS'),
+            lambda: DictKeyReader(BACKEND_ACCESS).read('SERVICE_LABELS'),
         ),
     ),
     IdMapping('Rhythm', (frontend_ids('notificationOptions.js', 'RHYTHMS'),)),
     IdMapping('DetailLevel', (frontend_ids('notificationOptions.js', 'DETAIL_LEVELS'),)),
     IdMapping('Scenario', (frontend_ids('chatScenarios.js', 'CHAT_SCENARIOS'),)),
+    # Backend only here: frontend/e2e/contract.spec.js checks the work data IDs of the frontend against
+    # openapi.json; test_work_data_service_ids_… checks the subset rule.
+    IdMapping('WorkDataServiceId', ()),
+    IdMapping('AuditAction', ()),
     IdMapping(
         'UseCase',
         (
@@ -80,3 +84,10 @@ def test_every_backend_alias_has_a_mapping() -> None:
     mapped = {m.alias for m in MAPPINGS}
     unmapped = [a for a in LiteralAliasReader(BACKEND_SCHEMAS).aliases() if a not in mapped]
     assert not unmapped, f'add these aliases from backend/app/schemas.py to MAPPINGS in this file: {unmapped}'
+
+
+def test_work_data_service_ids_are_a_subset_of_service_ids() -> None:
+    reader = LiteralAliasReader(BACKEND_SCHEMAS)
+    service_ids = {v.value for v in reader.read('ServiceId').values}
+    unknown = [f'{v.value} ({v.where})' for v in reader.read('WorkDataServiceId').values if v.value not in service_ids]
+    assert not unknown, f'WorkDataServiceId values missing from ServiceId: {unknown}'

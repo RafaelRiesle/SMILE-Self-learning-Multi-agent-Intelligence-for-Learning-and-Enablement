@@ -56,7 +56,7 @@ export const logout = () => request('/auth/logout', { method: 'POST' });
  * @typedef {{ id: string, email: string, name: string, position: ?string, answerStyle: ?string,
  *             updateDay: ?string, onboarded: boolean,
  *             notifications: { allowed: boolean, rhythm: string, detail: string },
- *             enabledServices: string[], appliedMethodsThisWeek: number }} Me
+ *             enabledServices: string[], appliedMethodsThisWeek: number, isAdmin: boolean }} Me
  * @returns {Promise<Me|null>}
  */
 export async function getMe() {
@@ -95,8 +95,29 @@ export const getConversation = (id) => request(`/conversations/${id}`);
 
 export const deleteConversation = (id) => request(`/conversations/${id}`, { method: 'DELETE' });
 
-/** @returns {Promise<Array<{ id: string, label: string, available: boolean }>>} */
+/**
+ * `granted` is false for work data sources no admin has unlocked for the current user.
+ * @returns {Promise<Array<{ id: string, label: string, available: boolean, granted: boolean }>>}
+ */
 export const getServices = () => request('/services');
+
+/* ---------- Admin: user management ---------- */
+
+/**
+ * Every person with role and granted work data sources, sorted by email (admins only).
+ * @typedef {{ id: string, email: string, name: string, isAdmin: boolean, grantedServices: string[] }} AdminUser
+ * @returns {Promise<AdminUser[]>}
+ */
+export const listAdminUsers = () => request('/admin/users');
+
+/**
+ * Change role or grants of one person; send only changed fields, `grantedServices` replaces the whole list.
+ * @param {string} id
+ * @param {{ isAdmin?: boolean, grantedServices?: string[] }} changes
+ * @returns {Promise<AdminUser>}
+ */
+export const updateAdminUser = (id, changes) =>
+  request(`/admin/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: changes });
 
 /* ---------- Home: Überblick aus Artificial Analysis ---------- */
 
