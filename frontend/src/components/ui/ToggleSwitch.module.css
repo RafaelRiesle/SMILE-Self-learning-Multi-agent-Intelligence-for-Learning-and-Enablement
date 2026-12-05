@@ -26,3 +26,8 @@
 .on .thumb {
   transform: translateX(20px);
 }
+
+.switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
