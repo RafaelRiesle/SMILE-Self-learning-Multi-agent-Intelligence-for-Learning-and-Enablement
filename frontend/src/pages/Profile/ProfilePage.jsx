@@ -8,6 +8,7 @@ import SelectField from '@/components/ui/SelectField';
 import SelectDialog from '@/components/dialogs/SelectDialog';
 import ProfileInfoPanel from './ProfileInfoPanel';
 import ConnectedServices from './ConnectedServices';
+import UserManagement from './UserManagement';
 import styles from './ProfilePage.module.css';
 
 /** Konfiguration der drei Auswahlfelder + zugehörige Dialoge (Figma: Profilauswahl · …). */
@@ -37,7 +38,7 @@ const SELECT_FIELDS = [
 
 /** Figma: „Profil" */
 export default function ProfilePage() {
-  const { name, profile, updateProfile } = useSmile();
+  const { name, profile, updateProfile, isAdmin, reloadMe } = useSmile();
   const savedValues = { name, ...profile };
 
   const [draft, setDraft] = useState(savedValues);
@@ -45,6 +46,7 @@ export default function ProfilePage() {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [servicesVersion, setServicesVersion] = useState(0);
 
   const isDirty = Object.keys(draft).some((k) => draft[k] !== savedValues[k]);
   const activeField = SELECT_FIELDS.find((f) => f.key === openDialog);
@@ -67,6 +69,12 @@ export default function ProfilePage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  /** Reload own profile and services after an admin changed the own grants or role. */
+  const handleOwnAccessChange = async () => {
+    await reloadMe().catch(() => {});
+    setServicesVersion((v) => v + 1);
   };
 
   const handleCancel = () => {
@@ -121,7 +129,9 @@ export default function ProfilePage() {
               </div>
             </form>
 
-            <ConnectedServices />
+            <ConnectedServices reloadKey={servicesVersion} />
+
+            {isAdmin && <UserManagement onOwnChange={handleOwnAccessChange} />}
           </div>
 
           <ProfileInfoPanel />

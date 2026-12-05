@@ -13,6 +13,8 @@ const SmileContext = createContext(null);
 /** Server-Antwort (Me) -> Form, die die Seiten verwenden */
 function toState(me) {
   return {
+    id: me.id,
+    isAdmin: me.isAdmin,
     email: me.email,
     name: me.name,
     onboarded: me.onboarded,
@@ -68,6 +70,8 @@ export function SmileProvider({ children }) {
         await api.logout().catch(() => {});
         applyMe(null);
       },
+      /** Reload the own profile, e.g. after an admin changed the own role or grants. */
+      reloadMe: async () => applyMe(await api.getMe()),
 
       /** changes: { name?, position?, answerStyle?, updateDay? } */
       updateProfile: (changes) => {
@@ -96,6 +100,8 @@ export function SmileProvider({ children }) {
       error,
       isLoggedIn: status === 'ready',
       // Defaults, damit Seiten auch kurz vor dem Laden nicht abstürzen
+      id: null,
+      isAdmin: false,
       name: '',
       onboarded: false,
       profile: {},
