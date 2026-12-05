@@ -52,7 +52,9 @@ and `mcp-jira` (9001) to `127.0.0.1`. `docker-compose.yaml` alone is what Coolif
 3. Implement until the test passes.
 4. Run every check from the table above in the affected service; all must pass.
 5. Commit with Conventional Commits: `feat|fix|chore|docs|refactor|test: short description`.
-6. Open a PR into `dev`. A release is a PR `dev` → `main`; `main` goes live immediately.
+6. Open a PR into `dev`. If the ticket names a feature branch (`feature/<topic>`, section „Ziel-Branch“), branch off
+   and open the PR into that branch instead; it goes into `dev` with its own PR once the epic is done.
+   A release is a PR `dev` → `main`; `main` goes live immediately.
 
 ## Ticket levels
 
@@ -130,7 +132,7 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 ## Boundaries
 
 **Always**
-- Before every PR: `make check-<service>` for each changed service, `make check-hooks` for `scripts/`, `make check-contracts` always. CI (`.github/workflows/ci.yml`) runs the same targets for what a PR changes (`contracts` on every PR); all of them if `Makefile`, `scripts/` or `.github/workflows/` change.
+- Before every PR: `make check-<service>` for each changed service, `make check-hooks` for `scripts/`, `make check-contracts` always. CI (`.github/workflows/ci.yml`) runs on PRs into `dev`, `main` and `feature/**` with the same targets for what a PR changes (`contracts` on every PR); all of them if `Makefile`, `scripts/` or `.github/workflows/` change.
 - Add dependencies only via `uv add [--dev]` or `npm install [-D]`; never edit lockfiles by hand.
 - Check new files with `git status`: the Python `.gitignore` also matches folders such as `lib/` or `build/`.
 - Backend: protected endpoints take `user: CurrentUser` and filter all data to the current user;

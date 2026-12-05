@@ -1,5 +1,6 @@
-# CI for every PR into dev and main (AGALL-82 phases 4 and 5). It runs the same make check-* targets as a developer
-# machine. The contracts job runs on every PR, whatever changed: a contract can drift from either side.
+# CI for every PR into dev, main and feature/** branches (AGALL-82 phases 4 and 5). It runs the same make check-*
+# targets as a developer machine. The contracts job runs on every PR, whatever changed: a contract can drift from
+# either side.
 # No workflow-level paths: filter. A job skipped by its if: reports "Skipped", which counts as passed for a required
 # check, so required checks never wait forever. The changes job decides which jobs run; it is a required check
 # itself, because if it fails, the jobs that need it are skipped and would count as passed. Jobs run unless
@@ -13,7 +14,8 @@ name: CI
 
 on:
   pull_request:
-    branches: [dev, main]
+    # feature/**: epic branches that collect several tickets before one PR into dev (e.g. feature/developer-login).
+    branches: [dev, main, 'feature/**']
 
 permissions:
   contents: read
