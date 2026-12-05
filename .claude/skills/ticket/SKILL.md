@@ -41,11 +41,14 @@ Input: `$ARGUMENTS`
 2. **Category** (Story and Task only). Propose one of the five categories from
    `docs/adr/0003-product-boundary.md` with a one-sentence reason in plain words and let the user confirm it:
    Enablement, Auslesen öffentlich, Arbeitsdaten als Impulsgeber, Arbeitsdaten aktiv abfragen, Ausführen.
-   Work data means `jira`, `confluence`, `outlook` or `calendar`. For the three last categories (work data or
-   execute), add this mandatory acceptance criterion and do not drop it later:
-   „Standardmäßig aus, nur von Admins zuschaltbar: Gegeben eine Person ohne Freigabe für <Datenquelle>, wenn sie
-   die Funktion nutzen will, dann steht sie ihr nicht zur Verfügung.“
-   For „Ausführen“, also add under „Offene Fragen“: „Braucht vor der Umsetzung ein eigenes ADR (ADR 0003).“
+   Work data means `jira`, `confluence`, `outlook` or `calendar`. For the three last categories, add a mandatory
+   acceptance criterion and do not drop it later:
+   - Work data: „Standardmäßig aus, nur von Admins zuschaltbar: Gegeben eine Person ohne Freigabe für
+     <Datenquelle>, wenn sie die Funktion nutzen will, dann steht sie ihr nicht zur Verfügung.“
+     Replace `<Datenquelle>` with the concrete source, e.g. „Jira“.
+   - „Ausführen“: „Standardmäßig aus, nur von Admins zuschaltbar: Gegeben eine Person ohne Freigabe für diese
+     Aktion, wenn sie die Aktion auslösen will, dann führt smile sie nicht aus.“ Also add under „Offene Fragen“:
+     „Braucht vor der Umsetzung ein eigenes ADR (ADR 0003).“
 3. **Interview** one question at a time until every section of the template below is clear.
 4. **Size.** If the goal cannot be stated in one sentence, or the work does not fit into one session
    (rule of thumb: more than about two days), propose a split: one parent ticket with the overall goal and
@@ -131,7 +134,8 @@ Stufe <1|2|3>: <ein Satz Begründung>
 
 ### Acceptance criteria
 
-- 2–5 criteria, each in the form "Gegeben …, wenn …, dann …".
+- 2–5 criteria, each in the form "Gegeben …, wenn …, dann …". The mandatory criterion from mode A step 2 keeps
+  its prefix „Standardmäßig aus, nur von Admins zuschaltbar:“ before „Gegeben“; never rewrite or drop that prefix.
 - Each must be answerable with yes or no by someone who did not write the ticket. Rewrite vague words
   ("schnell", "benutzerfreundlich") into something observable.
 

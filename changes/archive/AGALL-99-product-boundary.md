@@ -58,8 +58,7 @@ No service code changes. Docs and team tooling only:
 
 - Mode A, new step after "Work type" (before the interview): **Category.** Propose one of the five categories from
   ADR 0003 with a one-sentence reason in plain words and let the user confirm it. For work data (3, 4) or execute (5)
-  add the acceptance criterion „Gegeben eine Person ohne Freigabe, wenn sie die Funktion nutzt, dann ist sie
-  standardmäßig aus und nur von Admins zuschaltbar.“ For execute, also note in „Offene Fragen“ that an ADR is needed first.
+  add the mandatory acceptance criterion; its final wording is in `.claude/skills/ticket/SKILL.md` (mode A step 2). For execute, also note in „Offene Fragen“ that an ADR is needed first.
 - Story/Task template: new section after „Ziel“:
   ```markdown
   ## Kategorie
