@@ -132,6 +132,9 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 **Always**
 - Before every PR: `make check-<service>` for each changed service, `make check-hooks` for `scripts/`, `make check-contracts` always. CI (`.github/workflows/ci.yml`) runs the same targets for what a PR changes (`contracts` on every PR); all of them if `Makefile`, `scripts/` or `.github/workflows/` change.
 - Add dependencies only via `uv add [--dev]` or `npm install [-D]`; never edit lockfiles by hand.
+- Product boundary (`docs/adr/0003-product-boundary.md`): every feature belongs to one of its five categories.
+  Features that use work data (`jira`, `confluence`, `outlook`, `calendar`) or execute actions are off by default
+  and only admins can enable them per person and data source.
 - Check new files with `git status`: the Python `.gitignore` also matches folders such as `lib/` or `build/`.
 - Backend: protected endpoints take `user: CurrentUser` and filter all data to the current user;
   profile and enabled services come from the DB, never from the request.

@@ -38,24 +38,32 @@ Input: `$ARGUMENTS`
    - **Story:** new or changed behaviour for users.
    - **Task:** technical work without visible user behaviour.
    - **Bug:** something does not work as intended.
-2. **Interview** one question at a time until every section of the template below is clear.
-3. **Size.** If the goal cannot be stated in one sentence, or the work does not fit into one session
+2. **Category** (Story and Task only). Propose one of the five categories from
+   `docs/adr/0003-product-boundary.md` with a one-sentence reason in plain words and let the user confirm it:
+   Enablement, Auslesen öffentlich, Arbeitsdaten als Impulsgeber, Arbeitsdaten aktiv abfragen, Ausführen.
+   Work data means `jira`, `confluence`, `outlook` or `calendar`. For the three last categories (work data or
+   execute), add this mandatory acceptance criterion and do not drop it later:
+   „Standardmäßig aus, nur von Admins zuschaltbar: Gegeben eine Person ohne Freigabe für <Datenquelle>, wenn sie
+   die Funktion nutzen will, dann steht sie ihr nicht zur Verfügung.“
+   For „Ausführen“, also add under „Offene Fragen“: „Braucht vor der Umsetzung ein eigenes ADR (ADR 0003).“
+3. **Interview** one question at a time until every section of the template below is clear.
+4. **Size.** If the goal cannot be stated in one sentence, or the work does not fit into one session
    (rule of thumb: more than about two days), propose a split: one parent ticket with the overall goal and
    the order of steps, plus one sub-ticket per step. Create sub-tickets only after confirmation, as children
    of the parent.
-4. **Contract first.** If the split touches more than one service, the first sub-ticket is a small level-3
+5. **Contract first.** If the split touches more than one service, the first sub-ticket is a small level-3
    ticket for the contract only (e.g. `models.py`, `schemas.py`, `openapi.json`, a stub in
    `e2e/mockApi.js`) with label `vertrag`. Every per-service level-2 sub-ticket gets an "is blocked by" link
    to it, so they can run in parallel once it is merged into `dev`. If no Jira tool for issue links is
    available, list the links for the user to set by hand.
-5. **Level proposal.** Propose level 1, 2 or 3 with one sentence of reason, based on the section
+6. **Level proposal.** Propose level 1, 2 or 3 with one sentence of reason, based on the section
    "Ticket levels" in the root `AGENTS.md`. For level 3, keep the business part complete (goal, scope,
    acceptance criteria); the technical details go into the change spec later, so do not ask about them here.
-6. **Labels.** Set one label per affected lane, **only** from this list; never invent other labels:
+7. **Labels.** Set one label per affected lane, **only** from this list; never invent other labels:
    `frontend`, `backend`, `agent`, `mcp`, `datenbank`, `vertrag` (any change to `*/schemas.py`, `models.py`
    or `openapi.json`), `infra` (Docker, nginx, CI). `Betroffene Dienste` and the labels must match.
-7. **Draft.** Show the full draft: work type, title, description, labels, and for a split all tickets and links.
-8. **Create** only after explicit confirmation, then return each ticket key and link.
+8. **Draft.** Show the full draft: work type, category, title, description, labels, and for a split all tickets and links.
+9. **Create** only after explicit confirmation, then return each ticket key and link.
 
 ### Template: Story and Task
 
@@ -63,6 +71,9 @@ Input: `$ARGUMENTS`
 ## Ziel
 Story: Als <Rolle> möchte ich <Funktion>, damit <Nutzen>.
 Task: Was erreicht werden soll und warum.
+
+## Kategorie
+<Enablement | Auslesen öffentlich | Arbeitsdaten als Impulsgeber | Arbeitsdaten aktiv abfragen | Ausführen>: <ein Satz Begründung>
 
 ## Umfang
 - …
@@ -127,7 +138,8 @@ Stufe <1|2|3>: <ein Satz Begründung>
 ## Mode B: check an existing ticket (`/ticket AGALL-<n>`)
 
 1. Read the ticket and compare it with the template for its work type (sections, acceptance criteria,
-   labels, level, size).
+   labels, level, size). For a Story or Task, also check that it names its category and, for work data or
+   „Ausführen“, contains the mandatory criterion from mode A step 2.
 2. List what is missing or not testable, and ask only about those gaps, one question at a time.
 3. Show the improved description (and labels, if they change).
 4. Update the description of **exactly this issue** only after explicit confirmation. If the ticket is too
