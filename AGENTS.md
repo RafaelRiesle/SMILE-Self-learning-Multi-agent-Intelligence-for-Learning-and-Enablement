@@ -32,15 +32,15 @@ make up        # whole system -> http://localhost:8080; logs: docker compose log
 make down      # stop; data stays in volume db-data (`down -v` deletes it) <!-- TODO prüfen -->
 ```
 
-| Purpose | `agent/` and `backend/` | `frontend/` |
-|---|---|---|
-| Setup | `uv sync` | `npm ci` |
-| Tests | `uv run pytest` | `npm run test:e2e` |
+| Purpose        | `agent/` and `backend/`                                  | `frontend/`                                |
+| -------------- | ------------------------------------------------------------ | -------------------------------------------- |
+| Setup          | `uv sync`                                                  | `npm ci`                                   |
+| Tests          | `uv run pytest`                                            | `npm run test:e2e`                         |
 | Contract tests | `uv run pytest tests/contracts` (`backend/` only, no DB) | `npx playwright test e2e/contract.spec.js` |
-| Type check | `uv run ty check` | – |
-| Lint | `uv run ruff check .` | `npm run lint` |
-| Format | `uv run ruff format .` | – |
-| Build | – | `npm run build` |
+| Type check     | `uv run ty check`                                          | –                                           |
+| Lint           | `uv run ruff check .`                                      | `npm run lint`                             |
+| Format         | `uv run ruff format .`                                     | –                                           |
+| Build          | –                                                           | `npm run build`                            |
 
 `make up` also loads `docker-compose.dev.yaml`: it publishes `web` on `${WEB_PORT:-8080}` and binds `db` (5432)
 and `mcp-jira` (9001) to `127.0.0.1`. `docker-compose.yaml` alone is what Coolify deploys and publishes no ports.
@@ -132,6 +132,7 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 ## Boundaries
 
 **Always**
+
 - Before every PR: `make check-<service>` for each changed service, `make check-hooks` for `scripts/`, `make check-contracts` always. CI (`.github/workflows/ci.yml`) runs on PRs into `dev`, `main` and `feature/**` with the same targets for what a PR changes (`contracts` on every PR); all of them if `Makefile`, `scripts/` or `.github/workflows/` change.
 - Add dependencies only via `uv add [--dev]` or `npm install [-D]`; never edit lockfiles by hand.
 - Product boundary (`docs/adr/0003-product-boundary.md`): every feature belongs to one of its five categories.
@@ -147,6 +148,7 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
   login-related goes into `localStorage`.
 
 **Ask first**
+
 - Adding a dependency.
 - Changing the DB schema (new Alembic migration).
 - `docker-compose*.yaml`, ports, networks, `nginx.conf`.
@@ -156,6 +158,7 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 - Changes under `.claude/`, to `.mcp.json` or to CI files (`.github/workflows/`); they affect the whole team.
 
 **Never**
+
 - Commit, log or print secrets in error messages; `.env` stays local.
 - Write access to Jira/Confluence: never weaken `READ_ONLY_MODE`, `SMILE_MCP_READ_ONLY` or the
   `readOnlyHint` filter.
@@ -175,6 +178,7 @@ passes values to the services as `SMILE_*`; services read them via `pydantic-set
 Python service has its own `.env.example`.
 
 **New variable:**
+
 1. Add it to `.env.template` without a value (never put example values for secrets).
 2. Add a field to the service's `Settings` class.
 3. Add it under the service's `environment:` in `docker-compose.yaml` (`SMILE_<NAME>: ${<NAME>}`).
@@ -185,7 +189,11 @@ Python service has its own `.env.example`.
 
 Coolify deploys `main` automatically from `docker-compose.yaml` (build pack "Docker Compose").
 Only `web` has a domain. Secrets live in Coolify and are available at runtime only, not during
-the build. A build only sees committed files. <!-- TODO prüfen: baut Coolify aus einem frischen Git-Clone? -->
+the build. A build only sees committed files. 
+
+## Github
+
+GitHub enforces via rulesets that changes to** **`dev`,** **`main` and** **`feature/**` can only be merged through pull requests with passing CI checks. For** **`main`, an additional approval from a second person is required.
 
 ## References
 
@@ -194,7 +202,7 @@ the build. A build only sees committed files. <!-- TODO prüfen: baut Coolify au
 - Commit types: `CONTRIBUTING.md`; Jira ticket templates (master copy, run `/ticket`): `.claude/skills/ticket/SKILL.md`
 - Active change specs: `changes/` (template `changes/TEMPLATE.md`, finished specs in `changes/archive/`)
 - Architecture decision records: `docs/adr/`
-- Workflow background for humans (German): Confluence "AI Coding Workflow – smile" <!-- TODO: link -->
+- Workflow background for humans (German): Confluence "AI Coding Workflow – smile" 
 
 ## Maintenance
 
