@@ -31,3 +31,6 @@ frontend/playwright-report/
 
 # Logs
 *.log
+
+# OS
+.DS_Store
