@@ -1627,7 +1627,7 @@
     },
     "/api/auth/password-reset": {
       "post": {
-        "description": "Send a reset mail if the email belongs to an account; answer the same either way (stub until AGALL-113).",
+        "description": "Send a reset mail if the email belongs to an account; answer the same either way.",
         "operationId": "request_password_reset_api_auth_password_reset_post",
         "requestBody": {
           "content": {
@@ -1657,6 +1657,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "More than 3 requests for this email within one hour (\"Zu viele Anfragen. Bitte versuch es später noch einmal.\")."
           }
         },
         "summary": "Request Password Reset",
@@ -1667,7 +1670,7 @@
     },
     "/api/auth/password-reset/confirm": {
       "post": {
-        "description": "Set a new password with a valid reset token and log out every session (stub until AGALL-113).",
+        "description": "Set a new password with a valid reset link and log the account out on every device.",
         "operationId": "confirm_password_reset_api_auth_password_reset_confirm_post",
         "requestBody": {
           "content": {
@@ -1682,6 +1685,9 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "The link is unknown, used or expired (\"Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an.\")."
           },
           "422": {
             "content": {
