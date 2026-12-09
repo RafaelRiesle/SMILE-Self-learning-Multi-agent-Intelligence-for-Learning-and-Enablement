@@ -11,6 +11,8 @@ chat_messages         Nachrichten für die Anzeige im Frontend
 agent_turns           vollständiger PydanticAI-Verlauf je Run (JSONB) – daraus wird message_history gebaut
 method_applications   „Als angewendet markieren" -> KI-Kompass
 insights_snapshots    Home-Überblick aus Artificial Analysis (JSONB, der neueste gilt)
+invitations           personal invitation links (only the SHA-256 hash of the token is stored)
+password_reset_tokens single-use password reset links (only the hash is stored)
 """
 
 import uuid
