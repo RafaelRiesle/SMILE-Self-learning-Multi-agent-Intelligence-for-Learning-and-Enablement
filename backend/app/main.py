@@ -8,6 +8,10 @@ FastAPI-App für das SMILE-Frontend (Login, Profil, Verläufe). Die KI-Arbeit ma
   GET    /api/services      GET /api/health
   GET    /api/admin/users   PATCH /api/admin/users/{id}   (user management, admins only)
   GET    /api/insights      Home-Überblick aus Artificial Analysis
+  POST   /api/auth/invitations/check | /api/auth/invitations/accept
+  POST   /api/auth/password-reset | /api/auth/password-reset/confirm
+  POST   /api/me/password   POST /api/me/delete
+  GET/POST /api/admin/invitations   POST /api/admin/invitations/{id}/resend   DELETE /api/admin/invitations/{id}
 
 Start lokal:  uv run alembic upgrade head && uv run uvicorn app.main:app --reload --port 8000
 """
@@ -22,7 +26,7 @@ from .access import SERVICE_LABELS, ServiceAccess
 from .agent_client import AgentClient, AgentError
 from .db import DbSession, make_engine, make_sessionmaker
 from .insights import InsightsService
-from .routers import admin, auth, chat, conversations, insights, me
+from .routers import admin, auth, chat, conversations, insights, invitations, me
 from .schemas import ServiceInfo
 from .security import CurrentUser, LoginRateLimiter, OriginCheckMiddleware
 from .settings import Settings, get_settings
@@ -68,6 +72,7 @@ def create_app(settings: Settings | None = None, agent_transport: httpx.AsyncBas
     app.include_router(chat.router)
     app.include_router(conversations.router)
     app.include_router(insights.router)
+    app.include_router(invitations.router)
     app.include_router(admin.router)
 
     @app.get('/api/health')
