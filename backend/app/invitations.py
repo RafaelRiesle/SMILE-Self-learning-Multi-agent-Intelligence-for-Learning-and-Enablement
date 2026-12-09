@@ -134,7 +134,7 @@ class InvitationService:
         )
         await self._mailer.send(Mail(to=invitation.email, subject=INVITATION_SUBJECT, text=text))
 
-    async def _audit(
+    def _audit(
         self,
         actor_id: uuid.UUID | None,
         invitation: Invitation,
