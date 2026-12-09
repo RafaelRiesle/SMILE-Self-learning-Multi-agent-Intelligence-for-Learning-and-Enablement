@@ -71,6 +71,12 @@ export const changePassword = ({ currentPassword, newPassword }) =>
   request('/me/password', { method: 'POST', body: { currentPassword, newPassword } });
 
 /**
+ * Delete the own account and all its data at once and for good; the backend logs out and mails a confirmation.
+ * 400 (ApiError) for a wrong password, 409 for the last admin, 429 after too many wrong tries.
+ */
+export const deleteAccount = (password) => request('/me/delete', { method: 'POST', body: { password } });
+
+/**
  * Eigenes Profil inkl. Einstellungen – null, wenn nicht angemeldet.
  * @typedef {{ id: string, email: string, name: string, position: ?string, answerStyle: ?string,
  *             updateDay: ?string, onboarded: boolean,

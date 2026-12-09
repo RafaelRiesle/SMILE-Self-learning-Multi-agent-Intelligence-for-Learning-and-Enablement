@@ -1,0 +1,26 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  max-width: 632px;
+  padding-bottom: var(--space-16);
+  border-bottom: 1px solid var(--color-line-strong);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.open {
+  width: 204px;
+  height: 46px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  width: 100%;
+}

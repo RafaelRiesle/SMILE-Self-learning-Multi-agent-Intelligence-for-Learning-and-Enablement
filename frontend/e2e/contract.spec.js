@@ -73,7 +73,7 @@ const SAMPLE_BODIES = {
     { currentPassword: PASSWORD, newPassword: 'noch-geheimer-456' },
     { currentPassword: 'falsch-falsch-1', newPassword: 'noch-geheimer-456' },
   ],
-  'POST /api/me/delete': [{ password: PASSWORD }],
+  'POST /api/me/delete': [{ password: PASSWORD }, { password: 'falsch-falsch-1' }],
 };
 
 // Every route entry is called as: logged out, logged in as a normal user, logged in as an admin.
