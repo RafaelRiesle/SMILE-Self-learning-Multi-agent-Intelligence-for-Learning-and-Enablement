@@ -1,14 +1,14 @@
-"""The admin command makes a registered person admin and records the change in admin_audit_log."""
+"""The admin command invites people and makes them admin; every change is recorded in admin_audit_log."""
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.models import AdminAuditEntry, User
+from app.models import AdminAuditEntry, Invitation, User
 from app.settings import Settings
 from scripts.admin import main
 
-from ..conftest import fetch_all, register
+from ..conftest import FakeMailer, fetch_all, register
 
 
 def test_make_admin_registered_email_sets_role_and_audit_row(
@@ -55,3 +55,88 @@ def test_make_admin_without_email_exits_with_usage(settings: Settings) -> None:
     with pytest.raises(SystemExit) as exc:
         main(['make-admin'], settings=settings)
     assert exc.value.code == 2
+
+
+# --- invite: the first account on an empty database (AGALL-112) ---
+
+
+@pytest.fixture
+def invite_settings(settings: Settings) -> Settings:
+    """Allow invitations to example.com."""
+    return settings.model_copy(update={'invite_domains': 'example.com'})
+
+
+def token_from(mailer: FakeMailer) -> str:
+    """Return the token from the link in the last mail."""
+    return mailer.last.text.split('/einladung#', 1)[1].split()[0]
+
+
+def test_invite_sends_mail_and_writes_audit_row_without_actor(
+    client: TestClient, invite_settings: Settings, mailer: FakeMailer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(['invite', ' Erste@Example.com '], settings=invite_settings, mailer=mailer) == 0
+
+    assert mailer.last.to == 'erste@example.com'
+    [row] = fetch_all(invite_settings, select(AdminAuditEntry))
+    assert (row.actor_id, row.action) == (None, 'invitation_sent')
+    out = capsys.readouterr().out
+    assert 'Invitation sent to erste@example.com' in out
+    assert token_from(mailer) not in out
+
+
+def test_invite_with_open_invitation_sends_new_link(
+    client: TestClient, invite_settings: Settings, mailer: FakeMailer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    main(['invite', 'erste@example.com'], settings=invite_settings, mailer=mailer)
+    first_token = token_from(mailer)
+
+    assert main(['invite', 'erste@example.com'], settings=invite_settings, mailer=mailer) == 0
+
+    assert token_from(mailer) != first_token
+    assert len(fetch_all(invite_settings, select(Invitation))) == 1
+    assert 'New link sent' in capsys.readouterr().out
+
+
+def test_invite_other_domain_returns_1_without_mail(
+    client: TestClient, invite_settings: Settings, mailer: FakeMailer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(['invite', 'jemand@fremd.org'], settings=invite_settings, mailer=mailer) == 1
+
+    assert mailer.sent == []
+    assert 'INVITE_DOMAINS' in capsys.readouterr().err
+
+
+def test_invite_existing_account_returns_1(
+    client: TestClient, invite_settings: Settings, mailer: FakeMailer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    register(client)
+
+    assert main(['invite', 'alex@example.com'], settings=invite_settings, mailer=mailer) == 1
+
+    assert mailer.sent == []
+    assert 'already has an account' in capsys.readouterr().err
+
+
+def test_invite_when_mail_fails_returns_1_and_stores_nothing(
+    client: TestClient, invite_settings: Settings, mailer: FakeMailer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mailer.down = True
+
+    assert main(['invite', 'erste@example.com'], settings=invite_settings, mailer=mailer) == 1
+
+    assert fetch_all(invite_settings, select(Invitation)) == []
+    err = capsys.readouterr().err
+    assert 'SMTP' in err
+    assert invite_settings.database_url not in err
+
+
+def test_invite_accept_and_make_admin_bootstraps_first_admin(
+    client: TestClient, invite_settings: Settings, mailer: FakeMailer
+) -> None:
+    main(['invite', 'erste@example.com'], settings=invite_settings, mailer=mailer)
+    body = {'token': token_from(mailer), 'name': 'Erste', 'password': 'sehr-geheim-123'}
+    assert client.post('/api/auth/invitations/accept', json=body).status_code == 201
+
+    assert main(['make-admin', 'erste@example.com'], settings=invite_settings) == 0
+
+    assert client.get('/api/me').json()['isAdmin'] is True
