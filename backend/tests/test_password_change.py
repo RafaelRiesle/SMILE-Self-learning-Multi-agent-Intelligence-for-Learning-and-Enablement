@@ -2,18 +2,19 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import insert, select
 
 from app.db import make_engine, make_sessionmaker
-from app.models import AuthSession, User
+from app.models import AuthSession, PasswordResetToken, User
 from app.password_change import PasswordChange, WrongPasswordError
 from app.security import hash_token, verify_password
 from app.settings import Settings
 
-from .conftest import fetch_all, register
+from .conftest import execute, fetch_all, register
 
 OLD_PASSWORD = 'sehr-geheim-123'
 NEW_PASSWORD = 'ganz-neues-passwort-1'
@@ -44,7 +45,7 @@ def stored_user(settings: Settings) -> User:
 
 
 @pytest.fixture
-def two_devices(make_client) -> tuple[TestClient, TestClient]:
+def two_devices(make_client: Callable[[], TestClient]) -> tuple[TestClient, TestClient]:
     """Log alex@example.com in on two clients, like two devices."""
     first = make_client()
     register(first, password=OLD_PASSWORD)
@@ -92,3 +93,15 @@ def test_change_with_wrong_password_raises_and_changes_nothing(
 
     assert verify_password(stored_user(settings).password_hash, OLD_PASSWORD)
     assert len(fetch_all(settings, select(AuthSession))) == 2
+
+
+def test_change_invalidates_open_reset_links(two_devices: tuple[TestClient, TestClient], settings: Settings) -> None:
+    keep = cookie_of(two_devices[0])
+    user_id = stored_user(settings).id
+    expires = datetime.now(UTC) + timedelta(hours=1)
+    execute(settings, insert(PasswordResetToken).values(token_hash='h', user_id=user_id, expires_at=expires))
+
+    run(settings, lambda change, user: change.change(user, keep, OLD_PASSWORD, NEW_PASSWORD))
+
+    [token] = fetch_all(settings, select(PasswordResetToken))
+    assert token.used_at is not None

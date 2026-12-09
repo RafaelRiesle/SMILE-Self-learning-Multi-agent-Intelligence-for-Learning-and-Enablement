@@ -19,6 +19,13 @@ export default function ChangePassword() {
   const [error, setError] = useState('');
   const [changed, setChanged] = useState(false);
 
+  /** Store a field and hide the message of the last attempt, since it no longer fits what is typed. */
+  const edit = (setValue) => (e) => {
+    setValue(e.target.value);
+    setError('');
+    setChanged(false);
+  };
+
   const canSubmit = currentPassword.length > 0 && newPassword.length >= MIN_PASSWORD;
 
   const handleSubmit = async (e) => {
@@ -54,7 +61,7 @@ export default function ChangePassword() {
           type="password"
           autoComplete="current-password"
           value={currentPassword}
-          onChange={(e) => setCurrentPassword(e.target.value)}
+          onChange={edit(setCurrentPassword)}
         />
         <TextField
           label="Neues Passwort"
@@ -62,7 +69,7 @@ export default function ChangePassword() {
           hint={`Mindestens ${MIN_PASSWORD} Zeichen.`}
           autoComplete="new-password"
           value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
+          onChange={edit(setNewPassword)}
         />
 
         {error && (

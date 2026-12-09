@@ -1,5 +1,7 @@
 """/api/me reports the admin role and lets people switch on work data sources only with an admin's grant."""
 
+from collections.abc import Callable
+
 import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
@@ -92,7 +94,7 @@ def change(client: TestClient, current: str = OLD_PASSWORD, new: str = NEW_PASSW
     return client.post('/api/me/password', json={'currentPassword': current, 'newPassword': new})
 
 
-def test_change_password_with_right_password_allows_only_new_login(make_client) -> None:
+def test_change_password_with_right_password_allows_only_new_login(make_client: Callable[[], TestClient]) -> None:
     client = make_client()
     register(client, password=OLD_PASSWORD)
 
@@ -103,7 +105,7 @@ def test_change_password_with_right_password_allows_only_new_login(make_client) 
     assert login(other, NEW_PASSWORD) == 200
 
 
-def test_change_password_with_wrong_password_returns_400_and_keeps_old(make_client) -> None:
+def test_change_password_with_wrong_password_returns_400_and_keeps_old(make_client: Callable[[], TestClient]) -> None:
     client = make_client()
     register(client, password=OLD_PASSWORD)
 
@@ -114,7 +116,7 @@ def test_change_password_with_wrong_password_returns_400_and_keeps_old(make_clie
     assert login(make_client(), OLD_PASSWORD) == 200
 
 
-def test_change_password_logs_out_other_device_and_keeps_current(make_client) -> None:
+def test_change_password_logs_out_other_device_and_keeps_current(make_client: Callable[[], TestClient]) -> None:
     current = make_client()
     register(current, password=OLD_PASSWORD)
     other = make_client()
