@@ -56,6 +56,12 @@ export default function LoginPage() {
             <p className="t-body c-muted">Dein Begleiter für mehr KI im Arbeitsalltag.</p>
           </div>
 
+          {location.state?.notice && (
+            <p className="t-small c-muted" role="status">
+              {location.state.notice}
+            </p>
+          )}
+
           <div className={styles.fields}>
             <TextField
               label="E-Mail"
@@ -67,15 +73,6 @@ export default function LoginPage() {
               value={form.email}
               onChange={set('email')}
             />
-
-          {location.state?.notice && (
-            <p className="t-small c-muted" role="status">
-              {location.state.notice}
-            </p>
-          )}
-            <Link to={ROUTES.forgotPassword} className={`t-small c-akzent ${styles.forgot}`}>
-              Passwort vergessen?
-            </Link>
             <TextField
               label="Passwort"
               type="password"
@@ -84,6 +81,9 @@ export default function LoginPage() {
               value={form.password}
               onChange={set('password')}
             />
+            <Link to={ROUTES.forgotPassword} className={`t-small c-akzent ${styles.forgot}`}>
+              Passwort vergessen?
+            </Link>
           </div>
 
           {error && (

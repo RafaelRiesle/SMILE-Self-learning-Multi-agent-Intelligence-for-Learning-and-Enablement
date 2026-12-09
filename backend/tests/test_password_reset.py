@@ -5,13 +5,13 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from app.password_reset import RESET_VALIDITY, InvalidResetTokenError, PasswordReset
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
 from app.db import make_engine, make_sessionmaker
 from app.mail import MailError
 from app.models import AuthSession, PasswordResetToken, User
+from app.password_reset import RESET_VALIDITY, InvalidResetTokenError, PasswordReset
 from app.security import hash_token, verify_password
 from app.settings import Settings
 

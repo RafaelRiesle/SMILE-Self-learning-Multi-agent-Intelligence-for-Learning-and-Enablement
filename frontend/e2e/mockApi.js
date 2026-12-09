@@ -211,7 +211,6 @@ export const MOCK_ROUTES = [
   {
     method: 'POST',
     path: '/api/auth/password-reset',
-    // Same answer for known and unknown addresses; FastAPI sends the body null with 202 (the endpoint returns None).
     handle: ({ body }) =>
       body?.email === RATE_LIMITED_EMAIL
         ? [429, { detail: 'Zu viele Anfragen. Bitte versuch es später noch einmal.' }]
@@ -223,6 +222,20 @@ export const MOCK_ROUTES = [
     handle: ({ session, body }) => {
       if (body?.token !== VALID_TOKEN) return INVALID_RESET;
       session.loggedIn = false; // the backend ends every session of the account
+      return [204];
+    },
+  },
+    {
+    method: 'POST',
+    path: '/api/me/password',
+    handle: ({ session }) => (session.loggedIn ? [204] : NOT_LOGGED_IN),
+  },
+  {
+    method: 'POST',
+    path: '/api/me/delete',
+    handle: ({ session }) => {
+      if (!session.loggedIn) return NOT_LOGGED_IN;
+      session.loggedIn = false;
       return [204];
     },
   },
