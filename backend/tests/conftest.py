@@ -15,12 +15,15 @@ from collections.abc import Callable
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import insert
 from sqlalchemy.sql.expression import Executable
 
-from app import models  # noqa: F401
+from app import models  # noqa: F401  # noqa: F401
 from app.db import Base, make_engine, make_sessionmaker
 from app.mail import Mail, Mailer, MailError
 from app.main import create_app
+from app.models import User
+from app.security import hash_password
 from app.settings import Settings
 
 TEST_DB_URL = os.environ.get('SMILE_TEST_DATABASE_URL', 'postgresql+asyncpg://smile:smile@localhost:5432/smile_test')
@@ -164,9 +167,13 @@ def client(make_client) -> TestClient:
 
 def register(
     client: TestClient, email: str = 'alex@example.com', name: str = 'Alex', password: str = 'sehr-geheim-123'
-):
-    res = client.post('/api/auth/register', json={'name': name, 'email': email, 'password': password})
-    assert res.status_code == 201, res.text
+) -> dict:
+    """Create an account directly in the database and log it in; open registration is gone (AGALL-112)."""
+    settings = client.app.state.settings
+    user = insert(User).values(email=email.lower(), name=name, password_hash=hash_password(password))
+    execute(settings, user)
+    res = client.post('/api/auth/login', json={'email': email, 'password': password})
+    assert res.status_code == 200, res.text
     return res.json()
 
 
