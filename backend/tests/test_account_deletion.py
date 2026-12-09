@@ -74,6 +74,18 @@ def account(client: TestClient, settings: Settings) -> TestClient:
     )
     execute(settings, insert(PasswordResetToken).values(token_hash='a' * 64, user_id=user.id, expires_at=later))
     execute(settings, insert(Invitation).values(email=EMAIL, token_hash='b' * 64, expires_at=later))
+    # An older audit row where the person changed their own data, so deletion must clear both references.
+    execute(
+        settings,
+        insert(AdminAuditEntry).values(
+            actor_id=user.id,
+            target_user_id=user.id,
+            action='service_grant',
+            service_id='jira',
+            old_value=False,
+            new_value=True,
+        ),
+    )
     return client
 
 
@@ -108,10 +120,11 @@ def test_delete_writes_one_audit_entry_without_person(
 ) -> None:
     run(settings, mailer, lambda deletion, user: deletion.delete(user, PASSWORD))
 
-    [entry] = fetch_all(settings, select(AdminAuditEntry))
+    older, entry = fetch_all(settings, select(AdminAuditEntry).order_by(AdminAuditEntry.id))
     assert entry.action == 'account_deleted'
     assert (entry.actor_id, entry.target_user_id, entry.invitation_id, entry.service_id) == (None, None, None, None)
     assert (entry.old_value, entry.new_value) == (True, False)
+    assert (older.actor_id, older.target_user_id) == (None, None)
 
 
 def test_delete_with_wrong_password_raises_and_keeps_everything(
@@ -122,7 +135,7 @@ def test_delete_with_wrong_password_raises_and_keeps_everything(
 
     assert len(fetch_all(settings, select(User))) == 1
     assert len(fetch_all(settings, select(Conversation))) == 1
-    assert fetch_all(settings, select(AdminAuditEntry)) == []
+    assert [e.action for e in fetch_all(settings, select(AdminAuditEntry))] == ['service_grant']
 
 
 def test_delete_last_admin_raises_and_keeps_account(
@@ -134,7 +147,7 @@ def test_delete_last_admin_raises_and_keeps_account(
         run(settings, mailer, lambda deletion, user: deletion.delete(user, PASSWORD))
 
     assert len(fetch_all(settings, select(User))) == 1
-    assert fetch_all(settings, select(AdminAuditEntry)) == []
+    assert [e.action for e in fetch_all(settings, select(AdminAuditEntry))] == ['service_grant']
 
 
 def test_delete_admin_with_second_admin_succeeds(account: TestClient, settings: Settings, mailer: FakeMailer) -> None:
