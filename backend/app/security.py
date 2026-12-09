@@ -9,6 +9,7 @@ Login-Sicherheit:
 import hashlib
 import secrets
 import time
+import uuid
 from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -69,6 +70,11 @@ async def create_session(db: AsyncSession, user: User, settings: Settings) -> st
 async def delete_session(db: AsyncSession, token: str | None) -> None:
     if token:
         await db.execute(delete(AuthSession).where(AuthSession.token_hash == hash_token(token)))
+
+
+async def delete_all_sessions(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Log the account out on every device, e.g. after its password was reset."""
+    await db.execute(delete(AuthSession).where(AuthSession.user_id == user_id))
 
 
 def set_session_cookie(response: Response, token: str, settings: Settings) -> None:
