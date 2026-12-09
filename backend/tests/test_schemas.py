@@ -10,7 +10,6 @@ from app.schemas import (
     PasswordChangeRequest,
     PasswordResetConfirm,
     PasswordResetRequest,
-    RegisterRequest,
 )
 
 
@@ -52,7 +51,6 @@ def test_email_is_stored_lowercase(model: type[InvitationCreate] | type[Password
 @pytest.mark.parametrize(
     ('model', 'body'),
     [
-        (RegisterRequest, {'name': 'Neu', 'email': 'neu@example.com', 'password': 'kurz'}),
         (InvitationAcceptRequest, {'token': TOKEN, 'name': 'Neu', 'password': 'kurz'}),
         (PasswordResetConfirm, {'token': TOKEN, 'password': 'kurz'}),
         (PasswordChangeRequest, {'currentPassword': 'egal', 'newPassword': 'kurz'}),

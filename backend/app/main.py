@@ -1,7 +1,7 @@
 """
 FastAPI-App für das SMILE-Frontend (Login, Profil, Verläufe). Die KI-Arbeit macht der Agent-Service.
 
-  POST   /api/auth/register | /api/auth/login | /api/auth/logout
+  POST   /api/auth/login | /api/auth/logout   (accounts only from invitations, see below)
   GET    /api/me            PATCH /api/me          POST /api/methods/applied
   POST   /api/chat
   GET    /api/conversations GET/DELETE /api/conversations/{id}
