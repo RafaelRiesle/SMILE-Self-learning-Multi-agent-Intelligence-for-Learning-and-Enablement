@@ -9,6 +9,7 @@ Login-Sicherheit:
 import hashlib
 import secrets
 import time
+import uuid
 from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -46,7 +47,8 @@ def needs_rehash(password_hash: str) -> bool:
     return _hasher.check_needs_rehash(password_hash)
 
 
-def _hash_token(token: str) -> str:
+def hash_token(token: str) -> str:
+    """Return the SHA-256 hex digest of a token, so only the hash is ever stored."""
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -57,7 +59,7 @@ async def create_session(db: AsyncSession, user: User, settings: Settings) -> st
     token = secrets.token_urlsafe(32)
     db.add(
         AuthSession(
-            token_hash=_hash_token(token),
+            token_hash=hash_token(token),
             user_id=user.id,
             expires_at=datetime.now(UTC) + timedelta(days=settings.session_days),
         )
@@ -67,7 +69,12 @@ async def create_session(db: AsyncSession, user: User, settings: Settings) -> st
 
 async def delete_session(db: AsyncSession, token: str | None) -> None:
     if token:
-        await db.execute(delete(AuthSession).where(AuthSession.token_hash == _hash_token(token)))
+        await db.execute(delete(AuthSession).where(AuthSession.token_hash == hash_token(token)))
+
+
+async def delete_all_sessions(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Log the account out on every device, e.g. after its password was reset."""
+    await db.execute(delete(AuthSession).where(AuthSession.user_id == user_id))
 
 
 def set_session_cookie(response: Response, token: str, settings: Settings) -> None:
@@ -94,7 +101,7 @@ async def current_user(request: Request, db: DbSession) -> User:
         user = await db.scalar(
             select(User)
             .join(AuthSession, AuthSession.user_id == User.id)
-            .where(AuthSession.token_hash == _hash_token(token), AuthSession.expires_at > datetime.now(UTC))
+            .where(AuthSession.token_hash == hash_token(token), AuthSession.expires_at > datetime.now(UTC))
         )
         if user:
             return user
@@ -107,8 +114,11 @@ async def current_user(request: Request, db: DbSession) -> User:
 class LoginRateLimiter:
     """Max. `limit` Fehlversuche je E-Mail in `window` Sekunden (pro Prozess)."""
 
-    def __init__(self, limit: int = 10, window: int = 15 * 60) -> None:
-        self.limit, self.window = limit, window
+    def __init__(
+        self, limit: int = 10, window: int = 15 * 60, message: str = 'Zu viele Versuche. Bitte später erneut.'
+    ) -> None:
+        """Allow `limit` counted attempts per key within `window` seconds; `message` is the German 429 text."""
+        self.limit, self.window, self.message = limit, window, message
         self._failures: dict[str, deque[float]] = defaultdict(deque)
 
     def _prune(self, key: str) -> deque[float]:
@@ -119,13 +129,18 @@ class LoginRateLimiter:
 
     def check(self, key: str) -> None:
         if len(self._prune(key)) >= self.limit:
-            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, 'Zu viele Versuche. Bitte später erneut.')
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, self.message)
 
     def fail(self, key: str) -> None:
         self._prune(key).append(time.monotonic())
 
     def reset(self, key: str) -> None:
         self._failures.pop(key, None)
+
+    def hit(self, key: str) -> None:
+        """Count one request for `key` and raise 429 once `limit` requests fall into the window."""
+        self.check(key)
+        self.fail(key)
 
 
 # --- CSRF: Origin-Prüfung ----------------------------------------------------------------------

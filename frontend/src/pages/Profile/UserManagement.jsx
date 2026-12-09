@@ -3,10 +3,11 @@ import { useSmile } from '@/context/SmileContext';
 import { WORK_DATA_SERVICES } from '@/data/connectedServices';
 import { listAdminUsers, updateAdminUser } from '@/services/smileApi';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
+import Invitations from './Invitations';
 import styles from './UserManagement.module.css';
 
 /**
- * Admin-only section: grant work data sources and the admin role per person.
+ * Admin-only section: invite new people, grant work data sources and the admin role per person.
  * `onOwnAccessChange` runs when the own access may have changed: after a change to the own row, or on a 403
  * because another admin removed the own admin role meanwhile.
  */
@@ -72,6 +73,8 @@ export default function UserManagement({ onOwnAccessChange }) {
           einschalten.
         </p>
       </div>
+
+      <Invitations onOwnAccessChange={onOwnAccessChange} />
 
       {users === null && !error && (
         <p className="t-small c-muted" role="status">

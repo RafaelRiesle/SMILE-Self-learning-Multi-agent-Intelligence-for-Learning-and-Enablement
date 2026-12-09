@@ -41,16 +41,28 @@ function errorMessage(status, data) {
 }
 
 /* ---------- Konto ---------- */
-
-/** @returns {Promise<Me>} */
-export const register = ({ name, email, password }) =>
-  request('/auth/register', { method: 'POST', body: { name, email, password } });
-
 /** @returns {Promise<Me>} */
 export const login = ({ email, password }) => request('/auth/login', { method: 'POST', body: { email, password } });
 
+/**
+ * Prüft einen Einladungslink; 404 (ApiError), wenn er unbekannt, benutzt oder abgelaufen ist.
+ * @returns {Promise<{ email: string, expiresAt: string }>}
+ */
+export const checkInvitation = (token) => request('/auth/invitations/check', { method: 'POST', body: { token } });
+
+/** Legt das Konto aus der Einladung an und meldet an; 409, wenn es die Adresse schon gibt. @returns {Promise<Me>} */
+export const acceptInvitation = ({ token, name, password }) =>
+  request('/auth/invitations/accept', { method: 'POST', body: { token, name, password } });
+
 export const logout = () => request('/auth/logout', { method: 'POST' });
 
+
+/** Fordert eine Mail zum Zurücksetzen an; die Antwort ist für jede Adresse gleich, 429 bei zu vielen Anfragen. */
+export const requestPasswordReset = (email) => request('/auth/password-reset', { method: 'POST', body: { email } });
+
+/** Setzt das neue Passwort mit dem Token aus der Mail und meldet überall ab; 404 (ApiError) bei ungültigem Link. */
+export const confirmPasswordReset = ({ token, password }) =>
+  request('/auth/password-reset/confirm', { method: 'POST', body: { token, password } });
 /**
  * Eigenes Profil inkl. Einstellungen – null, wenn nicht angemeldet.
  * @typedef {{ id: string, email: string, name: string, position: ?string, answerStyle: ?string,
@@ -127,3 +139,29 @@ export const updateAdminUser = (id, changes) =>
  *   news: Array<{ date: ?string, title, description, url }> }>}
  */
 export const getInsights = () => request('/insights');
+
+
+
+
+/* ---------- Admin: invitations ---------- */
+
+/**
+ * One invitation that is neither accepted nor revoked; expired ones are listed too, so they can be resent.
+ * @typedef {{ id: string, email: string, createdAt: string, expiresAt: string }} Invitation
+ * @returns {Promise<Invitation[]>} newest first
+ */
+export const listInvitations = () => request('/admin/invitations');
+
+/**
+ * Invite one email address of an allowed domain; the backend mails a personal link valid for 7 days.
+ * Errors: 400 domain not allowed, 409 account or open invitation exists, 503 mail failed.
+ * @returns {Promise<Invitation>}
+ */
+export const createInvitation = (email) => request('/admin/invitations', { method: 'POST', body: { email } });
+
+/** Mail a new link with a new 7-day validity; the old link stops working. @returns {Promise<Invitation>} */
+export const resendInvitation = (id) =>
+  request(`/admin/invitations/${encodeURIComponent(id)}/resend`, { method: 'POST' });
+
+/** Revoke an open invitation so its link can no longer create an account. */
+export const revokeInvitation = (id) => request(`/admin/invitations/${encodeURIComponent(id)}`, { method: 'DELETE' });

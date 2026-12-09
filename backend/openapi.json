@@ -1123,34 +1123,6 @@
         "title": "PasswordResetRequest",
         "type": "object"
       },
-      "RegisterRequest": {
-        "properties": {
-          "email": {
-            "format": "email",
-            "title": "Email",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
-          "password": {
-            "maxLength": 128,
-            "minLength": 10,
-            "title": "Password",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "email",
-          "password"
-        ],
-        "title": "RegisterRequest",
-        "type": "object"
-      },
       "ServiceInfo": {
         "description": "Describe one data source: reachable by the agent and granted to the current user.",
         "properties": {
@@ -1238,7 +1210,7 @@
   "paths": {
     "/api/admin/invitations": {
       "get": {
-        "description": "List invitations that are neither accepted nor revoked (stub until AGALL-111).",
+        "description": "List invitations that are neither accepted nor revoked, expired ones included, newest first.",
         "operationId": "list_invitations_api_admin_invitations_get",
         "responses": {
           "200": {
@@ -1265,7 +1237,7 @@
         ]
       },
       "post": {
-        "description": "Invite one email address of an allowed domain (stub until AGALL-111).",
+        "description": "Invite one email address of an allowed domain and send the personal link.",
         "operationId": "create_invitation_api_admin_invitations_post",
         "requestBody": {
           "content": {
@@ -1288,8 +1260,14 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "description": "The domain is not in INVITE_DOMAINS (\"Diese Adresse liegt nicht in einer erlaubten Domain.\")."
+          },
           "403": {
             "description": "The logged-in user is not an admin (\"Nur für Admins.\")."
+          },
+          "409": {
+            "description": "An account or an open invitation already exists for this email."
           },
           "422": {
             "content": {
@@ -1300,6 +1278,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "The mail could not be sent; nothing was changed."
           }
         },
         "summary": "Create Invitation",
@@ -1310,7 +1291,7 @@
     },
     "/api/admin/invitations/{invitation_id}": {
       "delete": {
-        "description": "Revoke an open invitation so its link no longer works (stub until AGALL-111).",
+        "description": "Revoke an open invitation so its link no longer works.",
         "operationId": "revoke_invitation_api_admin_invitations__invitation_id__delete",
         "parameters": [
           {
@@ -1331,6 +1312,9 @@
           "403": {
             "description": "The logged-in user is not an admin (\"Nur für Admins.\")."
           },
+          "404": {
+            "description": "No open invitation with this id (\"Einladung nicht gefunden.\")."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1350,7 +1334,7 @@
     },
     "/api/admin/invitations/{invitation_id}/resend": {
       "post": {
-        "description": "Send a new link for an open invitation and invalidate the old one (stub until AGALL-111).",
+        "description": "Send a new link for an open invitation and invalidate the old one.",
         "operationId": "resend_invitation_api_admin_invitations__invitation_id__resend_post",
         "parameters": [
           {
@@ -1378,6 +1362,9 @@
           "403": {
             "description": "The logged-in user is not an admin (\"Nur für Admins.\")."
           },
+          "404": {
+            "description": "No open invitation with this id (\"Einladung nicht gefunden.\")."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1387,6 +1374,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "The mail could not be sent; nothing was changed."
           }
         },
         "summary": "Resend Invitation",
@@ -1489,7 +1479,7 @@
     },
     "/api/auth/invitations/accept": {
       "post": {
-        "description": "Create an account from a valid invitation and log it in (stub until AGALL-112).",
+        "description": "Create the invited person's account from a valid link, log it in and return its profile.",
         "operationId": "accept_invitation_api_auth_invitations_accept_post",
         "requestBody": {
           "content": {
@@ -1512,6 +1502,12 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "description": "The link is unknown, used, revoked or expired (\"Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.\")."
+          },
+          "409": {
+            "description": "An account with the invited email already exists (\"Für diese Adresse gibt es schon ein Konto. Melde dich an.\")."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1531,7 +1527,7 @@
     },
     "/api/auth/invitations/check": {
       "post": {
-        "description": "Tell whether an invitation link is still valid and for which email (stub until AGALL-112).",
+        "description": "Tell the registration page which email a valid invitation link is for and until when it works.",
         "operationId": "check_invitation_api_auth_invitations_check_post",
         "requestBody": {
           "content": {
@@ -1553,6 +1549,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "The link is unknown, used, revoked or expired (\"Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.\")."
           },
           "422": {
             "content": {
@@ -1628,7 +1627,7 @@
     },
     "/api/auth/password-reset": {
       "post": {
-        "description": "Send a reset mail if the email belongs to an account; answer the same either way (stub until AGALL-113).",
+        "description": "Send a reset mail if the email belongs to an account; answer the same either way.",
         "operationId": "request_password_reset_api_auth_password_reset_post",
         "requestBody": {
           "content": {
@@ -1658,6 +1657,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "More than 3 requests for this email within one hour (\"Zu viele Anfragen. Bitte versuch es später noch einmal.\")."
           }
         },
         "summary": "Request Password Reset",
@@ -1668,7 +1670,7 @@
     },
     "/api/auth/password-reset/confirm": {
       "post": {
-        "description": "Set a new password with a valid reset token and log out every session (stub until AGALL-113).",
+        "description": "Set a new password with a valid reset link and log the account out on every device.",
         "operationId": "confirm_password_reset_api_auth_password_reset_confirm_post",
         "requestBody": {
           "content": {
@@ -1684,6 +1686,9 @@
           "204": {
             "description": "Successful Response"
           },
+          "404": {
+            "description": "The link is unknown, used or expired (\"Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an.\")."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1696,48 +1701,6 @@
           }
         },
         "summary": "Confirm Password Reset",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
-    "/api/auth/register": {
-      "post": {
-        "description": "Create an account, log it in and return its profile.",
-        "operationId": "register_api_auth_register_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MeResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Register",
         "tags": [
           "auth"
         ]

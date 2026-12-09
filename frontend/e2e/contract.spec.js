@@ -11,7 +11,18 @@ import { expect, test } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { WORK_DATA_IDS } from '../src/data/connectedServices.js';
-import { ADMIN_USER, ME, MOCK_ROUTES, VALID_TOKEN, WORK_DATA_SERVICES, findRoute, matchesTemplate } from './mockApi';
+import {
+  ADMIN_USER,
+  INVITATION,
+  ME,
+  MOCK_ROUTES,
+  RATE_LIMITED_EMAIL,
+  TAKEN_TOKEN,
+  VALID_TOKEN,
+  WORK_DATA_SERVICES,
+  findRoute,
+  matchesTemplate,
+} from './mockApi';
 
 const PASSWORD = 'sehr-geheim-123';
 const openapi = JSON.parse(readFileSync(new URL('../../backend/openapi.json', import.meta.url), 'utf8'));
@@ -35,6 +46,10 @@ const validateError = ajv.compile({
   properties: { detail: { type: 'string' } },
 });
 
+// A well-formed token that no invitation has: unknown, used, revoked or expired all look the same (AGALL-112).
+const UNKNOWN_TOKEN = 'unbekannter-token-0123456789';
+
+
 // Request bodies every entry with a documented request body is called with (good and bad case).
 const SAMPLE_BODIES = {
   'POST /api/auth/login': [
@@ -42,13 +57,18 @@ const SAMPLE_BODIES = {
     { email: ME.email, password: 'falsches-passwort' },
   ],
   'PATCH /api/admin/users/{user_id}': [{ grantedServices: ['jira', 'confluence'] }, { isAdmin: true }],
-  'POST /api/admin/invitations': [{ email: 'neu@example.com' }],
-  'POST /api/auth/invitations/check': [{ token: VALID_TOKEN }],
+  'POST /api/admin/invitations': [{ email: 'neu@example.com' }, { email: ME.email }, { email: 'jemand@fremd.org' }],
+  'POST /api/auth/invitations/check': [{ token: VALID_TOKEN }, { token: UNKNOWN_TOKEN }],
   'POST /api/auth/invitations/accept': [
     { token: VALID_TOKEN, name: 'Neu', password: PASSWORD, privacyAccepted: true },
+    { token: UNKNOWN_TOKEN, name: 'Neu', password: PASSWORD },
+    { token: TAKEN_TOKEN, name: 'Neu', password: PASSWORD },
   ],
-  'POST /api/auth/password-reset': [{ email: ME.email }],
-  'POST /api/auth/password-reset/confirm': [{ token: VALID_TOKEN, password: PASSWORD }],
+  'POST /api/auth/password-reset': [{ email: ME.email }, { email: RATE_LIMITED_EMAIL }],
+  'POST /api/auth/password-reset/confirm': [
+    { token: VALID_TOKEN, password: PASSWORD },
+    { token: UNKNOWN_TOKEN, password: PASSWORD },
+  ],
   'POST /api/me/password': [{ currentPassword: PASSWORD, newPassword: 'noch-geheimer-456' }],
   'POST /api/me/delete': [{ password: PASSWORD }],
 };
@@ -223,4 +243,43 @@ test('mock answers the AGALL-109 routes like the backend: 401 logged out, 403 fo
   expect(statusOf('POST', '/api/admin/invitations', admin, { email: 'neu@example.com' })).toBe(201);
   expect(statusOf('POST', '/api/me/password', loggedOut, { currentPassword: 'x', newPassword: PASSWORD })).toBe(401);
   expect(statusOf('POST', '/api/me/delete', loggedOut, { password: 'x' })).toBe(401);
+});
+
+
+
+test('mock answers invitation links like the backend: 404 for an unknown token, 409 for an existing account', () => {
+  const answerOf = (path, body) =>
+    findRoute('POST', path).handle({ session: { loggedIn: false, isAdmin: false }, body, password: PASSWORD });
+  const accept = (token) => answerOf('/api/auth/invitations/accept', { token, name: 'Neu', password: PASSWORD });
+
+  expect(answerOf('/api/auth/invitations/check', { token: VALID_TOKEN })).toEqual([
+    200,
+    { email: INVITATION.email, expiresAt: INVITATION.expiresAt },
+  ]);
+  expect(answerOf('/api/auth/invitations/check', { token: UNKNOWN_TOKEN })[0]).toBe(404);
+  expect(accept(UNKNOWN_TOKEN)[0]).toBe(404);
+  expect(accept(TAKEN_TOKEN)[0]).toBe(409);
+  const [status, me] = accept(VALID_TOKEN);
+  expect(status).toBe(201);
+  expect(me).toMatchObject({ email: INVITATION.email, name: 'Neu', onboarded: false, isAdmin: false });
+});
+
+test('openapi.json has no open registration any more (AGALL-112)', () => {
+  expect(openapi.paths['/api/auth/register']).toBeUndefined();
+});
+
+
+test('mock answers password reset like the backend: 429 when limited, 404 for an unknown link, then logged out', () => {
+  const answerOf = (path, body, session = { loggedIn: true, isAdmin: false }) =>
+    findRoute('POST', path).handle({ session, body, password: PASSWORD });
+
+  expect(answerOf('/api/auth/password-reset', { email: 'niemand@example.com' })).toEqual([202, null]);
+  expect(answerOf('/api/auth/password-reset', { email: RATE_LIMITED_EMAIL })[0]).toBe(429);
+  expect(answerOf('/api/auth/password-reset/confirm', { token: UNKNOWN_TOKEN, password: PASSWORD })[0]).toBe(404);
+
+  const session = { loggedIn: true, isAdmin: false };
+  expect(answerOf('/api/auth/password-reset/confirm', { token: VALID_TOKEN, password: PASSWORD }, session)).toEqual([
+    204,
+  ]);
+  expect(session.loggedIn).toBe(false);
 });

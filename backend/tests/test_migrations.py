@@ -114,3 +114,49 @@ def test_downgrade_from_0004_removes_new_tables(migrations: MigrationRunner) -> 
     columns = execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'users'")
     assert ('privacy_accepted_at',) not in columns
     assert table_exists('admin_audit_log')  # 0003 is untouched
+
+
+ALEX = '00000000-0000-0000-0000-000000000001'
+INVITATION = '00000000-0000-0000-0000-000000000010'
+
+
+def test_upgrade_to_0005_keeps_existing_audit_rows(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0004')
+    execute(f"INSERT INTO users (id, email, password_hash, name) VALUES ('{ALEX}', 'alex@example.com', 'x', 'Alex')")
+    execute(
+        'INSERT INTO admin_audit_log (actor_id, target_user_id, action, old_value, new_value) '
+        f"VALUES (NULL, '{ALEX}', 'admin_role', false, true)"
+    )
+
+    migrations.run('upgrade', '0005')
+
+    rows = execute(
+        'SELECT actor_id, target_user_id::text, action, old_value, new_value, invitation_id FROM admin_audit_log'
+    )
+    assert rows == [(None, ALEX, 'admin_role', False, True, None)]
+
+
+def test_downgrade_from_0005_removes_invitation_id(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0005')
+
+    migrations.run('downgrade', '-1')
+
+    columns = execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'admin_audit_log'")
+    assert ('invitation_id',) not in columns
+    assert table_exists('invitations')  # 0004 is untouched
+
+
+def test_deleting_invitation_keeps_audit_row(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0005')
+    execute(
+        'INSERT INTO invitations (id, email, token_hash, expires_at) '
+        f"VALUES ('{INVITATION}', 'neu@example.com', '{'a' * 64}', now() + interval '7 days')"
+    )
+    execute(
+        'INSERT INTO admin_audit_log (action, old_value, new_value, invitation_id) '
+        f"VALUES ('invitation_sent', false, true, '{INVITATION}')"
+    )
+
+    execute(f"DELETE FROM invitations WHERE id = '{INVITATION}'")
+
+    assert execute('SELECT action, invitation_id FROM admin_audit_log') == [('invitation_sent', None)]

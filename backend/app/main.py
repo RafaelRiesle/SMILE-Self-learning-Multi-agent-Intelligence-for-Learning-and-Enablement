@@ -1,7 +1,7 @@
 """
 FastAPI-App für das SMILE-Frontend (Login, Profil, Verläufe). Die KI-Arbeit macht der Agent-Service.
 
-  POST   /api/auth/register | /api/auth/login | /api/auth/logout
+  POST   /api/auth/login | /api/auth/logout   (accounts only from invitations, see below)
   GET    /api/me            PATCH /api/me          POST /api/methods/applied
   POST   /api/chat
   GET    /api/conversations GET/DELETE /api/conversations/{id}
@@ -28,6 +28,7 @@ from .agent_client import AgentClient, AgentError
 from .db import DbSession, make_engine, make_sessionmaker
 from .insights import InsightsService
 from .mail import Mailer, MailError, SmtpMailer
+from .password_reset import RESET_REQUESTS_PER_HOUR, TOO_MANY_RESETS
 from .routers import admin, auth, chat, conversations, insights, invitations, me
 from .schemas import ServiceInfo
 from .security import CurrentUser, LoginRateLimiter, OriginCheckMiddleware
@@ -51,6 +52,7 @@ def create_app(
         app.state.settings = settings
         app.state.sessionmaker = make_sessionmaker(engine)
         app.state.login_limiter = LoginRateLimiter()
+        app.state.reset_limiter = LoginRateLimiter(RESET_REQUESTS_PER_HOUR, 60 * 60, TOO_MANY_RESETS)
         app.state.mailer = mailer
         app.state.agent = AgentClient(
             settings.agent_url, settings.agent_token, settings.agent_timeout, transport=agent_transport

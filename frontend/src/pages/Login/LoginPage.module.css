@@ -40,15 +40,15 @@
   gap: var(--space-16);
 }
 
-.switch:hover {
-  text-decoration: underline;
-}
-
 .greeting {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
 }
+.forgot {
+  align-self: flex-end;
+}
+
 
 .submit {
   width: 100%;

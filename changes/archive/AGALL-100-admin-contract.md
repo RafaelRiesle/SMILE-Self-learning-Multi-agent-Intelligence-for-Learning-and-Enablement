@@ -42,8 +42,10 @@ sources and the audit log, so AGALL-101 (backend) and AGALL-102 (frontend) can s
 New aliases:
 
 ```python
-WorkDataServiceId = Literal['outlook', 'calendar', 'jira', 'confluence']  # ADR 0003; must be a subset of ServiceId
-AuditAction = Literal['service_grant', 'admin_role']
+WorkDataServiceId = Literal[
+    "outlook", "calendar", "jira", "confluence"
+]  # ADR 0003; must be a subset of ServiceId
+AuditAction = Literal["service_grant", "admin_role"]
 ```
 
 Changed models:
@@ -55,16 +57,19 @@ Changed models:
 New models:
 
 ```python
-class AdminUserSummary(CamelModel):        # one row in "Nutzerverwaltung"
+class AdminUserSummary(CamelModel):  # one row in "Nutzerverwaltung"
     id: uuid.UUID
     email: str
     name: str
     is_admin: bool
     granted_services: list[WorkDataServiceId]
 
-class AdminUserUpdate(CamelModel):         # all fields optional, only set fields change
+
+class AdminUserUpdate(CamelModel):  # all fields optional, only set fields change
     is_admin: bool | None = None
-    granted_services: list[WorkDataServiceId] | None = None   # replaces the whole set, like MeUpdate.enabled_services
+    granted_services: list[WorkDataServiceId] | None = (
+        None  # replaces the whole set, like MeUpdate.enabled_services
+    )
 ```
 
 After the AI review: both fields are `X | SkipJsonSchema[None]`, so `openapi.json` documents no `null`; an explicit

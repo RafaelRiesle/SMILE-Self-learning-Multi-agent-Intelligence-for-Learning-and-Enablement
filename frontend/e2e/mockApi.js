@@ -42,11 +42,42 @@ export const INVITATION = {
 /** Sample token from an invitation or reset link (20 to 128 characters, like Token in schemas.py). */
 export const VALID_TOKEN = 'gueltiger-token-0123456789abcdef';
 
+/** Invitation token whose address already has an account: check answers 200, accept 409 (AGALL-112). */
+export const TAKEN_TOKEN = 'konto-existiert-0123456789abcdef';
+
+/** The only tokens the mock knows; any other token counts as unknown, used, revoked or expired. */
+const INVITATION_TOKENS = [VALID_TOKEN, TAKEN_TOKEN];
+
+const INVALID_INVITATION = [
+  404,
+  { detail: 'Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.' },
+];
+
+/** Address whose reset requests the mock treats as over the limit (3 per hour in the backend): 429 (AGALL-113). */
+export const RATE_LIMITED_EMAIL = 'zu-oft@example.com';
+
+const INVALID_RESET = [
+  404,
+  { detail: 'Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an.' },
+];
+
 const NOT_LOGGED_IN = [401, { detail: 'Nicht angemeldet.' }];
 const NOT_ADMIN = [403, { detail: 'Nur für Admins.' }];
 
-/** The /api/me answer for the session: ME with the session's admin role. */
-const meOf = (session) => ({ ...ME, isAdmin: session.isAdmin });
+/** The /api/me answer for the session: ME with the session's admin role and the account from an accepted link. */
+const meOf = (session) => ({ ...ME, ...session.account, isAdmin: session.isAdmin });
+
+/** Answer POST /api/auth/invitations/accept like the backend: log in a new, not onboarded account or 404/409. */
+function acceptInvitation(session, body) {
+  if (!INVITATION_TOKENS.includes(body?.token)) return INVALID_INVITATION;
+  if (body.token === TAKEN_TOKEN) return [409, { detail: 'Für diese Adresse gibt es schon ein Konto. Melde dich an.' }];
+  Object.assign(session, {
+    loggedIn: true,
+    isAdmin: false,
+    account: { email: INVITATION.email, name: body.name, onboarded: false },
+  });
+  return [201, meOf(session)];
+}
 
 /** 401 if logged out, 403 if not an admin, otherwise the result of `answer()`. */
 const asAdmin = (session, answer) => {
@@ -56,6 +87,20 @@ const asAdmin = (session, answer) => {
 
 /** A 422 answer in FastAPI's shape for a request body field at `field`. */
 const invalid = (field, msg) => [422, { detail: [{ loc: ['body', field], msg, type: 'value_error' }] }];
+
+/** Domain the mock lets admins invite, like INVITE_DOMAINS=example.com in the backend. */
+export const INVITE_DOMAIN = 'example.com';
+
+/** Answer POST /api/admin/invitations like the backend: 409 for an existing account, 400 for another domain. */
+const inviteByEmail = (email) => {
+  if (email === ME.email || email === ADMIN_USER.email) {
+    return [409, { detail: 'Für diese Adresse gibt es schon ein Konto.' }];
+  }
+  if (!email?.endsWith(`@${INVITE_DOMAIN}`)) {
+    return [400, { detail: 'Diese Adresse liegt nicht in einer erlaubten Domain.' }];
+  }
+  return [201, { ...INVITATION, email }];
+};
 
 /**
  * Answer an AdminUserUpdate body like the backend: 422 if the body is not a JSON object, for an explicit null or a
@@ -88,7 +133,7 @@ const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [],
 /**
  * Every mocked endpoint: method, path as in backend/openapi.json (templates like `{id}` allowed) and
  * `handle({ session, body, password })`, which returns `[status, json]` and may change `session`
- * (`{ loggedIn, isAdmin }`).
+ * (`{ loggedIn, isAdmin, account }`).
  * e2e/contract.spec.js validates every entry against backend/openapi.json.
  */
 export const MOCK_ROUTES = [
@@ -127,8 +172,8 @@ export const MOCK_ROUTES = [
     path: '/api/admin/users/{user_id}',
     handle: ({ session, body }) => asAdmin(session, () => updateAdminUser(body)),
   },
-    // Invitations, password reset and account (AGALL-109). The backend answers 501 until AGALL-111 to AGALL-115;
-  // the mock already answers like the finished endpoints, so the frontend can be built against the contract.
+  // Invitations (AGALL-111), invitation links (AGALL-112) and password reset (AGALL-113) are live in the backend.
+  // The account endpoints (AGALL-109) answer 501 until AGALL-114 and AGALL-115; the mock already answers like them.
   {
     method: 'GET',
     path: '/api/admin/invitations',
@@ -137,7 +182,7 @@ export const MOCK_ROUTES = [
   {
     method: 'POST',
     path: '/api/admin/invitations',
-    handle: ({ session }) => asAdmin(session, () => [201, INVITATION]),
+    handle: ({ session, body }) => asAdmin(session, () => inviteByEmail(body?.email)),
   },
   {
     method: 'POST',
@@ -152,20 +197,35 @@ export const MOCK_ROUTES = [
   {
     method: 'POST',
     path: '/api/auth/invitations/check',
-    handle: () => [200, { email: INVITATION.email, expiresAt: INVITATION.expiresAt }],
+    handle: ({ body }) =>
+      INVITATION_TOKENS.includes(body?.token)
+        ? [200, { email: INVITATION.email, expiresAt: INVITATION.expiresAt }]
+        : INVALID_INVITATION,
   },
   {
     method: 'POST',
     path: '/api/auth/invitations/accept',
-    handle: ({ session }) => {
-      session.loggedIn = true;
-      return [201, meOf(session)];
-    },
+    handle: ({ session, body }) => acceptInvitation(session, body),
   },
   // FastAPI sends the body null with 202 (the endpoint returns None).
-  { method: 'POST', path: '/api/auth/password-reset', handle: () => [202, null] },
-  { method: 'POST', path: '/api/auth/password-reset/confirm', handle: () => [204] },
   {
+    method: 'POST',
+    path: '/api/auth/password-reset',
+    handle: ({ body }) =>
+      body?.email === RATE_LIMITED_EMAIL
+        ? [429, { detail: 'Zu viele Anfragen. Bitte versuch es später noch einmal.' }]
+        : [202, null],
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/password-reset/confirm',
+    handle: ({ session, body }) => {
+      if (body?.token !== VALID_TOKEN) return INVALID_RESET;
+      session.loggedIn = false; // the backend ends every session of the account
+      return [204];
+    },
+  },
+    {
     method: 'POST',
     path: '/api/me/password',
     handle: ({ session }) => (session.loggedIn ? [204] : NOT_LOGGED_IN),

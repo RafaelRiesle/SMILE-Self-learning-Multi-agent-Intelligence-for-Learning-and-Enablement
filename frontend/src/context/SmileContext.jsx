@@ -68,7 +68,12 @@ export function SmileProvider({ children }) {
   const actions = useMemo(
     () => ({
       login: async (credentials) => applyMe(await api.login(credentials)),
-      register: async (data) => applyMe(await api.register(data)),
+      acceptInvitation: async (data) => applyMe(await api.acceptInvitation(data)),
+      /** The backend ends every session of the account, this one included. */
+      resetPassword: async (data) => {
+        await api.confirmPasswordReset(data);
+        applyMe(null);
+      },
       logout: async () => {
         await api.logout().catch(() => {});
         applyMe(null);
