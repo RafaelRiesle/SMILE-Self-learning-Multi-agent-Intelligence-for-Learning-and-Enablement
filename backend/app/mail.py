@@ -9,7 +9,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import make_msgid
+from typing import Annotated
 
+from fastapi import Depends, Request
 from pydantic import SecretStr
 
 from .settings import Settings
@@ -113,3 +115,12 @@ class SmtpMailer(Mailer):
     def _sender_domain(self) -> str:
         """Return the domain of the sender address, e.g. smile-team.online."""
         return self._sender.rsplit('@', 1)[-1].rstrip('>').strip()
+
+
+def get_mailer(request: Request) -> Mailer:
+    """Return the app's mailer (FastAPI dependency), so endpoints never build their own."""
+    return request.app.state.mailer
+
+
+# Short form for endpoints:  async def endpoint(mailer: MailerDep): ...
+MailerDep = Annotated[Mailer, Depends(get_mailer)]

@@ -19,6 +19,7 @@ from sqlalchemy.sql.expression import Executable
 
 from app import models  # noqa: F401
 from app.db import Base, make_engine, make_sessionmaker
+from app.mail import Mail, Mailer, MailError
 from app.main import create_app
 from app.settings import Settings
 
@@ -89,6 +90,26 @@ class FakeAgent:
         return self.requests[-1]
 
 
+class FakeMailer(Mailer):
+    """Keep mails in a list instead of sending them; `down` simulates an unreachable mail server."""
+
+    def __init__(self) -> None:
+        """Start with no mails and a working server."""
+        self.sent: list[Mail] = []
+        self.down = False
+
+    async def send(self, mail: Mail) -> None:
+        """Record the mail, or fail like SmtpMailer does when the server is down."""
+        if self.down:
+            raise MailError
+        self.sent.append(mail)
+
+    @property
+    def last(self) -> Mail:
+        """Return the mail sent last."""
+        return self.sent[-1]
+
+
 async def _reset_db() -> None:
     engine = make_engine(TEST_DB_URL)
     async with engine.begin() as conn:
@@ -113,13 +134,20 @@ def agent() -> FakeAgent:
 
 
 @pytest.fixture
-def make_client(settings, agent):
+def mailer() -> FakeMailer:
+    return FakeMailer()
+
+
+@pytest.fixture
+def make_client(settings, agent, mailer):
     """Erzeugt eine frische App-Instanz (gleiche DB) – mehrfach aufrufbar, z. B. für „Neustart"."""
     asyncio.run(_reset_db())
     clients: list[TestClient] = []
 
     def factory() -> TestClient:
-        client = TestClient(create_app(settings=settings, agent_transport=httpx.MockTransport(agent.handler)))
+        client = TestClient(
+            create_app(settings=settings, agent_transport=httpx.MockTransport(agent.handler), mailer=mailer)
+        )
         client.__enter__()
         clients.append(client)
         return client

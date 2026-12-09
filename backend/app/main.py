@@ -20,12 +20,14 @@ import logging
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from .access import SERVICE_LABELS, ServiceAccess
 from .agent_client import AgentClient, AgentError
 from .db import DbSession, make_engine, make_sessionmaker
 from .insights import InsightsService
+from .mail import Mailer, MailError, SmtpMailer
 from .routers import admin, auth, chat, conversations, insights, invitations, me
 from .schemas import ServiceInfo
 from .security import CurrentUser, LoginRateLimiter, OriginCheckMiddleware
@@ -34,9 +36,14 @@ from .settings import Settings, get_settings
 log = logging.getLogger('smile')
 
 
-def create_app(settings: Settings | None = None, agent_transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
-    """agent_transport: nur für Tests (Fake-Agent statt echtem HTTP)."""
+def create_app(
+    settings: Settings | None = None,
+    agent_transport: httpx.AsyncBaseTransport | None = None,
+    mailer: Mailer | None = None,
+) -> FastAPI:
+    """Build the app; agent_transport and mailer are only passed by tests (fakes instead of network)."""
     settings = settings or get_settings()
+    mailer = mailer or SmtpMailer.from_settings(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -44,6 +51,7 @@ def create_app(settings: Settings | None = None, agent_transport: httpx.AsyncBas
         app.state.settings = settings
         app.state.sessionmaker = make_sessionmaker(engine)
         app.state.login_limiter = LoginRateLimiter()
+        app.state.mailer = mailer
         app.state.agent = AgentClient(
             settings.agent_url, settings.agent_token, settings.agent_timeout, transport=agent_transport
         )
@@ -99,6 +107,11 @@ def create_app(settings: Settings | None = None, agent_transport: httpx.AsyncBas
             )
             for sid, label in SERVICE_LABELS.items()
         ]
+
+    @app.exception_handler(MailError)
+    async def mail_failed(request: Request, exc: MailError) -> JSONResponse:
+        """Answer every failed mail with 503 and the German message, so endpoints need no try/except."""
+        return JSONResponse({'detail': str(exc)}, status_code=503)
 
     return app
 
