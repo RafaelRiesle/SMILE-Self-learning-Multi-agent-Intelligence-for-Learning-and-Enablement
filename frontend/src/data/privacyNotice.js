@@ -32,7 +32,8 @@ export const SECTIONS = [
     heading: 'Arbeitsdaten',
     paragraphs: [
       'Zugriff auf Arbeitsdaten wie Jira oder Confluence ist zunächst ausgeschaltet. Nur eine Administratorin oder ein ' +
-        'Administrator kann ihn für dich und eine bestimmte Datenquelle einschalten. SMILE liest diese Daten nur und ändert nichts.',
+        'Administrator kann ihn für dich und eine bestimmte Datenquelle einschalten. SMILE liest diese Daten nur und ändert nichts. ' +
+        'Ist der Zugriff eingeschaltet, gehen die gelesenen Inhalte ebenfalls an DeepSeek, damit SMILE antworten kann.',
     ],
   },
   {

@@ -14,8 +14,9 @@ const MIN_PASSWORD = 10;
 const INVALID_LINK = 'Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.';
 
 /**
- * Konto aus dem Einladungslink anlegen (AGALL-112), erst nach bestätigtem Datenschutzhinweis (AGALL-116). Der Token steht im Fragment (`/einladung#<token>`),
- * damit er nicht in Server-Logs landet, und wird nach dem Lesen aus der Adresszeile entfernt.
+ * Create an account from the invitation link (AGALL-112), only after the privacy notice is confirmed (AGALL-116).
+ * The token is in the fragment (`/einladung#<token>`) so it stays out of server logs, and is removed from the
+ * address bar once read.
  */
 export default function InvitationPage() {
   const { acceptInvitation } = useSmile();
