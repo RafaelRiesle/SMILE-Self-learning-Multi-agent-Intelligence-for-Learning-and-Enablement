@@ -54,6 +54,7 @@ class User(Base):
     answer_style: Mapped[AnswerStyle | None] = mapped_column(String(32))
     update_day: Mapped[Weekday | None] = mapped_column(String(16))
     onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    privacy_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Benachrichtigungen
     notifications_allowed: Mapped[bool] = mapped_column(default=False, server_default=false())
