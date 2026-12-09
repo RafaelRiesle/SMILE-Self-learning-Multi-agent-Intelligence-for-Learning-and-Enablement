@@ -7,6 +7,13 @@ services:
     networks: [mcp, dev]
   web:
     ports: ["127.0.0.1:${WEB_PORT:-8080}:80"]
+  
+  # Catches every mail locally (ADR 0004): web UI http://localhost:8025, SMTP on localhost:1025 for uv-run backends.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+    networks: [mail]
+    restart: unless-stopped
 
 networks:
   dev: {}
