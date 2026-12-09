@@ -22,8 +22,12 @@ ServiceId = Literal['artificial_analysis', 'outlook', 'calendar', 'jira', 'confl
 WorkDataServiceId = Literal['outlook', 'calendar', 'jira', 'confluence']
 WORK_DATA_SERVICES: frozenset[WorkDataServiceId] = frozenset(get_args(WorkDataServiceId))
 # What an admin_audit_log row records: a granted/revoked data source, a granted/revoked admin role,
-# or a deleted account (old_value True -> new_value False).
-AuditAction = Literal['service_grant', 'admin_role', 'account_deleted']
+# a deleted account (old_value True -> new_value False) or an invitation action (AGALL-117).
+# Invitation rows have target_user_id NULL (no account yet) and invitation_id set:
+#   invitation_sent False -> True, invitation_resent True -> True, invitation_revoked True -> False.
+AuditAction = Literal[
+    'service_grant', 'admin_role', 'account_deleted', 'invitation_sent', 'invitation_resent', 'invitation_revoked'
+]
 Rhythm = Literal['event', 'hourly', 'daily']
 DetailLevel = Literal['short', 'reasoned']
 Scenario = Literal['mail', 'termin']
