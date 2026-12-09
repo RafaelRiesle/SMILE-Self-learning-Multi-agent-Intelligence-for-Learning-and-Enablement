@@ -1,6 +1,7 @@
 /** Alle URL-Pfade an einer Stelle. */
 export const ROUTES = {
   login: '/login',
+  invitation: '/einladung',
   onboarding: '/einrichtung',
   home: '/',
   chat: '/chat',

@@ -68,7 +68,7 @@ export function SmileProvider({ children }) {
   const actions = useMemo(
     () => ({
       login: async (credentials) => applyMe(await api.login(credentials)),
-      register: async (data) => applyMe(await api.register(data)),
+      acceptInvitation: async (data) => applyMe(await api.acceptInvitation(data)),
       logout: async () => {
         await api.logout().catch(() => {});
         applyMe(null);

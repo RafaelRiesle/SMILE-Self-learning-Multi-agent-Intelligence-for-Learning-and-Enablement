@@ -8,17 +8,14 @@ import { FullPageLoader } from '@/components/layout/RouteGuards';
 import logoUrl from '@/assets/brand/smile-logo.svg';
 import styles from './LoginPage.module.css';
 
-const MIN_PASSWORD = 10;
-
 /**
- * Figma: „Login" – erweitert um E-Mail + Passwort und eine Registrieren-Ansicht,
- * damit mehrere Nutzer:innen eigene, geschützte Verläufe haben.
+ * Figma: „Login" – erweitert um E-Mail + Passwort, damit mehrere Nutzer:innen eigene, geschützte Verläufe haben.
+ * Konten entstehen nur über einen Einladungslink (AGALL-112, siehe InvitationPage).
  */
 export default function LoginPage() {
-  const { status, onboarded, login, register } = useSmile();
+  const { status, onboarded, login } = useSmile();
   const location = useLocation();
-  const [mode, setMode] = useState('login'); // 'login' | 'register'
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -28,17 +25,8 @@ export default function LoginPage() {
     return <Navigate to={target} replace />;
   }
 
-  const isRegister = mode === 'register';
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const canSubmit =
-    form.email.trim() &&
-    form.password &&
-    (!isRegister || (form.name.trim() && form.password.length >= MIN_PASSWORD));
-
-  const switchMode = () => {
-    setMode(isRegister ? 'login' : 'register');
-    setError('');
-  };
+  const canSubmit = form.email.trim() && form.password;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -46,11 +34,7 @@ export default function LoginPage() {
     setSubmitting(true);
     setError('');
     try {
-      if (isRegister) {
-        await register({ name: form.name.trim(), email: form.email.trim(), password: form.password });
-      } else {
-        await login({ email: form.email.trim(), password: form.password });
-      }
+      await login({ email: form.email.trim(), password: form.password });
       // Weiterleitung übernimmt der <Navigate> oben, sobald status === 'ready'
     } catch (err) {
       setError(err.message);
@@ -68,22 +52,11 @@ export default function LoginPage() {
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <div className={styles.greeting}>
             <p className="t-label c-muted">Learning &amp; Enablement</p>
-            <h1 className="t-title c-ink">{isRegister ? 'Konto erstellen' : 'Willkommen bei SMILE'}</h1>
+            <h1 className="t-title c-ink">Willkommen bei SMILE</h1>
             <p className="t-body c-muted">Dein Begleiter für mehr KI im Arbeitsalltag.</p>
           </div>
 
           <div className={styles.fields}>
-            {isRegister && (
-              <TextField
-                label="Dein Name"
-                hint="Für den Einstieg genügt dein Vorname."
-                placeholder="Wie heißt du?"
-                size="lg"
-                autoComplete="given-name"
-                value={form.name}
-                onChange={set('name')}
-              />
-            )}
             <TextField
               label="E-Mail"
               type="email"
@@ -97,9 +70,8 @@ export default function LoginPage() {
             <TextField
               label="Passwort"
               type="password"
-              hint={isRegister ? `Mindestens ${MIN_PASSWORD} Zeichen.` : undefined}
               size="lg"
-              autoComplete={isRegister ? 'new-password' : 'current-password'}
+              autoComplete="current-password"
               value={form.password}
               onChange={set('password')}
             />
@@ -112,15 +84,10 @@ export default function LoginPage() {
           )}
 
           <Button type="submit" className={styles.submit} disabled={!canSubmit || submitting}>
-            {submitting ? 'Einen Moment …' : isRegister ? 'Konto erstellen' : 'Anmelden'}
+            {submitting ? 'Einen Moment …' : 'Anmelden'}
           </Button>
 
-          <p className={`t-small c-muted ${styles.center}`}>
-            {isRegister ? 'Schon ein Konto? ' : 'Neu bei SMILE? '}
-            <button type="button" className={`t-label c-akzent ${styles.switch}`} onClick={switchMode}>
-              {isRegister ? 'Anmelden' : 'Konto erstellen'}
-            </button>
-          </p>
+          <p className={`t-small c-muted ${styles.center}`}>Neu bei SMILE? Du bekommst eine Einladung per E-Mail.</p>
         </form>
       </main>
 

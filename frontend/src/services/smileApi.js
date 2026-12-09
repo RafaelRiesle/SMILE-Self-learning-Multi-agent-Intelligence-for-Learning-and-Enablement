@@ -41,13 +41,18 @@ function errorMessage(status, data) {
 }
 
 /* ---------- Konto ---------- */
-
-/** @returns {Promise<Me>} */
-export const register = ({ name, email, password }) =>
-  request('/auth/register', { method: 'POST', body: { name, email, password } });
-
 /** @returns {Promise<Me>} */
 export const login = ({ email, password }) => request('/auth/login', { method: 'POST', body: { email, password } });
+
+/**
+ * Prüft einen Einladungslink; 404 (ApiError), wenn er unbekannt, benutzt oder abgelaufen ist.
+ * @returns {Promise<{ email: string, expiresAt: string }>}
+ */
+export const checkInvitation = (token) => request('/auth/invitations/check', { method: 'POST', body: { token } });
+
+/** Legt das Konto aus der Einladung an und meldet an; 409, wenn es die Adresse schon gibt. @returns {Promise<Me>} */
+export const acceptInvitation = ({ token, name, password }) =>
+  request('/auth/invitations/accept', { method: 'POST', body: { token, name, password } });
 
 export const logout = () => request('/auth/logout', { method: 'POST' });
 
