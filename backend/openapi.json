@@ -1123,34 +1123,6 @@
         "title": "PasswordResetRequest",
         "type": "object"
       },
-      "RegisterRequest": {
-        "properties": {
-          "email": {
-            "format": "email",
-            "title": "Email",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
-          "password": {
-            "maxLength": 128,
-            "minLength": 10,
-            "title": "Password",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "email",
-          "password"
-        ],
-        "title": "RegisterRequest",
-        "type": "object"
-      },
       "ServiceInfo": {
         "description": "Describe one data source: reachable by the agent and granted to the current user.",
         "properties": {
@@ -1507,7 +1479,7 @@
     },
     "/api/auth/invitations/accept": {
       "post": {
-        "description": "Create an account from a valid invitation and log it in (stub until AGALL-112).",
+        "description": "Create the invited person's account from a valid link, log it in and return its profile.",
         "operationId": "accept_invitation_api_auth_invitations_accept_post",
         "requestBody": {
           "content": {
@@ -1530,6 +1502,12 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "description": "The link is unknown, used, revoked or expired (\"Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.\")."
+          },
+          "409": {
+            "description": "An account with the invited email already exists (\"Für diese Adresse gibt es schon ein Konto. Melde dich an.\")."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1549,7 +1527,7 @@
     },
     "/api/auth/invitations/check": {
       "post": {
-        "description": "Tell whether an invitation link is still valid and for which email (stub until AGALL-112).",
+        "description": "Tell the registration page which email a valid invitation link is for and until when it works.",
         "operationId": "check_invitation_api_auth_invitations_check_post",
         "requestBody": {
           "content": {
@@ -1571,6 +1549,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "The link is unknown, used, revoked or expired (\"Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.\")."
           },
           "422": {
             "content": {
@@ -1714,48 +1695,6 @@
           }
         },
         "summary": "Confirm Password Reset",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
-    "/api/auth/register": {
-      "post": {
-        "description": "Create an account, log it in and return its profile.",
-        "operationId": "register_api_auth_register_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MeResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Register",
         "tags": [
           "auth"
         ]
