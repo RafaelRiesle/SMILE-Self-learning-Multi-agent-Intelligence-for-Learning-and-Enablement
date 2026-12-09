@@ -64,6 +64,13 @@ export const requestPasswordReset = (email) => request('/auth/password-reset', {
 export const confirmPasswordReset = ({ token, password }) =>
   request('/auth/password-reset/confirm', { method: 'POST', body: { token, password } });
 /**
+ * Ändert das eigene Passwort und meldet alle anderen Geräte ab; dieses bleibt angemeldet.
+ * 400 (ApiError), wenn das aktuelle Passwort falsch ist, 429 nach zu vielen Fehlversuchen.
+ */
+export const changePassword = ({ currentPassword, newPassword }) =>
+  request('/me/password', { method: 'POST', body: { currentPassword, newPassword } });
+
+/**
  * Eigenes Profil inkl. Einstellungen – null, wenn nicht angemeldet.
  * @typedef {{ id: string, email: string, name: string, position: ?string, answerStyle: ?string,
  *             updateDay: ?string, onboarded: boolean,

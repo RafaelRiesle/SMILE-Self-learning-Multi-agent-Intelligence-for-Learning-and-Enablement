@@ -62,6 +62,7 @@ const INVALID_RESET = [
 ];
 
 const NOT_LOGGED_IN = [401, { detail: 'Nicht angemeldet.' }];
+const WRONG_PASSWORD = [400, { detail: 'Dein aktuelles Passwort stimmt nicht.' }];
 const NOT_ADMIN = [403, { detail: 'Nur für Admins.' }];
 
 /** The /api/me answer for the session: ME with the session's admin role and the account from an accepted link. */
@@ -133,7 +134,7 @@ const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [],
 /**
  * Every mocked endpoint: method, path as in backend/openapi.json (templates like `{id}` allowed) and
  * `handle({ session, body, password })`, which returns `[status, json]` and may change `session`
- * (`{ loggedIn, isAdmin, account }`).
+ * (`{ loggedIn, isAdmin, account, password }`; `session.password` is set once the password was changed).
  * e2e/contract.spec.js validates every entry against backend/openapi.json.
  */
 export const MOCK_ROUTES = [
@@ -146,7 +147,9 @@ export const MOCK_ROUTES = [
     method: 'POST',
     path: '/api/auth/login',
     handle: ({ session, body, password }) => {
-      if (body?.password !== password) return [401, { detail: 'E-Mail oder Passwort ist falsch.' }];
+      if (body?.password !== (session.password ?? password)) {
+        return [401, { detail: 'E-Mail oder Passwort ist falsch.' }];
+      }
       session.loggedIn = true;
       return [200, meOf(session)];
     },
@@ -225,10 +228,15 @@ export const MOCK_ROUTES = [
       return [204];
     },
   },
-    {
+  {
     method: 'POST',
     path: '/api/me/password',
-    handle: ({ session }) => (session.loggedIn ? [204] : NOT_LOGGED_IN),
+    handle: ({ session, body, password }) => {
+      if (!session.loggedIn) return NOT_LOGGED_IN;
+      if (body?.currentPassword !== (session.password ?? password)) return WRONG_PASSWORD;
+      session.password = body.newPassword; // other devices end; this session stays logged in
+      return [204];
+    },
   },
   {
     method: 'POST',
@@ -262,7 +270,7 @@ function jsonBody(request) {
 
 /**
  * Route all /api calls of `page` to the route table; `password` is the only accepted login password,
- * `isAdmin` the role of the logged-in user.
+ * `isAdmin` the role of the logged-in user. Returns the session, so a test can end it like another device would.
  */
 export async function mockApi(page, { password = 'sehr-geheim-123', isAdmin = false } = {}) {
   const session = { loggedIn: false, isAdmin };
@@ -277,4 +285,5 @@ export async function mockApi(page, { password = 'sehr-geheim-123', isAdmin = fa
     const [status, json] = entry.handle({ session, body: jsonBody(request), password });
     return route.fulfill({ status, json });
   });
+  return session;
 }
