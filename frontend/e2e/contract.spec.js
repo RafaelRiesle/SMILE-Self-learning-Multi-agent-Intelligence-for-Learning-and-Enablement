@@ -69,7 +69,10 @@ const SAMPLE_BODIES = {
     { token: VALID_TOKEN, password: PASSWORD },
     { token: UNKNOWN_TOKEN, password: PASSWORD },
   ],
-  'POST /api/me/password': [{ currentPassword: PASSWORD, newPassword: 'noch-geheimer-456' }],
+  'POST /api/me/password': [
+    { currentPassword: PASSWORD, newPassword: 'noch-geheimer-456' },
+    { currentPassword: 'falsch-falsch-1', newPassword: 'noch-geheimer-456' },
+  ],
   'POST /api/me/delete': [{ password: PASSWORD }],
 };
 

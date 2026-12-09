@@ -7,6 +7,7 @@ import TextField from '@/components/ui/TextField';
 import SelectField from '@/components/ui/SelectField';
 import SelectDialog from '@/components/dialogs/SelectDialog';
 import ProfileInfoPanel from './ProfileInfoPanel';
+import ChangePassword from './ChangePassword';
 import ConnectedServices from './ConnectedServices';
 import UserManagement from './UserManagement';
 import styles from './ProfilePage.module.css';
@@ -128,6 +129,8 @@ export default function ProfilePage() {
                 {error && <span className="t-small c-danger">{error}</span>}
               </div>
             </form>
+
+            <ChangePassword />
 
             <ConnectedServices reloadKey={servicesVersion} />
 

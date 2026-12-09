@@ -64,6 +64,13 @@ export const requestPasswordReset = (email) => request('/auth/password-reset', {
 export const confirmPasswordReset = ({ token, password }) =>
   request('/auth/password-reset/confirm', { method: 'POST', body: { token, password } });
 /**
+ * Change the own password and log out every other device; this one stays logged in.
+ * 400 (ApiError) for a wrong current password, 429 after too many wrong tries.
+ */
+export const changePassword = ({ currentPassword, newPassword }) =>
+  request('/me/password', { method: 'POST', body: { currentPassword, newPassword } });
+
+/**
  * Eigenes Profil inkl. Einstellungen – null, wenn nicht angemeldet.
  * @typedef {{ id: string, email: string, name: string, position: ?string, answerStyle: ?string,
  *             updateDay: ?string, onboarded: boolean,

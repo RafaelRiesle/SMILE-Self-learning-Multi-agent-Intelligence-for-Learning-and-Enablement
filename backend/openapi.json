@@ -2017,7 +2017,7 @@
     },
     "/api/me/password": {
       "post": {
-        "description": "Change the password after checking the current one; log out all other sessions (stub until AGALL-114).",
+        "description": "Change the password after checking the current one; log out all other sessions, keep this one.",
         "operationId": "change_password_api_me_password_post",
         "requestBody": {
           "content": {
@@ -2033,6 +2033,9 @@
           "204": {
             "description": "Successful Response"
           },
+          "400": {
+            "description": "The current password is wrong; nothing was changed (\"Dein aktuelles Passwort stimmt nicht.\")."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2042,6 +2045,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many wrong passwords for this account; shares the lock with the login."
           }
         },
         "summary": "Change Password",
