@@ -104,9 +104,9 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 4. PR description in plain English for teammates who rarely code:
    what changed, how to try it, what reviewers should check.
 5. Level 3: move the change spec to `changes/archive/` in the same PR, before merge.
-6. Review: every PR needs an AI review by the independent sub-agent `.claude/agents/code-reviewer.md` (other tools: its
-   prompt in a new session), never `/code-review` inline in the author's chat; its result goes into the PR. Levels 1 and 2:
-   the author merges into `dev` once checks are green. Level 3 and release PRs `dev` → `main` also need a second approval.
+6. Review: every PR needs an AI review by the independent sub-agent `.claude/agents/code-reviewer.md` (other
+   tools: its prompt in a new session), never `/code-review` inline in the author's chat; its result goes into the PR.
+   Levels 1/2: the author merges into `dev` once checks are green. Level 3 and `dev` → `main` need a second approval.
 
 ## Python rules (`agent/`, `backend/`)
 
