@@ -53,12 +53,12 @@ Let people who forgot their password set a new one through a single-use link sen
 
 ## Tasks
 
-- [ ] PasswordReset + tests
-- [ ] Rate limit and session logout + tests
-- [ ] Router + tests
-- [ ] openapi.json + mockApi
-- [ ] Frontend + e2e
-- [ ] Manual test with Mailpit
+- [X] PasswordReset + tests
+- [X] Rate limit and session logout + tests
+- [X] Router + tests
+- [X] openapi.json + mockApi
+- [X] Frontend + e2e
+- [X] Manual test with Mailpit
 
 ## Open questions
 
