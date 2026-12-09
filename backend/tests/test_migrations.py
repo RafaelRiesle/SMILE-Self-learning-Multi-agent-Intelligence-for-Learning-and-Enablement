@@ -1,4 +1,4 @@
-"""Migration 0003 on a real PostgreSQL: it creates no grants for existing users, and one downgrade step works."""
+"""Migrations on a real PostgreSQL: existing data survives each upgrade, and one downgrade step works."""
 
 import asyncio
 import os
@@ -87,3 +87,30 @@ def test_downgrade_one_step_succeeds(migrations: MigrationRunner) -> None:
     assert not table_exists('admin_audit_log')
     columns = execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'users'")
     assert ('is_admin',) not in columns
+
+
+def test_upgrade_to_0004_keeps_existing_accounts(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0003')
+    execute(
+        'INSERT INTO users (id, email, password_hash, name) '
+        "VALUES ('00000000-0000-0000-0000-000000000001', 'alex@example.com', 'x', 'Alex')"
+    )
+
+    migrations.run('upgrade', '0004')
+
+    # Same email and password hash, so the person can still log in; the new column stays empty.
+    assert execute('SELECT email, password_hash, privacy_accepted_at FROM users') == [('alex@example.com', 'x', None)]
+    assert execute('SELECT count(*) FROM invitations') == [(0,)]
+    assert execute('SELECT count(*) FROM password_reset_tokens') == [(0,)]
+
+
+def test_downgrade_from_0004_removes_new_tables(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0004')
+
+    migrations.run('downgrade', '-1')
+
+    assert not table_exists('invitations')
+    assert not table_exists('password_reset_tokens')
+    columns = execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'users'")
+    assert ('privacy_accepted_at',) not in columns
+    assert table_exists('admin_audit_log')  # 0003 is untouched
