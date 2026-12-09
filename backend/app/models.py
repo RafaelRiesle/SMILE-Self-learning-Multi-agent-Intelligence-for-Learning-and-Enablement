@@ -4,7 +4,7 @@ Datenbank-Tabellen.
 users                 Konto + Profil + Benachrichtigungs-Einstellungen
 user_services         eingeschaltete Dienste (Toggle-Switches) je Nutzer:in
 user_service_grants   work data sources an admin granted per user (ADR 0003; no row = no grant)
-admin_audit_log       every change to grants and admin roles
+admin_audit_log       every change to grants, admin roles and accounts, and every invitation action
 auth_sessions         Login-Sitzungen (nur der SHA-256-Hash des Cookie-Tokens wird gespeichert)
 conversations         Gespräche je Nutzer:in
 chat_messages         Nachrichten für die Anzeige im Frontend
@@ -106,7 +106,10 @@ class UserServiceGrant(Base):
 
 
 class AdminAuditEntry(Base):
-    """Record one change to a person's grants or admin role, kept even if the people involved are deleted."""
+    """Record one change to a person's grants, admin role or account, or one invitation action.
+
+    Rows are kept even if the people or invitations involved are deleted; the reference then becomes NULL.
+    """
 
     __tablename__ = 'admin_audit_log'
     __table_args__ = (Index('ix_admin_audit_log_target_created', 'target_user_id', 'created_at'),)
@@ -117,6 +120,8 @@ class AdminAuditEntry(Base):
     target_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
     action: Mapped[AuditAction] = mapped_column(String(32))
     service_id: Mapped[WorkDataServiceId | None] = mapped_column(String(32))  # only for 'service_grant'
+    # Only for 'invitation_*' actions; NULL if the invitation was deleted.
+    invitation_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('invitations.id', ondelete='SET NULL'))
     old_value: Mapped[bool] = mapped_column(Boolean)
     new_value: Mapped[bool] = mapped_column(Boolean)
     created_at: Mapped[datetime] = _now_column()

@@ -46,7 +46,8 @@ def needs_rehash(password_hash: str) -> bool:
     return _hasher.check_needs_rehash(password_hash)
 
 
-def _hash_token(token: str) -> str:
+def hash_token(token: str) -> str:
+    """Return the SHA-256 hex digest of a token, so only the hash is ever stored."""
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -57,7 +58,7 @@ async def create_session(db: AsyncSession, user: User, settings: Settings) -> st
     token = secrets.token_urlsafe(32)
     db.add(
         AuthSession(
-            token_hash=_hash_token(token),
+            token_hash=hash_token(token),
             user_id=user.id,
             expires_at=datetime.now(UTC) + timedelta(days=settings.session_days),
         )
@@ -67,7 +68,7 @@ async def create_session(db: AsyncSession, user: User, settings: Settings) -> st
 
 async def delete_session(db: AsyncSession, token: str | None) -> None:
     if token:
-        await db.execute(delete(AuthSession).where(AuthSession.token_hash == _hash_token(token)))
+        await db.execute(delete(AuthSession).where(AuthSession.token_hash == hash_token(token)))
 
 
 def set_session_cookie(response: Response, token: str, settings: Settings) -> None:
@@ -94,7 +95,7 @@ async def current_user(request: Request, db: DbSession) -> User:
         user = await db.scalar(
             select(User)
             .join(AuthSession, AuthSession.user_id == User.id)
-            .where(AuthSession.token_hash == _hash_token(token), AuthSession.expires_at > datetime.now(UTC))
+            .where(AuthSession.token_hash == hash_token(token), AuthSession.expires_at > datetime.now(UTC))
         )
         if user:
             return user

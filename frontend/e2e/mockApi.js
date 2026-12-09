@@ -57,6 +57,20 @@ const asAdmin = (session, answer) => {
 /** A 422 answer in FastAPI's shape for a request body field at `field`. */
 const invalid = (field, msg) => [422, { detail: [{ loc: ['body', field], msg, type: 'value_error' }] }];
 
+/** Domain the mock lets admins invite, like INVITE_DOMAINS=example.com in the backend. */
+export const INVITE_DOMAIN = 'example.com';
+
+/** Answer POST /api/admin/invitations like the backend: 409 for an existing account, 400 for another domain. */
+const inviteByEmail = (email) => {
+  if (email === ME.email || email === ADMIN_USER.email) {
+    return [409, { detail: 'Für diese Adresse gibt es schon ein Konto.' }];
+  }
+  if (!email?.endsWith(`@${INVITE_DOMAIN}`)) {
+    return [400, { detail: 'Diese Adresse liegt nicht in einer erlaubten Domain.' }];
+  }
+  return [201, { ...INVITATION, email }];
+};
+
 /**
  * Answer an AdminUserUpdate body like the backend: 422 if the body is not a JSON object, for an explicit null or a
  * source that is not work data, otherwise ADMIN_USER with the set fields applied (grants de-duplicated and sorted;
@@ -127,8 +141,8 @@ export const MOCK_ROUTES = [
     path: '/api/admin/users/{user_id}',
     handle: ({ session, body }) => asAdmin(session, () => updateAdminUser(body)),
   },
-    // Invitations, password reset and account (AGALL-109). The backend answers 501 until AGALL-111 to AGALL-115;
-  // the mock already answers like the finished endpoints, so the frontend can be built against the contract.
+  // Invitations (AGALL-111) are live in the backend. Password reset and account (AGALL-109) answer 501 until
+  // AGALL-112 to AGALL-115; the mock already answers like the finished endpoints.
   {
     method: 'GET',
     path: '/api/admin/invitations',
@@ -137,7 +151,7 @@ export const MOCK_ROUTES = [
   {
     method: 'POST',
     path: '/api/admin/invitations',
-    handle: ({ session }) => asAdmin(session, () => [201, INVITATION]),
+    handle: ({ session, body }) => asAdmin(session, () => inviteByEmail(body?.email)),
   },
   {
     method: 'POST',

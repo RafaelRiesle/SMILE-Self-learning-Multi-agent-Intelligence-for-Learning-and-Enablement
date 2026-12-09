@@ -127,3 +127,29 @@ export const updateAdminUser = (id, changes) =>
  *   news: Array<{ date: ?string, title, description, url }> }>}
  */
 export const getInsights = () => request('/insights');
+
+
+
+
+/* ---------- Admin: invitations ---------- */
+
+/**
+ * One invitation that is neither accepted nor revoked; expired ones are listed too, so they can be resent.
+ * @typedef {{ id: string, email: string, createdAt: string, expiresAt: string }} Invitation
+ * @returns {Promise<Invitation[]>} newest first
+ */
+export const listInvitations = () => request('/admin/invitations');
+
+/**
+ * Invite one email address of an allowed domain; the backend mails a personal link valid for 7 days.
+ * Errors: 400 domain not allowed, 409 account or open invitation exists, 503 mail failed.
+ * @returns {Promise<Invitation>}
+ */
+export const createInvitation = (email) => request('/admin/invitations', { method: 'POST', body: { email } });
+
+/** Mail a new link with a new 7-day validity; the old link stops working. @returns {Promise<Invitation>} */
+export const resendInvitation = (id) =>
+  request(`/admin/invitations/${encodeURIComponent(id)}/resend`, { method: 'POST' });
+
+/** Revoke an open invitation so its link can no longer create an account. */
+export const revokeInvitation = (id) => request(`/admin/invitations/${encodeURIComponent(id)}`, { method: 'DELETE' });

@@ -42,7 +42,7 @@ const SAMPLE_BODIES = {
     { email: ME.email, password: 'falsches-passwort' },
   ],
   'PATCH /api/admin/users/{user_id}': [{ grantedServices: ['jira', 'confluence'] }, { isAdmin: true }],
-  'POST /api/admin/invitations': [{ email: 'neu@example.com' }],
+  'POST /api/admin/invitations': [{ email: 'neu@example.com' }, { email: ME.email }, { email: 'jemand@fremd.org' }],
   'POST /api/auth/invitations/check': [{ token: VALID_TOKEN }],
   'POST /api/auth/invitations/accept': [
     { token: VALID_TOKEN, name: 'Neu', password: PASSWORD, privacyAccepted: true },
