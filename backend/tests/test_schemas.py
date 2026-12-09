@@ -1,7 +1,7 @@
 """Request schemas reject invalid input before it reaches an endpoint or the database."""
 
 import pytest
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from app.schemas import (
     AdminUserUpdate,
@@ -58,7 +58,7 @@ def test_email_is_stored_lowercase(model: type[InvitationCreate] | type[Password
         (PasswordChangeRequest, {'currentPassword': 'egal', 'newPassword': 'kurz'}),
     ],
 )
-def test_new_password_shorter_than_10_raises(model: type, body: dict) -> None:
+def test_new_password_shorter_than_10_raises(model: type[BaseModel], body: dict) -> None:
     with pytest.raises(ValidationError):
         model.model_validate(body)
 
