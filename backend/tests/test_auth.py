@@ -4,11 +4,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, select
 
-from app.models import Invitation, User
+from app.models import Invitation, PasswordResetToken, User
 from app.security import hash_token
 from app.settings import Settings
 
-from .conftest import execute, fetch_all, register
+from .conftest import FakeMailer, execute, fetch_all, register
 
 
 def test_register_login_logout(client):
@@ -84,24 +84,16 @@ def test_foreign_origin_is_rejected(client):
 
 
 VALID_TOKEN = 'gueltiger-token-0123456789abcdef'
-PUBLIC_STUBS = [
-    ('/api/auth/password-reset', {'email': 'neu@example.com'}),
-    ('/api/auth/password-reset/confirm', {'token': VALID_TOKEN, 'password': 'sehr-geheim-123'}),
+PUBLIC_ROUTES = [
+    '/api/auth/password-reset',
+    '/api/auth/password-reset/confirm',
+    '/api/auth/invitations/check',
+    '/api/auth/invitations/accept',
 ]
 
 
-@pytest.mark.parametrize(('path', 'body'), PUBLIC_STUBS)
-def test_account_stub_without_login_returns_501(client: TestClient, path: str, body: dict) -> None:
-    res = client.post(path, json=body)
-    assert res.status_code == 501
-    assert res.json() == {'detail': 'Noch nicht verfügbar.'}
-
-
-PUBLIC_ROUTES = [path for path, _ in PUBLIC_STUBS] + ['/api/auth/invitations/check', '/api/auth/invitations/accept']
-
-
 @pytest.mark.parametrize('path', PUBLIC_ROUTES)
-def test_account_stub_with_empty_body_returns_422(client: TestClient, path: str) -> None:
+def test_public_account_route_with_empty_body_returns_422(client: TestClient, path: str) -> None:
     assert client.post(path, json={}).status_code == 422
 
 
@@ -202,3 +194,98 @@ def test_accept_invitation_with_short_password_returns_422(client: TestClient, s
 
     assert res.status_code == 422
     assert fetch_all(settings, select(User)) == []
+
+
+# --- Password reset (AGALL-113) ---
+
+RESET_SENT = 202
+TOO_MANY = 'Zu viele Anfragen. Bitte versuch es später noch einmal.'
+INVALID_RESET = 'Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an.'
+NEW_PASSWORD = 'ganz-neues-passwort-1'
+
+
+def reset_token(client: TestClient, mailer: FakeMailer, email: str = 'alex@example.com') -> str:
+    """Request a reset mail for `email` and return the token from its link."""
+    assert client.post('/api/auth/password-reset', json={'email': email}).status_code == RESET_SENT
+    return mailer.last.text.split('/passwort-zuruecksetzen#', 1)[1].split()[0]
+
+
+def login_status(client: TestClient, password: str) -> int:
+    """Try to log in as alex@example.com and return the status code."""
+    return client.post('/api/auth/login', json={'email': 'alex@example.com', 'password': password}).status_code
+
+
+def test_password_reset_answers_known_and_unknown_email_alike(client: TestClient, mailer: FakeMailer) -> None:
+    register(client)
+
+    known = client.post('/api/auth/password-reset', json={'email': 'alex@example.com'})
+    unknown = client.post('/api/auth/password-reset', json={'email': 'niemand@example.com'})
+
+    assert (known.status_code, known.content) == (unknown.status_code, unknown.content)
+    assert known.status_code == RESET_SENT
+    assert [mail.to for mail in mailer.sent] == ['alex@example.com']
+
+
+def test_password_reset_when_mail_fails_still_returns_202(
+    client: TestClient, settings: Settings, mailer: FakeMailer
+) -> None:
+    register(client)
+    mailer.down = True
+
+    res = client.post('/api/auth/password-reset', json={'email': 'alex@example.com'})
+
+    assert res.status_code == RESET_SENT
+    assert fetch_all(settings, select(PasswordResetToken)) == []
+
+
+@pytest.mark.parametrize('email', ['alex@example.com', 'niemand@example.com'])
+def test_password_reset_fourth_request_within_an_hour_returns_429(client: TestClient, email: str) -> None:
+    register(client)
+    for _ in range(3):
+        assert client.post('/api/auth/password-reset', json={'email': email}).status_code == RESET_SENT
+
+    res = client.post('/api/auth/password-reset', json={'email': email})
+
+    assert res.status_code == 429
+    assert res.json() == {'detail': TOO_MANY}
+
+
+def test_confirm_password_reset_new_password_works_old_does_not(client: TestClient, mailer: FakeMailer) -> None:
+    register(client)
+    client.post('/api/auth/logout')
+    token = reset_token(client, mailer)
+
+    res = client.post('/api/auth/password-reset/confirm', json={'token': token, 'password': NEW_PASSWORD})
+
+    assert res.status_code == 204
+    assert login_status(client, 'sehr-geheim-123') == 401
+    assert login_status(client, NEW_PASSWORD) == 200
+
+
+def test_confirm_password_reset_logs_out_this_device(client: TestClient, mailer: FakeMailer) -> None:
+    register(client)
+    token = reset_token(client, mailer)
+
+    client.post('/api/auth/password-reset/confirm', json={'token': token, 'password': NEW_PASSWORD})
+
+    assert client.get('/api/me').status_code == 401
+
+
+def test_confirm_password_reset_lifts_login_lock(client: TestClient, mailer: FakeMailer) -> None:
+    register(client)
+    client.post('/api/auth/logout')
+    for _ in range(10):
+        login_status(client, 'falsch')
+    assert login_status(client, 'sehr-geheim-123') == 429
+    token = reset_token(client, mailer)
+
+    client.post('/api/auth/password-reset/confirm', json={'token': token, 'password': NEW_PASSWORD})
+
+    assert login_status(client, NEW_PASSWORD) == 200
+
+
+def test_confirm_password_reset_with_invalid_link_returns_404(client: TestClient) -> None:
+    res = client.post('/api/auth/password-reset/confirm', json={'token': VALID_TOKEN, 'password': NEW_PASSWORD})
+
+    assert res.status_code == 404
+    assert res.json() == {'detail': INVALID_RESET}

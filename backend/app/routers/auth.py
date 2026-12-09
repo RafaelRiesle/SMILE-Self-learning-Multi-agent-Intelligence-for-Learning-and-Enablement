@@ -1,11 +1,16 @@
-"""Log in and out, and create an account from an invitation link (AGALL-112); there is no open registration."""
+"""Log in and out, create an account from an invitation link (AGALL-112) and reset a forgotten password (AGALL-113).
+
+There is no open registration.
+"""
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import select
 
 from ..db import DbSession
 from ..invitations import AccountExistsError, InvalidInvitationError, InvitationRedemption
+from ..mail import MailerDep, MailError
 from ..models import User
+from ..password_reset import TOO_MANY_RESETS, InvalidResetTokenError, PasswordReset
 from ..schemas import (
     InvitationAcceptRequest,
     InvitationCheckRequest,
@@ -27,10 +32,10 @@ from ..security import (
 from .me import build_me
 
 router = APIRouter(prefix='/api/auth', tags=['auth'])
-NOT_IMPLEMENTED = 'Noch nicht verfügbar.'
 INVALID_INVITATION = 'Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.'
 ACCOUNT_EXISTS = 'Für diese Adresse gibt es schon ein Konto. Melde dich an.'
 INVALID_INVITATION_DOC = f'The link is unknown, used, revoked or expired ("{INVALID_INVITATION}").'
+INVALID_RESET = 'Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an.'
 
 
 @router.post('/login', response_model=MeResponse)
@@ -103,13 +108,40 @@ async def accept_invitation(
     return await build_me(db, user, settings)
 
 
-@router.post('/password-reset', status_code=status.HTTP_202_ACCEPTED)
-async def request_password_reset(body: PasswordResetRequest) -> None:
-    """Send a reset mail if the email belongs to an account; answer the same either way (stub until AGALL-113)."""
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
+@router.post(
+    '/password-reset',
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={429: {'description': f'More than 3 requests for this email within one hour ("{TOO_MANY_RESETS}").'}},
+)
+async def request_password_reset(
+    body: PasswordResetRequest, request: Request, db: DbSession, mailer: MailerDep
+) -> None:
+    """Send a reset mail if the email belongs to an account; answer the same either way."""
+    request.app.state.reset_limiter.hit(body.email)
+    try:
+        await PasswordReset(db, mailer, request.app.state.settings).request(body.email)
+    except MailError:
+        # A 503 only for known emails would reveal the account; SmtpMailer has already logged the error type.
+        await db.rollback()
+        return
+    await db.commit()
 
 
-@router.post('/password-reset/confirm', status_code=status.HTTP_204_NO_CONTENT)
-async def confirm_password_reset(body: PasswordResetConfirm) -> None:
-    """Set a new password with a valid reset token and log out every session (stub until AGALL-113)."""
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
+@router.post(
+    '/password-reset/confirm',
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {'description': f'The link is unknown, used or expired ("{INVALID_RESET}").'}},
+)
+async def confirm_password_reset(
+    body: PasswordResetConfirm, request: Request, response: Response, db: DbSession, mailer: MailerDep
+) -> None:
+    """Set a new password with a valid reset link and log the account out on every device."""
+    settings = request.app.state.settings
+    try:
+        user = await PasswordReset(db, mailer, settings).confirm(body.token, body.password)
+    except InvalidResetTokenError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, INVALID_RESET) from None
+    await db.commit()
+    # Whoever was locked out by wrong passwords can log in with the new one right away.
+    request.app.state.login_limiter.reset(user.email)
+    clear_session_cookie(response, settings)

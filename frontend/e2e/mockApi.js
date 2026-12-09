@@ -52,6 +52,15 @@ const INVALID_INVITATION = [
   404,
   { detail: 'Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.' },
 ];
+
+/** Address whose reset requests the mock treats as over the limit (3 per hour in the backend): 429 (AGALL-113). */
+export const RATE_LIMITED_EMAIL = 'zu-oft@example.com';
+
+const INVALID_RESET = [
+  404,
+  { detail: 'Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an.' },
+];
+
 const NOT_LOGGED_IN = [401, { detail: 'Nicht angemeldet.' }];
 const NOT_ADMIN = [403, { detail: 'Nur für Admins.' }];
 
@@ -163,8 +172,8 @@ export const MOCK_ROUTES = [
     path: '/api/admin/users/{user_id}',
     handle: ({ session, body }) => asAdmin(session, () => updateAdminUser(body)),
   },
-  // Invitations (AGALL-111) and invitation links (AGALL-112) are live in the backend. Password reset and account
-  // (AGALL-109) answer 501 until AGALL-113 to AGALL-115; the mock already answers like the finished endpoints.
+  // Invitations (AGALL-111), invitation links (AGALL-112) and password reset (AGALL-113) are live in the backend.
+  // The account endpoints (AGALL-109) answer 501 until AGALL-114 and AGALL-115; the mock already answers like them.
   {
     method: 'GET',
     path: '/api/admin/invitations',
@@ -199,9 +208,24 @@ export const MOCK_ROUTES = [
     handle: ({ session, body }) => acceptInvitation(session, body),
   },
   // FastAPI sends the body null with 202 (the endpoint returns None).
-  { method: 'POST', path: '/api/auth/password-reset', handle: () => [202, null] },
-  { method: 'POST', path: '/api/auth/password-reset/confirm', handle: () => [204] },
   {
+    method: 'POST',
+    path: '/api/auth/password-reset',
+    handle: ({ body }) =>
+      body?.email === RATE_LIMITED_EMAIL
+        ? [429, { detail: 'Zu viele Anfragen. Bitte versuch es später noch einmal.' }]
+        : [202, null],
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/password-reset/confirm',
+    handle: ({ session, body }) => {
+      if (body?.token !== VALID_TOKEN) return INVALID_RESET;
+      session.loggedIn = false; // the backend ends every session of the account
+      return [204];
+    },
+  },
+    {
     method: 'POST',
     path: '/api/me/password',
     handle: ({ session }) => (session.loggedIn ? [204] : NOT_LOGGED_IN),

@@ -69,6 +69,11 @@ export function SmileProvider({ children }) {
     () => ({
       login: async (credentials) => applyMe(await api.login(credentials)),
       acceptInvitation: async (data) => applyMe(await api.acceptInvitation(data)),
+      /** The backend ends every session of the account, this one included. */
+      resetPassword: async (data) => {
+        await api.confirmPasswordReset(data);
+        applyMe(null);
+      },
       logout: async () => {
         await api.logout().catch(() => {});
         applyMe(null);

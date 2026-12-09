@@ -4,6 +4,8 @@ import AppLayout from '@/components/layout/AppLayout';
 import { RequireLogin, RequireOnboarding } from '@/components/layout/RouteGuards';
 import LoginPage from '@/pages/Login/LoginPage';
 import InvitationPage from '@/pages/Invitation/InvitationPage';
+import ForgotPasswordPage from '@/pages/PasswordReset/ForgotPasswordPage';
+import ResetPasswordPage from '@/pages/PasswordReset/ResetPasswordPage';
 import OnboardingPage from '@/pages/Onboarding/OnboardingPage';
 import HomePage from '@/pages/Home/HomePage';
 import ChatPage from '@/pages/Chat/ChatPage';
@@ -16,6 +18,8 @@ export default function App() {
     <Routes>
       <Route path={ROUTES.login} element={<LoginPage />} />
       <Route path={ROUTES.invitation} element={<InvitationPage />} />
+      <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
+      <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
 
       <Route element={<RequireLogin />}>
         <Route element={<AppLayout variant="onboarding" />}>

@@ -16,6 +16,7 @@ import {
   INVITATION,
   ME,
   MOCK_ROUTES,
+  RATE_LIMITED_EMAIL,
   TAKEN_TOKEN,
   VALID_TOKEN,
   WORK_DATA_SERVICES,
@@ -63,8 +64,11 @@ const SAMPLE_BODIES = {
     { token: UNKNOWN_TOKEN, name: 'Neu', password: PASSWORD },
     { token: TAKEN_TOKEN, name: 'Neu', password: PASSWORD },
   ],
-  'POST /api/auth/password-reset': [{ email: ME.email }],
-  'POST /api/auth/password-reset/confirm': [{ token: VALID_TOKEN, password: PASSWORD }],
+  'POST /api/auth/password-reset': [{ email: ME.email }, { email: RATE_LIMITED_EMAIL }],
+  'POST /api/auth/password-reset/confirm': [
+    { token: VALID_TOKEN, password: PASSWORD },
+    { token: UNKNOWN_TOKEN, password: PASSWORD },
+  ],
   'POST /api/me/password': [{ currentPassword: PASSWORD, newPassword: 'noch-geheimer-456' }],
   'POST /api/me/delete': [{ password: PASSWORD }],
 };
@@ -262,4 +266,20 @@ test('mock answers invitation links like the backend: 404 for an unknown token, 
 
 test('openapi.json has no open registration any more (AGALL-112)', () => {
   expect(openapi.paths['/api/auth/register']).toBeUndefined();
+});
+
+
+test('mock answers password reset like the backend: 429 when limited, 404 for an unknown link, then logged out', () => {
+  const answerOf = (path, body, session = { loggedIn: true, isAdmin: false }) =>
+    findRoute('POST', path).handle({ session, body, password: PASSWORD });
+
+  expect(answerOf('/api/auth/password-reset', { email: 'niemand@example.com' })).toEqual([202, null]);
+  expect(answerOf('/api/auth/password-reset', { email: RATE_LIMITED_EMAIL })[0]).toBe(429);
+  expect(answerOf('/api/auth/password-reset/confirm', { token: UNKNOWN_TOKEN, password: PASSWORD })[0]).toBe(404);
+
+  const session = { loggedIn: true, isAdmin: false };
+  expect(answerOf('/api/auth/password-reset/confirm', { token: VALID_TOKEN, password: PASSWORD }, session)).toEqual([
+    204,
+  ]);
+  expect(session.loggedIn).toBe(false);
 });
