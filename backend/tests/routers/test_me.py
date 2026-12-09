@@ -2,6 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy import insert
 
 from app.models import UserService, UserServiceGrant
@@ -58,20 +59,83 @@ def test_me_hides_enabled_service_without_grant(client: TestClient, settings: Se
     assert res.json()['enabledServices'] == ['artificial_analysis']
 
 
-ACCOUNT_STUBS = [
+ACCOUNT_ROUTES = [
     ('/api/me/password', {'currentPassword': 'sehr-geheim-123', 'newPassword': 'noch-geheimer-456'}),
     ('/api/me/delete', {'password': 'sehr-geheim-123'}),
 ]
 
 
-@pytest.mark.parametrize(('path', 'body'), ACCOUNT_STUBS)
+@pytest.mark.parametrize(('path', 'body'), ACCOUNT_ROUTES)
 def test_account_route_without_login_returns_401(client: TestClient, path: str, body: dict) -> None:
     assert client.post(path, json=body).status_code == 401
 
 
-@pytest.mark.parametrize(('path', 'body'), ACCOUNT_STUBS)
-def test_account_route_logged_in_returns_501(client: TestClient, path: str, body: dict) -> None:
+def test_delete_account_logged_in_returns_501(client: TestClient) -> None:
     register(client)
-    res = client.post(path, json=body)
+    res = client.post('/api/me/delete', json={'password': 'sehr-geheim-123'})
     assert res.status_code == 501
     assert res.json() == {'detail': 'Noch nicht verfügbar.'}
+
+
+OLD_PASSWORD = 'sehr-geheim-123'
+NEW_PASSWORD = 'noch-geheimer-456'
+WRONG_PASSWORD_DETAIL = {'detail': 'Dein aktuelles Passwort stimmt nicht.'}
+
+
+def login(client: TestClient, password: str) -> int:
+    """Log alex@example.com in with `password` and return the status code."""
+    return client.post('/api/auth/login', json={'email': 'alex@example.com', 'password': password}).status_code
+
+
+def change(client: TestClient, current: str = OLD_PASSWORD, new: str = NEW_PASSWORD) -> Response:
+    """Change the password of the logged-in account."""
+    return client.post('/api/me/password', json={'currentPassword': current, 'newPassword': new})
+
+
+def test_change_password_with_right_password_allows_only_new_login(make_client) -> None:
+    client = make_client()
+    register(client, password=OLD_PASSWORD)
+
+    assert change(client).status_code == 204
+
+    other = make_client()
+    assert login(other, OLD_PASSWORD) == 401
+    assert login(other, NEW_PASSWORD) == 200
+
+
+def test_change_password_with_wrong_password_returns_400_and_keeps_old(make_client) -> None:
+    client = make_client()
+    register(client, password=OLD_PASSWORD)
+
+    res = change(client, current='falsch-falsch-1')
+
+    assert res.status_code == 400
+    assert res.json() == WRONG_PASSWORD_DETAIL
+    assert login(make_client(), OLD_PASSWORD) == 200
+
+
+def test_change_password_logs_out_other_device_and_keeps_current(make_client) -> None:
+    current = make_client()
+    register(current, password=OLD_PASSWORD)
+    other = make_client()
+    assert login(other, OLD_PASSWORD) == 200
+
+    assert change(current).status_code == 204
+
+    assert current.get('/api/me').status_code == 200
+    assert other.get('/api/me').status_code == 401
+
+
+def test_change_password_with_too_short_new_password_returns_422(client: TestClient) -> None:
+    register(client, password=OLD_PASSWORD)
+    assert change(client, new='kurz').status_code == 422
+    assert login(client, OLD_PASSWORD) == 200
+
+
+def test_change_password_after_too_many_wrong_tries_returns_429(client: TestClient) -> None:
+    register(client, password=OLD_PASSWORD)
+    for _ in range(10):
+        assert change(client, current='falsch-falsch-1').status_code == 400
+
+    # Locked like the login: even the right password is refused until the window has passed.
+    assert change(client).status_code == 429

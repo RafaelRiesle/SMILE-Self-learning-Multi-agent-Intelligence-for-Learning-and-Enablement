@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..access import ServiceAccess
 from ..db import DbSession
 from ..models import Conversation, MethodApplication, User, UserService
+from ..password_change import PasswordChange, WrongPasswordError
 from ..schemas import (
     AccountDeleteRequest,
     MeResponse,
@@ -24,6 +25,7 @@ from ..stats import applied_this_week
 
 router = APIRouter(prefix='/api', tags=['me'])
 NOT_IMPLEMENTED = 'Noch nicht verfügbar.'
+WRONG_PASSWORD = 'Dein aktuelles Passwort stimmt nicht.'
 
 
 async def build_me(db: AsyncSession, user: User, settings: Settings) -> MeResponse:
@@ -116,10 +118,27 @@ async def method_applied(body: MethodAppliedRequest, request: Request, user: Cur
     return MethodAppliedResponse(applied_methods_this_week=count)
 
 
-@router.post('/me/password', status_code=status.HTTP_204_NO_CONTENT)
-async def change_password(body: PasswordChangeRequest, user: CurrentUser) -> None:
-    """Change the password after checking the current one; log out all other sessions (stub until AGALL-114)."""
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
+@router.post(
+    '/me/password',
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        400: {'description': f'The current password is wrong; nothing was changed ("{WRONG_PASSWORD}").'},
+        429: {'description': 'Too many wrong passwords for this account; shares the lock with the login.'},
+    },
+)
+async def change_password(body: PasswordChangeRequest, request: Request, user: CurrentUser, db: DbSession) -> None:
+    """Change the password after checking the current one; log out all other sessions, keep this one."""
+    # Shares the login's lock, so an open session cannot be used to guess the password faster than the login.
+    limiter = request.app.state.login_limiter
+    limiter.check(user.email)
+    token = request.cookies[request.app.state.settings.cookie_name]
+    try:
+        await PasswordChange(db).change(user, token, body.current_password, body.new_password)
+    except WrongPasswordError:
+        limiter.fail(user.email)
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, WRONG_PASSWORD) from None
+    await db.commit()
+    limiter.reset(user.email)
 
 
 @router.post('/me/delete', status_code=status.HTTP_204_NO_CONTENT)
