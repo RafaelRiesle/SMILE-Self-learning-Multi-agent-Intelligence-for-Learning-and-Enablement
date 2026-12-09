@@ -56,6 +56,13 @@ export const acceptInvitation = ({ token, name, password }) =>
 
 export const logout = () => request('/auth/logout', { method: 'POST' });
 
+
+/** Fordert eine Mail zum Zurücksetzen an; die Antwort ist für jede Adresse gleich, 429 bei zu vielen Anfragen. */
+export const requestPasswordReset = (email) => request('/auth/password-reset', { method: 'POST', body: { email } });
+
+/** Setzt das neue Passwort mit dem Token aus der Mail und meldet überall ab; 404 (ApiError) bei ungültigem Link. */
+export const confirmPasswordReset = ({ token, password }) =>
+  request('/auth/password-reset/confirm', { method: 'POST', body: { token, password } });
 /**
  * Eigenes Profil inkl. Einstellungen – null, wenn nicht angemeldet.
  * @typedef {{ id: string, email: string, name: string, position: ?string, answerStyle: ?string,

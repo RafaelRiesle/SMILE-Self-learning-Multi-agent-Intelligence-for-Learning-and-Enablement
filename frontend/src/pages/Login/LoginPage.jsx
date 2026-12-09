@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useSmile } from '@/context/SmileContext';
 import { ROUTES } from '@/routes';
 import Button from '@/components/ui/Button';
@@ -67,6 +67,15 @@ export default function LoginPage() {
               value={form.email}
               onChange={set('email')}
             />
+
+          {location.state?.notice && (
+            <p className="t-small c-muted" role="status">
+              {location.state.notice}
+            </p>
+          )}
+            <Link to={ROUTES.forgotPassword} className={`t-small c-akzent ${styles.forgot}`}>
+              Passwort vergessen?
+            </Link>
             <TextField
               label="Passwort"
               type="password"
