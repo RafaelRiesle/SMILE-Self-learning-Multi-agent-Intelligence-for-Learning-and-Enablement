@@ -31,6 +31,16 @@ export const SERVICES = [
   { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true },
   { id: 'jira', label: 'Jira', available: true, granted: false },
 ];
+/** One open invitation as the admin list shows it (InvitationSummary in backend/app/schemas.py). */
+export const INVITATION = {
+  id: '00000000-0000-0000-0000-000000000010',
+  email: 'neu@example.com',
+  createdAt: '2026-12-09T10:00:00Z',
+  expiresAt: '2026-12-16T10:00:00Z',
+};
+
+/** Sample token from an invitation or reset link (20 to 128 characters, like Token in schemas.py). */
+export const VALID_TOKEN = 'gueltiger-token-0123456789abcdef';
 
 const NOT_LOGGED_IN = [401, { detail: 'Nicht angemeldet.' }];
 const NOT_ADMIN = [403, { detail: 'Nur für Admins.' }];
@@ -116,6 +126,58 @@ export const MOCK_ROUTES = [
     method: 'PATCH',
     path: '/api/admin/users/{user_id}',
     handle: ({ session, body }) => asAdmin(session, () => updateAdminUser(body)),
+  },
+    // Invitations, password reset and account (AGALL-109). The backend answers 501 until AGALL-111 to AGALL-115;
+  // the mock already answers like the finished endpoints, so the frontend can be built against the contract.
+  {
+    method: 'GET',
+    path: '/api/admin/invitations',
+    handle: ({ session }) => asAdmin(session, () => [200, [INVITATION]]),
+  },
+  {
+    method: 'POST',
+    path: '/api/admin/invitations',
+    handle: ({ session }) => asAdmin(session, () => [201, INVITATION]),
+  },
+  {
+    method: 'POST',
+    path: '/api/admin/invitations/{invitation_id}/resend',
+    handle: ({ session }) => asAdmin(session, () => [200, INVITATION]),
+  },
+  {
+    method: 'DELETE',
+    path: '/api/admin/invitations/{invitation_id}',
+    handle: ({ session }) => asAdmin(session, () => [204]),
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/invitations/check',
+    handle: () => [200, { email: INVITATION.email, expiresAt: INVITATION.expiresAt }],
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/invitations/accept',
+    handle: ({ session }) => {
+      session.loggedIn = true;
+      return [201, meOf(session)];
+    },
+  },
+  // FastAPI sends the body null with 202 (the endpoint returns None).
+  { method: 'POST', path: '/api/auth/password-reset', handle: () => [202, null] },
+  { method: 'POST', path: '/api/auth/password-reset/confirm', handle: () => [204] },
+  {
+    method: 'POST',
+    path: '/api/me/password',
+    handle: ({ session }) => (session.loggedIn ? [204] : NOT_LOGGED_IN),
+  },
+  {
+    method: 'POST',
+    path: '/api/me/delete',
+    handle: ({ session }) => {
+      if (!session.loggedIn) return NOT_LOGGED_IN;
+      session.loggedIn = false;
+      return [204];
+    },
   },
 ];
 

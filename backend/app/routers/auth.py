@@ -6,7 +6,16 @@ from sqlalchemy.exc import IntegrityError
 
 from ..db import DbSession
 from ..models import User
-from ..schemas import LoginRequest, MeResponse, RegisterRequest
+from ..schemas import (
+    InvitationAcceptRequest,
+    InvitationCheckRequest,
+    InvitationInfo,
+    LoginRequest,
+    MeResponse,
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    RegisterRequest,
+)
 from ..security import (
     clear_session_cookie,
     create_session,
@@ -19,6 +28,7 @@ from ..security import (
 from .me import build_me
 
 router = APIRouter(prefix='/api/auth', tags=['auth'])
+NOT_IMPLEMENTED = 'Noch nicht verfügbar.'
 
 
 @router.post('/register', response_model=MeResponse, status_code=status.HTTP_201_CREATED)
@@ -68,3 +78,27 @@ async def logout(request: Request, response: Response, db: DbSession):
     await delete_session(db, request.cookies.get(settings.cookie_name))
     await db.commit()
     clear_session_cookie(response, settings)
+
+
+@router.post('/invitations/check', response_model=InvitationInfo)
+async def check_invitation(body: InvitationCheckRequest) -> InvitationInfo:
+    """Tell whether an invitation link is still valid and for which email (stub until AGALL-112)."""
+    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
+
+
+@router.post('/invitations/accept', response_model=MeResponse, status_code=status.HTTP_201_CREATED)
+async def accept_invitation(body: InvitationAcceptRequest) -> MeResponse:
+    """Create an account from a valid invitation and log it in (stub until AGALL-112)."""
+    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
+
+
+@router.post('/password-reset', status_code=status.HTTP_202_ACCEPTED)
+async def request_password_reset(body: PasswordResetRequest) -> None:
+    """Send a reset mail if the email belongs to an account; answer the same either way (stub until AGALL-113)."""
+    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
+
+
+@router.post('/password-reset/confirm', status_code=status.HTTP_204_NO_CONTENT)
+async def confirm_password_reset(body: PasswordResetConfirm) -> None:
+    """Set a new password with a valid reset token and log out every session (stub until AGALL-113)."""
+    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)

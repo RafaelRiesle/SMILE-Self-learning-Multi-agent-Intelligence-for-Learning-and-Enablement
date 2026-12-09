@@ -10,17 +10,20 @@ from ..access import ServiceAccess
 from ..db import DbSession
 from ..models import Conversation, MethodApplication, User, UserService
 from ..schemas import (
+    AccountDeleteRequest,
     MeResponse,
     MethodAppliedRequest,
     MethodAppliedResponse,
     MeUpdate,
     NotificationSettings,
+    PasswordChangeRequest,
 )
 from ..security import CurrentUser
 from ..settings import Settings
 from ..stats import applied_this_week
 
 router = APIRouter(prefix='/api', tags=['me'])
+NOT_IMPLEMENTED = 'Noch nicht verfügbar.'
 
 
 async def build_me(db: AsyncSession, user: User, settings: Settings) -> MeResponse:
@@ -111,3 +114,15 @@ async def method_applied(body: MethodAppliedRequest, request: Request, user: Cur
     await db.commit()
     count = await applied_this_week(db, user.id, request.app.state.settings.timezone)
     return MethodAppliedResponse(applied_methods_this_week=count)
+
+
+@router.post('/me/password', status_code=status.HTTP_204_NO_CONTENT)
+async def change_password(body: PasswordChangeRequest, user: CurrentUser) -> None:
+    """Change the password after checking the current one; log out all other sessions (stub until AGALL-114)."""
+    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
+
+
+@router.post('/me/delete', status_code=status.HTTP_204_NO_CONTENT)
+async def delete_account(body: AccountDeleteRequest, user: CurrentUser) -> None:
+    """Delete the own account and all its data after checking the password (stub until AGALL-115)."""
+    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)

@@ -11,7 +11,7 @@ import { expect, test } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { WORK_DATA_IDS } from '../src/data/connectedServices.js';
-import { ADMIN_USER, ME, MOCK_ROUTES, WORK_DATA_SERVICES, findRoute, matchesTemplate } from './mockApi';
+import { ADMIN_USER, ME, MOCK_ROUTES, VALID_TOKEN, WORK_DATA_SERVICES, findRoute, matchesTemplate } from './mockApi';
 
 const PASSWORD = 'sehr-geheim-123';
 const openapi = JSON.parse(readFileSync(new URL('../../backend/openapi.json', import.meta.url), 'utf8'));
@@ -42,6 +42,15 @@ const SAMPLE_BODIES = {
     { email: ME.email, password: 'falsches-passwort' },
   ],
   'PATCH /api/admin/users/{user_id}': [{ grantedServices: ['jira', 'confluence'] }, { isAdmin: true }],
+  'POST /api/admin/invitations': [{ email: 'neu@example.com' }],
+  'POST /api/auth/invitations/check': [{ token: VALID_TOKEN }],
+  'POST /api/auth/invitations/accept': [
+    { token: VALID_TOKEN, name: 'Neu', password: PASSWORD, privacyAccepted: true },
+  ],
+  'POST /api/auth/password-reset': [{ email: ME.email }],
+  'POST /api/auth/password-reset/confirm': [{ token: VALID_TOKEN, password: PASSWORD }],
+  'POST /api/me/password': [{ currentPassword: PASSWORD, newPassword: 'noch-geheimer-456' }],
+  'POST /api/me/delete': [{ password: PASSWORD }],
 };
 
 // Every route entry is called as: logged out, logged in as a normal user, logged in as an admin.
@@ -198,4 +207,20 @@ test('mock work data sources match WorkDataServiceId in backend/openapi.json', (
 test('app work data sources match WorkDataServiceId in backend/openapi.json', () => {
   const grants = openapi.components.schemas.AdminUserUpdate.properties.grantedServices;
   expect([...WORK_DATA_IDS].sort()).toEqual([...grants.items.enum].sort());
+});
+
+test('mock answers the AGALL-109 routes like the backend: 401 logged out, 403 for invitations without admin role', () => {
+  const statusOf = (method, path, session, body) =>
+    findRoute(method, path).handle({ session: { ...session }, body, password: PASSWORD })[0];
+  const loggedOut = { loggedIn: false, isAdmin: false };
+  const user = { loggedIn: true, isAdmin: false };
+  const admin = { loggedIn: true, isAdmin: true };
+
+  expect(statusOf('GET', '/api/admin/invitations', loggedOut)).toBe(401);
+  expect(statusOf('GET', '/api/admin/invitations', user)).toBe(403);
+  expect(statusOf('POST', '/api/admin/invitations', user, { email: 'neu@example.com' })).toBe(403);
+  expect(statusOf('DELETE', '/api/admin/invitations/abc', user)).toBe(403);
+  expect(statusOf('POST', '/api/admin/invitations', admin, { email: 'neu@example.com' })).toBe(201);
+  expect(statusOf('POST', '/api/me/password', loggedOut, { currentPassword: 'x', newPassword: PASSWORD })).toBe(401);
+  expect(statusOf('POST', '/api/me/delete', loggedOut, { password: 'x' })).toBe(401);
 });

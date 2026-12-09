@@ -1,5 +1,6 @@
 """/api/me reports the admin role and lets people switch on work data sources only with an admin's grant."""
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import insert
 
@@ -55,3 +56,22 @@ def test_me_hides_enabled_service_without_grant(client: TestClient, settings: Se
     res = client.patch('/api/me', json={'answerStyle': 'detailed', 'enabledServices': ['artificial_analysis']})
     assert res.status_code == 200, res.text
     assert res.json()['enabledServices'] == ['artificial_analysis']
+
+
+ACCOUNT_STUBS = [
+    ('/api/me/password', {'currentPassword': 'sehr-geheim-123', 'newPassword': 'noch-geheimer-456'}),
+    ('/api/me/delete', {'password': 'sehr-geheim-123'}),
+]
+
+
+@pytest.mark.parametrize(('path', 'body'), ACCOUNT_STUBS)
+def test_account_route_without_login_returns_401(client: TestClient, path: str, body: dict) -> None:
+    assert client.post(path, json=body).status_code == 401
+
+
+@pytest.mark.parametrize(('path', 'body'), ACCOUNT_STUBS)
+def test_account_route_logged_in_returns_501(client: TestClient, path: str, body: dict) -> None:
+    register(client)
+    res = client.post(path, json=body)
+    assert res.status_code == 501
+    assert res.json() == {'detail': 'Noch nicht verfügbar.'}
