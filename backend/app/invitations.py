@@ -1,7 +1,7 @@
-"""Invitations for admins: invite a person by email, list open invitations, resend and revoke them (AGALL-111).
+"""Invitations: admins invite, resend and revoke (AGALL-111); invited people check and accept their link (AGALL-112).
 
-Every action writes one admin_audit_log row (AGALL-117). Mails are sent after the rows are flushed but before the
-caller commits, so a failed mail rolls everything back: no invitation without a mail, and a failed resend keeps
+Every admin action writes one admin_audit_log row (AGALL-117). Mails are sent after the rows are flushed but before
+the caller commits, so a failed mail rolls everything back: no invitation without a mail, and a failed resend keeps
 the old link valid.
 """
 
@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .mail import Mail, Mailer
 from .models import AdminAuditEntry, Invitation, User
 from .schemas import AuditAction
-from .security import hash_token
+from .security import hash_password, hash_token
 from .settings import Settings
 
 INVITATION_VALIDITY = timedelta(days=7)
@@ -36,6 +36,10 @@ class OpenInvitationExistsError(Exception):
 
 class UnknownInvitationError(Exception):
     """Signal that no open invitation exists for the given id."""
+
+
+class InvalidInvitationError(Exception):
+    """Signal that an invitation link is unknown, used, revoked or expired; the caller does not learn which."""
 
 
 class InvitationService:
@@ -143,3 +147,49 @@ class InvitationService:
                 new_value=new_value,
             )
         )
+
+
+class InvitationRedemption:
+    """Check invitation links and create the invited person's account (AGALL-112); used without login."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        """Keep the request's database session; the caller commits."""
+        self._db = db
+
+    async def check(self, token: str) -> Invitation:
+        """Return the open, unexpired invitation for `token` or raise InvalidInvitationError."""
+        return await self._find(token, lock=False)
+
+    async def accept(self, token: str, name: str, password: str, privacy_accepted: bool = False) -> User:
+        """Create the account for the invited email and mark the invitation used; raise before writing on errors."""
+        # Lock the invitation so two requests with the same link cannot both create an account.
+        invitation = await self._find(token, lock=True)
+        if await self._db.scalar(select(User.id).where(User.email == invitation.email)) is not None:
+            raise AccountExistsError
+
+        now = datetime.now(UTC)
+        user = User(
+            email=invitation.email,
+            name=name,
+            password_hash=hash_password(password),
+            privacy_accepted_at=now if privacy_accepted else None,
+        )
+        self._db.add(user)
+        invitation.accepted_at = now
+        await self._db.flush()
+        return user
+
+    async def _find(self, token: str, lock: bool) -> Invitation:
+        """Load the invitation whose hash matches `token` if it is neither accepted, revoked nor expired."""
+        query = select(Invitation).where(
+            Invitation.token_hash == hash_token(token),
+            Invitation.accepted_at.is_(None),
+            Invitation.revoked_at.is_(None),
+            Invitation.expires_at > datetime.now(UTC),
+        )
+        if lock:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        invitation = await self._db.scalar(query)
+        if invitation is None:
+            raise InvalidInvitationError
+        return invitation
