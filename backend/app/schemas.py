@@ -55,12 +55,6 @@ Token = Annotated[str, Field(min_length=20, max_length=128)]
 LowerEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
-class RegisterRequest(CamelModel):
-    name: Name
-    email: EmailStr
-    password: Password
-
-
 class LoginRequest(CamelModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)

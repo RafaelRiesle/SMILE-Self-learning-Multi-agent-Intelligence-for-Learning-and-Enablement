@@ -1,96 +1,74 @@
 import { expect, test } from '@playwright/test';
-import { INVITATION, ME, mockApi } from './mockApi';
+import { INVITATION, TAKEN_TOKEN, VALID_TOKEN, mockApi } from './mockApi';
 
-/** Log in as admin through the form and open the profile page. */
-async function openProfileAsAdmin(page) {
-  await mockApi(page, { isAdmin: true });
-  await page.goto('/login');
-  await page.getByLabel('E-Mail').fill(ME.email);
-  await page.getByLabel('Passwort').fill('sehr-geheim-123');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.goto('/profil');
+const INVALID_LINK = 'Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.';
+const PASSWORD = 'sehr-geheim-123';
+
+/** Open the invitation link from the mail: the token is in the URL fragment after `#`. */
+async function openLink(page, token) {
+  await mockApi(page);
+  await page.goto(`/einladung#${token}`);
 }
 
-const invitations = (page) => page.getByRole('region', { name: 'Einladungen' });
-
-/** Type `email` into the invitation form and send it. */
-async function invite(page, email) {
-  await invitations(page).getByLabel('E-Mail-Adresse').fill(email);
-  await invitations(page).getByRole('button', { name: 'Einladen' }).click();
+/** Fill in name and password and send the form. */
+async function createAccount(page, { name = 'Neu', password = PASSWORD } = {}) {
+  await page.getByLabel('Dein Name').fill(name);
+  await page.getByLabel('Passwort').fill(password);
+  await page.getByRole('button', { name: 'Konto erstellen' }).click();
 }
 
-test('admin sees open invitations with their expiry date', async ({ page }) => {
-  await openProfileAsAdmin(page);
+test('valid link shows the invited address fixed and removes the token from the address bar', async ({ page }) => {
+  await mockApi(page);
+  const check = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/auth/invitations/check');
+  await page.goto(`/einladung#${VALID_TOKEN}`);
 
-  const item = invitations(page).getByRole('listitem').filter({ hasText: INVITATION.email });
-  await expect(item).toContainText('gültig bis 16.12.2026');
+  expect((await check).postDataJSON()).toEqual({ token: VALID_TOKEN });
+  await expect(page.getByLabel('E-Mail')).toHaveValue(INVITATION.email);
+  await expect(page.getByLabel('E-Mail')).not.toBeEditable();
+  await expect(page).toHaveURL(/\/einladung$/);
 });
 
-test('admin inviting an allowed address sends it and adds it to the list', async ({ page }) => {
-  await openProfileAsAdmin(page);
-  const requestPromise = page.waitForRequest(
-    (r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/admin/invitations',
-  );
+test('accepting the link creates the account and opens the onboarding', async ({ page }) => {
+  await openLink(page, VALID_TOKEN);
+  const accept = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/auth/invitations/accept');
 
-  await invite(page, 'kim.neu@example.com');
+  await createAccount(page);
 
-  expect((await requestPromise).postDataJSON()).toEqual({ email: 'kim.neu@example.com' });
-  await expect(invitations(page).getByRole('status')).toHaveText('Einladung an kim.neu@example.com verschickt.');
-  await expect(invitations(page).getByRole('listitem').filter({ hasText: 'kim.neu@example.com' })).toBeVisible();
-  await expect(invitations(page).getByLabel('E-Mail-Adresse')).toHaveValue('');
+  expect((await accept).postDataJSON()).toEqual({ token: VALID_TOKEN, name: 'Neu', password: PASSWORD });
+  await expect(page).toHaveURL(/\/einrichtung$/);
 });
 
-test('admin inviting another domain sees the hint and nothing is added', async ({ page }) => {
-  await openProfileAsAdmin(page);
+test('password shorter than 10 characters keeps the button disabled', async ({ page }) => {
+  await openLink(page, VALID_TOKEN);
 
-  await invite(page, 'jemand@fremd.org');
+  await page.getByLabel('Dein Name').fill('Neu');
+  await page.getByLabel('Passwort').fill('kurz-1234');
 
-  await expect(invitations(page).getByRole('alert')).toHaveText(
-    'Diese Adresse liegt nicht in einer erlaubten Domain.',
-  );
-  await expect(invitations(page).getByRole('listitem')).toHaveCount(1);
-  await expect(invitations(page).getByLabel('E-Mail-Adresse')).toHaveValue('jemand@fremd.org');
+  await expect(page.getByRole('button', { name: 'Konto erstellen' })).toBeDisabled();
 });
 
-test('admin inviting an existing account sees the hint', async ({ page }) => {
-  await openProfileAsAdmin(page);
+test('used or expired link shows a hint and no form', async ({ page }) => {
+  await openLink(page, 'abgelaufener-token-0123456789');
 
-  await invite(page, ME.email);
-
-  await expect(invitations(page).getByRole('alert')).toHaveText('Für diese Adresse gibt es schon ein Konto.');
+  await expect(page.getByRole('alert')).toHaveText(INVALID_LINK);
+  await expect(page.getByRole('button', { name: 'Konto erstellen' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Zur Anmeldung' })).toHaveAttribute('href', '/login');
 });
 
-test('admin resending an invitation calls resend and confirms it', async ({ page }) => {
-  await openProfileAsAdmin(page);
-  const requestPromise = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/resend'));
+test('link without token shows the hint', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/einladung');
 
-  await invitations(page).getByRole('button', { name: `Einladung an ${INVITATION.email} erneut senden` }).click();
-
-  expect(new URL((await requestPromise).url()).pathname).toBe(`/api/admin/invitations/${INVITATION.id}/resend`);
-  await expect(invitations(page).getByRole('status')).toHaveText(`Neuer Link an ${INVITATION.email} verschickt.`);
+  await expect(page.getByRole('alert')).toHaveText(INVALID_LINK);
+  await expect(page.getByRole('button', { name: 'Konto erstellen' })).toHaveCount(0);
 });
 
-test('admin revoking an invitation removes it from the list', async ({ page }) => {
-  await openProfileAsAdmin(page);
-  const requestPromise = page.waitForRequest((r) => r.method() === 'DELETE');
+test('link for an address that already has an account points to the login', async ({ page }) => {
+  await openLink(page, TAKEN_TOKEN);
 
-  await invitations(page).getByRole('button', { name: `Einladung an ${INVITATION.email} widerrufen` }).click();
+  await createAccount(page);
 
-  expect(new URL((await requestPromise).url()).pathname).toBe(`/api/admin/invitations/${INVITATION.id}`);
-  await expect(invitations(page).getByRole('listitem')).toHaveCount(0);
-  await expect(invitations(page).getByText('Keine offenen Einladungen.')).toBeVisible();
-});
-
-test('mail failure shows the backend message', async ({ page }) => {
-  await openProfileAsAdmin(page);
-  await page.route('**/api/admin/invitations', (route) =>
-    route.request().method() === 'POST'
-      ? route.fulfill({ status: 503, json: { detail: 'Die Mail konnte gerade nicht verschickt werden.' } })
-      : route.fallback(),
-  );
-
-  await invite(page, 'kim.neu@example.com');
-
-  await expect(invitations(page).getByRole('alert')).toHaveText('Die Mail konnte gerade nicht verschickt werden.');
+  await expect(page.getByRole('alert')).toHaveText('Für diese Adresse gibt es schon ein Konto. Melde dich an.');
+  await expect(page.getByRole('link', { name: 'Zur Anmeldung' })).toBeVisible();
+  await expect(page).toHaveURL(/\/einladung$/);
 });

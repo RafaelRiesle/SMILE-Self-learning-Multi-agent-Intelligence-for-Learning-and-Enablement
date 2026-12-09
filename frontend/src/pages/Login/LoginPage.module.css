@@ -40,10 +40,6 @@
   gap: var(--space-16);
 }
 
-.switch:hover {
-  text-decoration: underline;
-}
-
 .greeting {
   display: flex;
   flex-direction: column;

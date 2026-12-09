@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from '@/components/layout/AppLayout';
 import { RequireLogin, RequireOnboarding } from '@/components/layout/RouteGuards';
 import LoginPage from '@/pages/Login/LoginPage';
+import InvitationPage from '@/pages/Invitation/InvitationPage';
 import OnboardingPage from '@/pages/Onboarding/OnboardingPage';
 import HomePage from '@/pages/Home/HomePage';
 import ChatPage from '@/pages/Chat/ChatPage';
@@ -14,6 +15,7 @@ export default function App() {
   return (
     <Routes>
       <Route path={ROUTES.login} element={<LoginPage />} />
+      <Route path={ROUTES.invitation} element={<InvitationPage />} />
 
       <Route element={<RequireLogin />}>
         <Route element={<AppLayout variant="onboarding" />}>

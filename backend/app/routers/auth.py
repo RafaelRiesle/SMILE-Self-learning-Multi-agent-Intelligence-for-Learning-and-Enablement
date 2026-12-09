@@ -1,10 +1,10 @@
-"""Registrieren, Anmelden, Abmelden."""
+"""Log in and out, and create an account from an invitation link (AGALL-112); there is no open registration."""
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 
 from ..db import DbSession
+from ..invitations import AccountExistsError, InvalidInvitationError, InvitationRedemption
 from ..models import User
 from ..schemas import (
     InvitationAcceptRequest,
@@ -14,7 +14,6 @@ from ..schemas import (
     MeResponse,
     PasswordResetConfirm,
     PasswordResetRequest,
-    RegisterRequest,
 )
 from ..security import (
     clear_session_cookie,
@@ -29,25 +28,9 @@ from .me import build_me
 
 router = APIRouter(prefix='/api/auth', tags=['auth'])
 NOT_IMPLEMENTED = 'Noch nicht verfügbar.'
-
-
-@router.post('/register', response_model=MeResponse, status_code=status.HTTP_201_CREATED)
-async def register(body: RegisterRequest, request: Request, response: Response, db: DbSession) -> MeResponse:
-    """Create an account, log it in and return its profile."""
-    settings = request.app.state.settings
-    user = User(email=body.email.lower(), name=body.name, password_hash=hash_password(body.password))
-    db.add(user)
-    try:
-        await db.flush()
-    except IntegrityError:
-        await db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, 'Für diese E-Mail gibt es schon ein Konto.') from None
-
-    token = await create_session(db, user, settings)
-    await db.commit()
-    await db.refresh(user, ['services', 'grants'])
-    set_session_cookie(response, token, settings)
-    return await build_me(db, user, settings)
+INVALID_INVITATION = 'Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.'
+ACCOUNT_EXISTS = 'Für diese Adresse gibt es schon ein Konto. Melde dich an.'
+INVALID_INVITATION_DOC = f'The link is unknown, used, revoked or expired ("{INVALID_INVITATION}").'
 
 
 @router.post('/login', response_model=MeResponse)
@@ -80,16 +63,44 @@ async def logout(request: Request, response: Response, db: DbSession):
     clear_session_cookie(response, settings)
 
 
-@router.post('/invitations/check', response_model=InvitationInfo)
-async def check_invitation(body: InvitationCheckRequest) -> InvitationInfo:
-    """Tell whether an invitation link is still valid and for which email (stub until AGALL-112)."""
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
+@router.post(
+    '/invitations/check', response_model=InvitationInfo, responses={404: {'description': INVALID_INVITATION_DOC}}
+)
+async def check_invitation(body: InvitationCheckRequest, db: DbSession) -> InvitationInfo:
+    """Tell the registration page which email a valid invitation link is for and until when it works."""
+    try:
+        invitation = await InvitationRedemption(db).check(body.token)
+    except InvalidInvitationError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, INVALID_INVITATION) from None
+    return InvitationInfo.model_validate(invitation)
 
 
-@router.post('/invitations/accept', response_model=MeResponse, status_code=status.HTTP_201_CREATED)
-async def accept_invitation(body: InvitationAcceptRequest) -> MeResponse:
-    """Create an account from a valid invitation and log it in (stub until AGALL-112)."""
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
+@router.post(
+    '/invitations/accept',
+    response_model=MeResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        404: {'description': INVALID_INVITATION_DOC},
+        409: {'description': f'An account with the invited email already exists ("{ACCOUNT_EXISTS}").'},
+    },
+)
+async def accept_invitation(
+    body: InvitationAcceptRequest, request: Request, response: Response, db: DbSession
+) -> MeResponse:
+    """Create the invited person's account from a valid link, log it in and return its profile."""
+    settings = request.app.state.settings
+    try:
+        user = await InvitationRedemption(db).accept(body.token, body.name, body.password, body.privacy_accepted)
+    except InvalidInvitationError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, INVALID_INVITATION) from None
+    except AccountExistsError:
+        raise HTTPException(status.HTTP_409_CONFLICT, ACCOUNT_EXISTS) from None
+
+    token = await create_session(db, user, settings)
+    await db.commit()
+    await db.refresh(user, ['services', 'grants'])
+    set_session_cookie(response, token, settings)
+    return await build_me(db, user, settings)
 
 
 @router.post('/password-reset', status_code=status.HTTP_202_ACCEPTED)
