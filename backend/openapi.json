@@ -1982,7 +1982,7 @@
     },
     "/api/me/delete": {
       "post": {
-        "description": "Delete the own account and all its data after checking the password (stub until AGALL-115).",
+        "description": "Delete the own account and all its data after checking the password, log out and confirm by mail.",
         "operationId": "delete_account_api_me_delete_post",
         "requestBody": {
           "content": {
@@ -1998,6 +1998,12 @@
           "204": {
             "description": "Successful Response"
           },
+          "400": {
+            "description": "The password is wrong; nothing was deleted (\"Dein Passwort stimmt nicht.\")."
+          },
+          "409": {
+            "description": "The account is the last admin; nothing was deleted."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2007,6 +2013,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many wrong passwords for this account; shares the lock with the login."
           }
         },
         "summary": "Delete Account",

@@ -74,6 +74,11 @@ export function SmileProvider({ children }) {
         await api.confirmPasswordReset(data);
         applyMe(null);
       },
+      /** The backend deletes the account and ends its sessions; afterwards nobody is logged in. */
+      deleteAccount: async (password) => {
+        await api.deleteAccount(password);
+        applyMe(null);
+      },
       logout: async () => {
         await api.logout().catch(() => {});
         applyMe(null);

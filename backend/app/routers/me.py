@@ -2,12 +2,15 @@
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..access import ServiceAccess
+from ..account_deletion import AccountDeletion
+from ..admin import LastAdminError
 from ..db import DbSession
+from ..mail import MailerDep, MailError
 from ..models import Conversation, MethodApplication, User, UserService
 from ..password_change import PasswordChange, WrongPasswordError
 from ..schemas import (
@@ -19,13 +22,16 @@ from ..schemas import (
     NotificationSettings,
     PasswordChangeRequest,
 )
-from ..security import CurrentUser
+from ..security import CurrentUser, clear_session_cookie
 from ..settings import Settings
 from ..stats import applied_this_week
 
 router = APIRouter(prefix='/api', tags=['me'])
-NOT_IMPLEMENTED = 'Noch nicht verfügbar.'
 WRONG_PASSWORD = 'Dein aktuelles Passwort stimmt nicht.'
+WRONG_DELETE_PASSWORD = 'Dein Passwort stimmt nicht.'
+LAST_ADMIN = (
+    'Du bist der letzte Admin. Gib erst einer anderen Person die Admin-Rolle, dann kannst du dein Konto löschen.'
+)
 
 
 async def build_me(db: AsyncSession, user: User, settings: Settings) -> MeResponse:
@@ -141,7 +147,39 @@ async def change_password(body: PasswordChangeRequest, request: Request, user: C
     limiter.reset(user.email)
 
 
-@router.post('/me/delete', status_code=status.HTTP_204_NO_CONTENT)
-async def delete_account(body: AccountDeleteRequest, user: CurrentUser) -> None:
-    """Delete the own account and all its data after checking the password (stub until AGALL-115)."""
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
+@router.post(
+    '/me/delete',
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        400: {'description': f'The password is wrong; nothing was deleted ("{WRONG_DELETE_PASSWORD}").'},
+        409: {'description': 'The account is the last admin; nothing was deleted.'},
+        429: {'description': 'Too many wrong passwords for this account; shares the lock with the login.'},
+    },
+)
+async def delete_account(
+    body: AccountDeleteRequest,
+    request: Request,
+    response: Response,
+    user: CurrentUser,
+    db: DbSession,
+    mailer: MailerDep,
+) -> None:
+    """Delete the own account and all its data after checking the password, log out and confirm by mail."""
+    # Shares the login's lock, so an open session cannot be used to guess the password faster than the login.
+    limiter = request.app.state.login_limiter
+    limiter.check(user.email)
+    deletion = AccountDeletion(db, mailer)
+    try:
+        deleted = await deletion.delete(user, body.password)
+    except WrongPasswordError:
+        limiter.fail(user.email)
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, WRONG_DELETE_PASSWORD) from None
+    except LastAdminError:
+        raise HTTPException(status.HTTP_409_CONFLICT, LAST_ADMIN) from None
+    await db.commit()
+    limiter.reset(deleted.email)
+    clear_session_cookie(response, request.app.state.settings)
+    try:
+        await deletion.confirm(deleted)
+    except MailError:
+        pass  # The account is gone either way; SmtpMailer has already logged the error type.

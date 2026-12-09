@@ -63,6 +63,15 @@ const INVALID_RESET = [
 
 const NOT_LOGGED_IN = [401, { detail: 'Nicht angemeldet.' }];
 const WRONG_PASSWORD = [400, { detail: 'Dein aktuelles Passwort stimmt nicht.' }];
+const WRONG_DELETE_PASSWORD = [400, { detail: 'Dein Passwort stimmt nicht.' }];
+/** The mock's only admin is the logged-in one (ADMIN_USER is not an admin), so an admin is always the last one. */
+const LAST_ADMIN = [
+  409,
+  {
+    detail:
+      'Du bist der letzte Admin. Gib erst einer anderen Person die Admin-Rolle, dann kannst du dein Konto löschen.',
+  },
+];
 const NOT_ADMIN = [403, { detail: 'Nur für Admins.' }];
 
 /** The /api/me answer for the session: ME with the session's admin role and the account from an accepted link. */
@@ -134,7 +143,8 @@ const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [],
 /**
  * Every mocked endpoint: method, path as in backend/openapi.json (templates like `{id}` allowed) and
  * `handle({ session, body, password })`, which returns `[status, json]` and may change `session`
- * (`{ loggedIn, isAdmin, account, password }`; `session.password` is set once the password was changed).
+ * (`{ loggedIn, isAdmin, account, password, deleted }`; `session.password` is set once the password was changed,
+ * `session.deleted` once the account was deleted).
  * e2e/contract.spec.js validates every entry against backend/openapi.json.
  */
 export const MOCK_ROUTES = [
@@ -147,7 +157,7 @@ export const MOCK_ROUTES = [
     method: 'POST',
     path: '/api/auth/login',
     handle: ({ session, body, password }) => {
-      if (body?.password !== (session.password ?? password)) {
+      if (session.deleted || body?.password !== (session.password ?? password)) {
         return [401, { detail: 'E-Mail oder Passwort ist falsch.' }];
       }
       session.loggedIn = true;
@@ -241,9 +251,11 @@ export const MOCK_ROUTES = [
   {
     method: 'POST',
     path: '/api/me/delete',
-    handle: ({ session }) => {
+    handle: ({ session, body, password }) => {
       if (!session.loggedIn) return NOT_LOGGED_IN;
-      session.loggedIn = false;
+      if (body?.password !== (session.password ?? password)) return WRONG_DELETE_PASSWORD;
+      if (session.isAdmin) return LAST_ADMIN;
+      Object.assign(session, { loggedIn: false, deleted: true });
       return [204];
     },
   },

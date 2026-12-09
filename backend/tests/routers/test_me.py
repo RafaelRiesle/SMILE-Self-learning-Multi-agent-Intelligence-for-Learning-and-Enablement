@@ -5,12 +5,16 @@ from collections.abc import Callable
 import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
-from sqlalchemy import insert
+from sqlalchemy import insert, update
 
-from app.models import UserService, UserServiceGrant
+from app.models import User, UserService, UserServiceGrant
 from app.settings import Settings
 
-from ..conftest import execute, register
+from ..conftest import FakeMailer, execute, register
+
+LAST_ADMIN_DETAIL = (
+    'Du bist der letzte Admin. Gib erst einer anderen Person die Admin-Rolle, dann kannst du dein Konto löschen.'
+)
 
 
 def test_me_new_user_is_not_admin(client: TestClient) -> None:
@@ -72,11 +76,72 @@ def test_account_route_without_login_returns_401(client: TestClient, path: str, 
     assert client.post(path, json=body).status_code == 401
 
 
-def test_delete_account_logged_in_returns_501(client: TestClient) -> None:
+def delete_account(client: TestClient, password: str = 'sehr-geheim-123') -> Response:
+    """Delete the logged-in account."""
+    return client.post('/api/me/delete', json={'password': password})
+
+
+def test_delete_account_with_right_password_logs_out_and_blocks_login(client: TestClient) -> None:
     register(client)
-    res = client.post('/api/me/delete', json={'password': 'sehr-geheim-123'})
-    assert res.status_code == 501
-    assert res.json() == {'detail': 'Noch nicht verfügbar.'}
+
+    res = delete_account(client)
+
+    assert res.status_code == 204
+    assert client.get('/api/me').status_code == 401
+    login = client.post('/api/auth/login', json={'email': 'alex@example.com', 'password': 'sehr-geheim-123'})
+    assert login.status_code == 401
+
+
+def test_delete_account_sends_confirmation_to_old_address(client: TestClient, mailer: FakeMailer) -> None:
+    register(client)
+
+    assert delete_account(client).status_code == 204
+
+    assert [mail.to for mail in mailer.sent] == ['alex@example.com']
+
+
+def test_delete_account_when_mail_fails_still_deletes(client: TestClient, mailer: FakeMailer) -> None:
+    register(client)
+    mailer.down = True
+
+    assert delete_account(client).status_code == 204
+    assert (
+        client.post('/api/auth/login', json={'email': 'alex@example.com', 'password': 'sehr-geheim-123'}).status_code
+        == 401
+    )
+
+
+def test_delete_account_with_wrong_password_returns_400_and_keeps_account(
+    client: TestClient, mailer: FakeMailer
+) -> None:
+    register(client)
+
+    res = delete_account(client, 'falsch-falsch-1')
+
+    assert res.status_code == 400
+    assert res.json() == {'detail': 'Dein Passwort stimmt nicht.'}
+    assert client.get('/api/me').status_code == 200
+    assert mailer.sent == []
+
+
+def test_delete_account_as_last_admin_returns_409_and_keeps_account(client: TestClient, settings: Settings) -> None:
+    register(client)
+    execute(settings, update(User).values(is_admin=True))
+
+    res = delete_account(client)
+
+    assert res.status_code == 409
+    assert res.json() == {'detail': LAST_ADMIN_DETAIL}
+    assert client.get('/api/me').status_code == 200
+
+
+def test_delete_account_after_too_many_wrong_tries_returns_429(client: TestClient) -> None:
+    register(client)
+    for _ in range(10):
+        assert delete_account(client, 'falsch-falsch-1').status_code == 400
+
+    # Shares the login's lock: even the right password is refused until the window has passed.
+    assert delete_account(client).status_code == 429
 
 
 OLD_PASSWORD = 'sehr-geheim-123'

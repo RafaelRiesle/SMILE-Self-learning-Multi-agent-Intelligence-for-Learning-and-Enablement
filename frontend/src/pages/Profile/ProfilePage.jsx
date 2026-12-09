@@ -9,6 +9,7 @@ import SelectDialog from '@/components/dialogs/SelectDialog';
 import ProfileInfoPanel from './ProfileInfoPanel';
 import ChangePassword from './ChangePassword';
 import ConnectedServices from './ConnectedServices';
+import DeleteAccount from './DeleteAccount';
 import UserManagement from './UserManagement';
 import styles from './ProfilePage.module.css';
 
@@ -135,6 +136,8 @@ export default function ProfilePage() {
             <ConnectedServices reloadKey={servicesVersion} />
 
             {isAdmin && <UserManagement onOwnAccessChange={handleOwnAccessChange} />}
+
+            <DeleteAccount />
           </div>
 
           <ProfileInfoPanel />
