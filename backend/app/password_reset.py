@@ -17,6 +17,9 @@ from .settings import Settings
 
 RESET_VALIDITY = timedelta(hours=1)
 RESET_SUBJECT = 'Dein Passwort für smile zurücksetzen'
+# At most this many reset mails per email and hour, counted for unknown emails too (otherwise the limit tells).
+RESET_REQUESTS_PER_HOUR = 3
+TOO_MANY_RESETS = 'Zu viele Anfragen. Bitte versuch es später noch einmal.'
 
 
 class InvalidResetTokenError(Exception):

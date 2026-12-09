@@ -114,8 +114,11 @@ async def current_user(request: Request, db: DbSession) -> User:
 class LoginRateLimiter:
     """Max. `limit` Fehlversuche je E-Mail in `window` Sekunden (pro Prozess)."""
 
-    def __init__(self, limit: int = 10, window: int = 15 * 60) -> None:
-        self.limit, self.window = limit, window
+    def __init__(
+        self, limit: int = 10, window: int = 15 * 60, message: str = 'Zu viele Versuche. Bitte später erneut.'
+    ) -> None:
+        """Allow `limit` counted attempts per key within `window` seconds; `message` is the German 429 text."""
+        self.limit, self.window, self.message = limit, window, message
         self._failures: dict[str, deque[float]] = defaultdict(deque)
 
     def _prune(self, key: str) -> deque[float]:
@@ -126,13 +129,18 @@ class LoginRateLimiter:
 
     def check(self, key: str) -> None:
         if len(self._prune(key)) >= self.limit:
-            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, 'Zu viele Versuche. Bitte später erneut.')
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, self.message)
 
     def fail(self, key: str) -> None:
         self._prune(key).append(time.monotonic())
 
     def reset(self, key: str) -> None:
         self._failures.pop(key, None)
+
+    def hit(self, key: str) -> None:
+        """Count one request for `key` and raise 429 once `limit` requests fall into the window."""
+        self.check(key)
+        self.fail(key)
 
 
 # --- CSRF: Origin-Prüfung ----------------------------------------------------------------------
