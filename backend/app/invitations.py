@@ -51,7 +51,7 @@ class InvitationService:
         self._mailer = mailer
         self._settings = settings
 
-    async def create(self, email: str, actor_id: uuid.UUID) -> Invitation:
+    async def create(self, email: str, actor_id: uuid.UUID | None) -> Invitation:
         """Invite `email` and send the link; raise before writing anything if the address may not be invited."""
         email = email.strip().lower()
         if email.rsplit('@', 1)[-1] not in self._settings.invite_domain_list:
@@ -79,7 +79,7 @@ class InvitationService:
             await self._db.scalars(select(Invitation).where(*self._open()).order_by(Invitation.created_at.desc()))
         )
 
-    async def resend(self, invitation_id: uuid.UUID, actor_id: uuid.UUID) -> Invitation:
+    async def resend(self, invitation_id: uuid.UUID, actor_id: uuid.UUID | None) -> Invitation:
         """Send a new link with a new 7-day validity; the old link stops working."""
         invitation = await self._get_open(invitation_id)
         token = self._new_token(invitation, datetime.now(UTC))
@@ -88,7 +88,7 @@ class InvitationService:
         await self._send(invitation, token)
         return invitation
 
-    async def revoke(self, invitation_id: uuid.UUID, actor_id: uuid.UUID) -> None:
+    async def revoke(self, invitation_id: uuid.UUID, actor_id: uuid.UUID | None) -> None:
         """Close an open invitation so its link can no longer create an account."""
         invitation = await self._get_open(invitation_id)
         invitation.revoked_at = datetime.now(UTC)
@@ -134,8 +134,13 @@ class InvitationService:
         )
         await self._mailer.send(Mail(to=invitation.email, subject=INVITATION_SUBJECT, text=text))
 
-    def _audit(
-        self, actor_id: uuid.UUID, invitation: Invitation, action: AuditAction, old_value: bool, new_value: bool
+    async def _audit(
+        self,
+        actor_id: uuid.UUID | None,
+        invitation: Invitation,
+        action: AuditAction,
+        old_value: bool,
+        new_value: bool,
     ) -> None:
         """Add one admin_audit_log row for an invitation action (target_user_id stays NULL: no account yet)."""
         self._db.add(
