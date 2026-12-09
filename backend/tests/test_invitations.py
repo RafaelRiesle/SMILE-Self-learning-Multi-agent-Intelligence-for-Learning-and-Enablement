@@ -13,13 +13,15 @@ from app.db import make_engine, make_sessionmaker
 from app.invitations import (
     AccountExistsError,
     DomainNotAllowedError,
+    InvalidInvitationError,
+    InvitationRedemption,
     InvitationService,
     OpenInvitationExistsError,
     UnknownInvitationError,
 )
 from app.mail import MailError
-from app.models import AdminAuditEntry, Invitation
-from app.security import hash_token
+from app.models import AdminAuditEntry, Invitation, User
+from app.security import hash_token, verify_password
 from app.settings import Settings
 
 from .conftest import FakeMailer, execute, fetch_all, register
@@ -275,3 +277,156 @@ def test_create_after_revoke_is_allowed(invite_settings: Settings, mailer: FakeM
     run(invite_settings, mailer, lambda s: s.create('neu@example.com', admin_id))
 
     assert len(mailer.sent) == 2
+
+
+# --- Redeeming an invitation link (AGALL-112) ---
+
+UNKNOWN_TOKEN = 'unbekannter-token-0123456789abcdef'
+
+
+def redeem[T](settings: Settings, action: Callable[[InvitationRedemption], Awaitable[T]]) -> T:
+    """Run one InvitationRedemption call in its own session and commit only if it succeeds, like a request does."""
+
+    async def go() -> T:
+        engine = make_engine(settings.database_url)
+        try:
+            async with make_sessionmaker(engine)() as db:
+                result = await action(InvitationRedemption(db))
+                await db.commit()
+                return result
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(go())
+
+
+def invite(settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID, email: str = 'neu@example.com') -> str:
+    """Invite `email` like an admin does and return the token from the mail."""
+    run(settings, mailer, lambda s: s.create(email, admin_id))
+    return token_from(mailer)
+
+
+def expire(settings: Settings, email: str = 'neu@example.com') -> None:
+    """Move the invitation's expiry one minute into the past."""
+    past = datetime.now(UTC) - timedelta(minutes=1)
+    execute(settings, update(Invitation).where(Invitation.email == email).values(expires_at=past))
+
+
+def test_check_valid_token_returns_invitation(
+    invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID
+) -> None:
+    token = invite(invite_settings, mailer, admin_id)
+
+    invitation = redeem(invite_settings, lambda r: r.check(token))
+
+    assert invitation.email == 'neu@example.com'
+    assert invitation.expires_at > datetime.now(UTC)
+
+
+def test_check_unknown_token_raises(invite_settings: Settings, admin_id: uuid.UUID) -> None:
+    with pytest.raises(InvalidInvitationError):
+        redeem(invite_settings, lambda r: r.check(UNKNOWN_TOKEN))
+
+
+def test_check_expired_token_raises(invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID) -> None:
+    token = invite(invite_settings, mailer, admin_id)
+    expire(invite_settings)
+
+    with pytest.raises(InvalidInvitationError):
+        redeem(invite_settings, lambda r: r.check(token))
+
+
+def test_check_revoked_token_raises(invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID) -> None:
+    token = invite(invite_settings, mailer, admin_id)
+    [invitation] = fetch_all(invite_settings, select(Invitation))
+    run(invite_settings, mailer, lambda s: s.revoke(invitation.id, admin_id))
+
+    with pytest.raises(InvalidInvitationError):
+        redeem(invite_settings, lambda r: r.check(token))
+
+
+def test_accept_creates_account_with_invited_email(
+    invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID
+) -> None:
+    token = invite(invite_settings, mailer, admin_id)
+
+    user = redeem(invite_settings, lambda r: r.accept(token, 'Neu', 'sehr-geheim-456'))
+
+    [stored] = fetch_all(invite_settings, select(User).where(User.id == user.id))
+    assert (stored.email, stored.name, stored.is_admin) == ('neu@example.com', 'Neu', False)
+    assert verify_password(stored.password_hash, 'sehr-geheim-456')
+
+
+def test_accept_marks_invitation_used(invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID) -> None:
+    token = invite(invite_settings, mailer, admin_id)
+
+    redeem(invite_settings, lambda r: r.accept(token, 'Neu', 'sehr-geheim-456'))
+
+    [invitation] = fetch_all(invite_settings, select(Invitation))
+    assert invitation.accepted_at is not None
+    assert run(invite_settings, mailer, lambda s: s.list_open()) == []
+
+
+def test_accept_records_privacy_consent(invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID) -> None:
+    token = invite(invite_settings, mailer, admin_id)
+
+    user = redeem(invite_settings, lambda r: r.accept(token, 'Neu', 'sehr-geheim-456', privacy_accepted=True))
+
+    [stored] = fetch_all(invite_settings, select(User).where(User.id == user.id))
+    assert stored.privacy_accepted_at is not None
+
+
+def test_accept_same_token_twice_raises(invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID) -> None:
+    token = invite(invite_settings, mailer, admin_id)
+    redeem(invite_settings, lambda r: r.accept(token, 'Neu', 'sehr-geheim-456'))
+
+    with pytest.raises(InvalidInvitationError):
+        redeem(invite_settings, lambda r: r.accept(token, 'Noch wer', 'sehr-geheim-789'))
+
+
+def test_accept_expired_token_creates_no_account(
+    invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID
+) -> None:
+    token = invite(invite_settings, mailer, admin_id)
+    expire(invite_settings)
+
+    with pytest.raises(InvalidInvitationError):
+        redeem(invite_settings, lambda r: r.accept(token, 'Neu', 'sehr-geheim-456'))
+
+    assert fetch_all(invite_settings, select(User.email).where(User.email == 'neu@example.com')) == []
+
+
+def test_accept_revoked_token_creates_no_account(
+    invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID
+) -> None:
+    # Acceptance criterion of AGALL-111: a revoked invitation's link cannot create an account.
+    token = invite(invite_settings, mailer, admin_id)
+    [invitation] = fetch_all(invite_settings, select(Invitation))
+    run(invite_settings, mailer, lambda s: s.revoke(invitation.id, admin_id))
+
+    with pytest.raises(InvalidInvitationError):
+        redeem(invite_settings, lambda r: r.accept(token, 'Neu', 'sehr-geheim-456'))
+
+    assert fetch_all(invite_settings, select(User.email).where(User.email == 'neu@example.com')) == []
+
+
+def test_accept_old_token_after_resend_raises(
+    invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID
+) -> None:
+    old_token = invite(invite_settings, mailer, admin_id)
+    [invitation] = fetch_all(invite_settings, select(Invitation))
+    run(invite_settings, mailer, lambda s: s.resend(invitation.id, admin_id))
+
+    with pytest.raises(InvalidInvitationError):
+        redeem(invite_settings, lambda r: r.accept(old_token, 'Neu', 'sehr-geheim-456'))
+    redeem(invite_settings, lambda r: r.accept(token_from(mailer), 'Neu', 'sehr-geheim-456'))
+
+
+def test_accept_when_account_already_exists_raises(
+    client: TestClient, invite_settings: Settings, mailer: FakeMailer, admin_id: uuid.UUID
+) -> None:
+    token = invite(invite_settings, mailer, admin_id)
+    register(client, email='neu@example.com', name='Schon da')
+
+    with pytest.raises(AccountExistsError):
+        redeem(invite_settings, lambda r: r.accept(token, 'Neu', 'sehr-geheim-456'))
