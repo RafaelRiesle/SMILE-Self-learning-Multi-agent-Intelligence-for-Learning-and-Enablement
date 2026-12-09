@@ -29,7 +29,10 @@ No / Yes, updated in … <!-- AGENTS.md, docs/adr/, changes/, README. -->
 
 ## AI review result
 
-<!-- Paste or link the result of `/code-review` or a fresh-context review. Required for every level. -->
+<!-- Paste the result of the independent reviewer sub-agent (`.claude/agents/code-reviewer.md`, fresh context:
+diff, ticket and AGENTS.md only). `/code-review` run inline in the author's session does not count.
+Required for every level. See root AGENTS.md, "Done means", point 6. -->
+Ran independently: yes, `code-reviewer` sub-agent on commit `<sha>`
 
 ## Second approval needed?
 
