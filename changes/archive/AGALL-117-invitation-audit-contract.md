@@ -25,10 +25,15 @@ invitation action without touching `schemas.py`, `models.py` or the database sch
 
 ```python
 # before
-AuditAction = Literal['service_grant', 'admin_role', 'account_deleted']
+AuditAction = Literal["service_grant", "admin_role", "account_deleted"]
 # after
 AuditAction = Literal[
-    'service_grant', 'admin_role', 'account_deleted', 'invitation_sent', 'invitation_resent', 'invitation_revoked'
+    "service_grant",
+    "admin_role",
+    "account_deleted",
+    "invitation_sent",
+    "invitation_resent",
+    "invitation_revoked",
 ]
 ```
 
