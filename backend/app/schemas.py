@@ -8,9 +8,9 @@ damit sie gefahrlos in die Agent-Instructions übernommen werden können.
 
 import uuid
 from datetime import datetime
-from typing import Literal, get_args
+from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 from pydantic.json_schema import SkipJsonSchema
 
@@ -21,8 +21,9 @@ ServiceId = Literal['artificial_analysis', 'outlook', 'calendar', 'jira', 'confl
 # Work data sources (ADR 0003): off by default, a person needs an admin's grant per source. Subset of ServiceId.
 WorkDataServiceId = Literal['outlook', 'calendar', 'jira', 'confluence']
 WORK_DATA_SERVICES: frozenset[WorkDataServiceId] = frozenset(get_args(WorkDataServiceId))
-# What an admin_audit_log row records: a granted/revoked data source or a granted/revoked admin role.
-AuditAction = Literal['service_grant', 'admin_role']
+# What an admin_audit_log row records: a granted/revoked data source, a granted/revoked admin role,
+# or a deleted account (old_value True -> new_value False).
+AuditAction = Literal['service_grant', 'admin_role', 'account_deleted']
 Rhythm = Literal['event', 'hourly', 'daily']
 DetailLevel = Literal['short', 'reasoned']
 Scenario = Literal['mail', 'termin']
@@ -33,20 +34,27 @@ class CamelModel(BaseModel):
 
 
 # --- Auth -------------------------------------------------------------------------------------
+def _clean_name(v: str) -> str:
+    """Collapse whitespace in a display name and reject names that are only whitespace."""
+    v = ' '.join(v.split())
+    if not v:
+        raise ValueError('Name darf nicht leer sein')
+    return v
+
+
+# Shared rules, so registering, accepting an invitation, resetting and changing a password cannot drift apart.
+Name = Annotated[str, Field(min_length=1, max_length=60), AfterValidator(_clean_name)]
+Password = Annotated[str, Field(min_length=10, max_length=128)]
+# Raw token from an invitation or reset link; the database stores only its SHA-256 hash.
+Token = Annotated[str, Field(min_length=20, max_length=128)]
+# Emails are stored lowercase (users.email, invitations.email), so lookups never miss on case.
+LowerEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
 class RegisterRequest(CamelModel):
-    name: str = Field(min_length=1, max_length=60)
+    name: Name
     email: EmailStr
-    password: str = Field(min_length=10, max_length=128)
-
-    @field_validator('name')
-    @classmethod
-    def strip_name(cls, v: str) -> str:
-        v = ' '.join(v.split())
-        if not v:
-            raise ValueError('Name darf nicht leer sein')
-        return v
+    password: Password
 
 
 class LoginRequest(CamelModel):
@@ -207,6 +215,72 @@ class AdminUserUpdate(CamelModel):
     def unique_services(cls, v: list[WorkDataServiceId] | None) -> list[WorkDataServiceId] | None:
         """Remove duplicates and sort, because each grant is one row with (user_id, service_id) as key."""
         return None if v is None else sorted(set(v))
+
+
+# --- Invitations, password reset and account (AGALL-107) ---------------------------------------
+
+
+class InvitationCreate(CamelModel):
+    """Invite one email address; the endpoint checks its domain against INVITE_DOMAINS."""
+
+    email: LowerEmail
+
+
+class InvitationSummary(CamelModel):
+    """Describe one open invitation in the admin's list."""
+
+    id: uuid.UUID
+    email: str
+    created_at: datetime
+    expires_at: datetime
+
+
+class InvitationCheckRequest(CamelModel):
+    """Ask whether an invitation link is still valid; the token travels in the body, never in the URL path."""
+
+    token: Token
+
+
+class InvitationInfo(CamelModel):
+    """Tell the registration page which email the invitation is for and until when it is valid."""
+
+    email: str
+    expires_at: datetime
+
+
+class InvitationAcceptRequest(CamelModel):
+    """Create an account from an invitation; the email comes from the invitation, not from the client."""
+
+    token: Token
+    name: Name
+    password: Password
+    privacy_accepted: bool = False
+
+
+class PasswordResetRequest(CamelModel):
+    """Ask for a password reset mail; the answer is the same for known and unknown emails."""
+
+    email: LowerEmail
+
+
+class PasswordResetConfirm(CamelModel):
+    """Set a new password with the token from the reset mail."""
+
+    token: Token
+    password: Password
+
+
+class PasswordChangeRequest(CamelModel):
+    """Change the logged-in person's password after checking the current one."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: Password
+
+
+class AccountDeleteRequest(CamelModel):
+    """Confirm deleting the own account with the current password."""
+
+    password: str = Field(min_length=1, max_length=128)
 
 
 # --- Home-Überblick (Artificial Analysis) ------------------------------------------------------

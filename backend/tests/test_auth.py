@@ -1,3 +1,6 @@
+import pytest
+from fastapi.testclient import TestClient
+
 from .conftest import register
 
 
@@ -76,3 +79,24 @@ def test_foreign_origin_is_rejected(client):
         headers={'Origin': 'http://localhost:5173'},
     )
     assert ok.status_code == 201
+
+
+VALID_TOKEN = 'gueltiger-token-0123456789abcdef'
+PUBLIC_STUBS = [
+    ('/api/auth/invitations/check', {'token': VALID_TOKEN}),
+    ('/api/auth/invitations/accept', {'token': VALID_TOKEN, 'name': 'Neu', 'password': 'sehr-geheim-123'}),
+    ('/api/auth/password-reset', {'email': 'neu@example.com'}),
+    ('/api/auth/password-reset/confirm', {'token': VALID_TOKEN, 'password': 'sehr-geheim-123'}),
+]
+
+
+@pytest.mark.parametrize(('path', 'body'), PUBLIC_STUBS)
+def test_account_stub_without_login_returns_501(client: TestClient, path: str, body: dict) -> None:
+    res = client.post(path, json=body)
+    assert res.status_code == 501
+    assert res.json() == {'detail': 'Noch nicht verfügbar.'}
+
+
+@pytest.mark.parametrize('path', [path for path, _ in PUBLIC_STUBS])
+def test_account_stub_with_empty_body_returns_422(client: TestClient, path: str) -> None:
+    assert client.post(path, json={}).status_code == 422

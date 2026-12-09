@@ -10,11 +10,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db, make_engine, make_sessionmaker
+from app.mail import MAIL_FAILED, Mail, MailerDep
+from app.main import create_app
 from app.models import UserServiceGrant
 from app.schemas import WorkDataServiceId
 from app.settings import Settings
 
-from .conftest import FakeAgent, register
+from .conftest import FakeAgent, FakeMailer, register
 
 
 def grant(settings: Settings, user_id: str, service_id: WorkDataServiceId) -> None:
@@ -84,3 +86,30 @@ def test_services_agent_call_has_no_open_db_transaction(client: TestClient, agen
 
     assert client.get('/api/services').status_code == 200
     assert in_transaction == [False]
+
+
+def mail_app(settings: Settings, mailer: FakeMailer) -> FastAPI:
+    """Build the app with a test-only route that sends one mail through the injected mailer."""
+    app = create_app(settings=settings, mailer=mailer)
+
+    @app.get('/api/test-mail')
+    async def send_test_mail(mail_sender: MailerDep) -> dict:
+        await mail_sender.send(Mail(to='anna@firma.de', subject='Test', text='Hallo'))
+        return {'status': 'sent'}
+
+    return app
+
+
+def test_endpoint_sends_mail_through_injected_mailer(settings: Settings, mailer: FakeMailer) -> None:
+    with TestClient(mail_app(settings, mailer)) as client:
+        assert client.get('/api/test-mail').status_code == 200
+    assert mailer.last == Mail(to='anna@firma.de', subject='Test', text='Hallo')
+
+
+def test_mail_server_down_returns_503_with_german_message(settings: Settings, mailer: FakeMailer) -> None:
+    mailer.down = True
+    with TestClient(mail_app(settings, mailer)) as client:
+        res = client.get('/api/test-mail')
+    assert res.status_code == 503
+    assert res.json() == {'detail': MAIL_FAILED}
+    assert mailer.sent == []
