@@ -1,4 +1,3 @@
-
 # AGALL-117: Contract for recording invitations in the audit log
 
 Ref: AGALL-117, part of AGALL-107, blocks AGALL-111 (goal, scope and acceptance criteria live in Jira; do not copy them here)
@@ -87,13 +86,13 @@ The comment above the alias explains the values:
 
 ## Tasks
 
-- [ ] Write the failing tests above
-- [ ] `schemas.py`: extend `AuditAction` and its comment
-- [ ] `models.py`: `AdminAuditEntry.invitation_id` + docstring
-- [ ] Migration `0005` (`uv run alembic revision --autogenerate --rev-id 0005 -m "audit invitations"`, review by hand,
+- [X] Write the failing tests above
+- [X] `schemas.py`: extend `AuditAction` and its comment
+- [X] `models.py`: `AdminAuditEntry.invitation_id` + docstring
+- [X] Migration `0005` (`uv run alembic revision --autogenerate --rev-id 0005 -m "audit invitations"`, review by hand,
   docstring on upgrade/downgrade like `0004`)
-- [ ] `backend/AGENTS.md`: migration example number
-- [ ] Regenerate `openapi.json` and confirm no diff
+- [X] `backend/AGENTS.md`: migration example number
+- [X] Regenerate `openapi.json` and confirm no diff
 - [ ] All checks green; move this spec to `changes/archive/`; PR into `dev` (needs approval by a second person)
 
 ## Open questions
