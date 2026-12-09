@@ -41,6 +41,14 @@ services:
       SMILE_CORS_ORIGINS: ${PUBLIC_URL:-http://localhost:8080}
       SMILE_COOKIE_SECURE: ${COOKIE_SECURE:-false}
       SMILE_TIMEZONE: ${TIMEZONE:-Europe/Berlin}
+      SMILE_PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      SMILE_SMTP_HOST: ${SMTP_HOST:?SMTP_HOST in .env setzen}
+      SMILE_SMTP_PORT: ${SMTP_PORT:-587}
+      SMILE_SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMILE_SMTP_USER: ${SMTP_USER:-}
+      SMILE_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMILE_MAIL_FROM: ${MAIL_FROM:?MAIL_FROM in .env setzen}
+      SMILE_INVITE_DOMAINS: ${INVITE_DOMAINS:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
