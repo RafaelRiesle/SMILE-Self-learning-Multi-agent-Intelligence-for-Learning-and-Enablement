@@ -20,8 +20,8 @@ contract, and the lists can drift apart. smile will get more sources, so this co
 - **Only `category` crosses the contract** besides `id`, `label` and `available`. Kind, LLM label and connection
   details stay inside the agent.
 - **`ServiceId` is a checked string, not a `Literal`:** it must match `^[a-z][a-z0-9_]{1,31}$` and be a known id.
-  An unknown id is rejected with 422, as before. This is the one exception to the rule that ids are `Literal`
-  aliases (root `AGENTS.md`).
+  An unknown id is rejected with 422, as before. `ServiceId` and `WorkDataServiceId` are the exceptions to the rule
+  that ids are `Literal` aliases (root `AGENTS.md`).
 - **The category is the ADR 0003 classification.** A source with `category = 'work_data'` is off by default and
   needs an admin's grant per person; the PR that adds a catalog entry is where its category is reviewed. This
   replaces "classifies it here" in ADR 0003 for new sources.

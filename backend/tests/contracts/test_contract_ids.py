@@ -25,6 +25,7 @@ BACKEND_ACCESS = REPO_ROOT / 'backend' / 'app' / 'access.py'
 AGENT_SCHEMAS = REPO_ROOT / 'agent' / 'agent_service' / 'schemas.py'
 AGENT_INSIGHTS = REPO_ROOT / 'agent' / 'agent_service' / 'insights.py'
 AGENT_MCP_REGISTRY = REPO_ROOT / 'agent' / 'agent_service' / 'mcp_registry.py'
+AGENT_INSTRUCTIONS = REPO_ROOT / 'agent' / 'agent_service' / 'instructions.py'
 FRONTEND_DATA = REPO_ROOT / 'frontend' / 'src' / 'data'
 
 
@@ -60,7 +61,10 @@ MAPPINGS = [
         'ServiceId',
         (
             lambda: FrozensetReader(AGENT_SCHEMAS).read('SERVICE_IDS'),
+            lambda: DictKeyReader(AGENT_MCP_REGISTRY).read('SERVICE_NAMES'),
             lambda: DictKeyReader(AGENT_MCP_REGISTRY).read('SERVICE_CATEGORIES'),
+            # A ServiceId missing here would make POST /run fail with a KeyError.
+            lambda: DictKeyReader(AGENT_INSTRUCTIONS).read('SERVICE_LABELS'),
             frontend_ids('connectedServices.js', 'CONNECTED_SERVICES'),
             # A ServiceId missing here would silently drop out of GET /api/services.
             lambda: DictKeyReader(BACKEND_ACCESS).read('SERVICE_LABELS'),

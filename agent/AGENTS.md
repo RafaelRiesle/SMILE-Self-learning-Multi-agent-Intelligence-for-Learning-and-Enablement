@@ -49,7 +49,7 @@ and `backend/app/schemas.py`, and for work data also in `WORK_DATA_SERVICES` (ba
 category is the ADR 0003 classification), `SERVICE_LABELS` (`instructions.py`, `backend/app/access.py`),
 `CONNECTED_SERVICES` (`frontend/src/data/connectedServices.js`), field `mcp_<id>` and `mcp_targets()` in
 `settings.py`, `SMILE_MCP_<ID>` and its own container in `docker-compose.yaml` (ask first).
-`make check-contracts` names every list that is missing the id.
+`make check-contracts` names every id list above that is missing the id; `settings.py` and Compose are not checked.
 
 ## Tests
 

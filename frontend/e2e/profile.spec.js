@@ -24,8 +24,8 @@ async function loginToProfile(page) {
 
 /** A GET /api/services answer with Jira granted or not. */
 const servicesWithJira = (granted) => [
-  { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true },
-  { id: 'jira', label: 'Jira', available: true, granted },
+  { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true, category: 'public' },
+  { id: 'jira', label: 'Jira', available: true, granted, category: 'work_data' },
 ];
 
 /** The admin's own row in the user management list. */
