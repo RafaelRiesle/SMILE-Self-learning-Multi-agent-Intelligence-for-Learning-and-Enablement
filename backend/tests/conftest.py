@@ -62,7 +62,18 @@ class FakeAgent:
         assert request.headers['X-Agent-Token'] == 'test-token'
         if request.url.path == '/services':
             ids = ['artificial_analysis', 'outlook', 'calendar', 'jira', 'confluence']
-            return httpx.Response(200, json=[{'id': i, 'label': i, 'available': i in self.available} for i in ids])
+            return httpx.Response(
+                200,
+                json=[
+                    {
+                        'id': i,
+                        'label': i,
+                        'available': i in self.available,
+                        'category': 'public' if i == 'artificial_analysis' else 'work_data',
+                    }
+                    for i in ids
+                ],
+            )
         if request.url.path == '/insights':
             self.insights_calls += 1
             if self.fail_with:

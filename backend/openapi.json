@@ -26,12 +26,7 @@
           },
           "grantedServices": {
             "items": {
-              "enum": [
-                "outlook",
-                "calendar",
-                "jira",
-                "confluence"
-              ],
+              "pattern": "^[a-z][a-z0-9_]{1,31}$",
               "type": "string"
             },
             "title": "Grantedservices",
@@ -66,12 +61,7 @@
         "properties": {
           "grantedServices": {
             "items": {
-              "enum": [
-                "outlook",
-                "calendar",
-                "jira",
-                "confluence"
-              ],
+              "pattern": "^[a-z][a-z0-9_]{1,31}$",
               "type": "string"
             },
             "title": "Grantedservices",
@@ -116,13 +106,7 @@
         "properties": {
           "activeServices": {
             "items": {
-              "enum": [
-                "artificial_analysis",
-                "outlook",
-                "calendar",
-                "jira",
-                "confluence"
-              ],
+              "pattern": "^[a-z][a-z0-9_]{1,31}$",
               "type": "string"
             },
             "title": "Activeservices",
@@ -243,13 +227,7 @@
         "properties": {
           "activeServices": {
             "items": {
-              "enum": [
-                "artificial_analysis",
-                "outlook",
-                "calendar",
-                "jira",
-                "confluence"
-              ],
+              "pattern": "^[a-z][a-z0-9_]{1,31}$",
               "type": "string"
             },
             "title": "Activeservices",
@@ -738,13 +716,7 @@
           },
           "enabledServices": {
             "items": {
-              "enum": [
-                "artificial_analysis",
-                "outlook",
-                "calendar",
-                "jira",
-                "confluence"
-              ],
+              "pattern": "^[a-z][a-z0-9_]{1,31}$",
               "type": "string"
             },
             "title": "Enabledservices",
@@ -842,13 +814,7 @@
             "anyOf": [
               {
                 "items": {
-                  "enum": [
-                    "artificial_analysis",
-                    "outlook",
-                    "calendar",
-                    "jira",
-                    "confluence"
-                  ],
+                  "pattern": "^[a-z][a-z0-9_]{1,31}$",
                   "type": "string"
                 },
                 "type": "array"
@@ -1130,19 +1096,21 @@
             "title": "Available",
             "type": "boolean"
           },
+          "category": {
+            "enum": [
+              "public",
+              "work_data"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
           "granted": {
             "description": "True for public sources and for work data sources an admin granted to this user",
             "title": "Granted",
             "type": "boolean"
           },
           "id": {
-            "enum": [
-              "artificial_analysis",
-              "outlook",
-              "calendar",
-              "jira",
-              "confluence"
-            ],
+            "pattern": "^[a-z][a-z0-9_]{1,31}$",
             "title": "Id",
             "type": "string"
           },
@@ -1155,7 +1123,8 @@
           "id",
           "label",
           "available",
-          "granted"
+          "granted",
+          "category"
         ],
         "title": "ServiceInfo",
         "type": "object"

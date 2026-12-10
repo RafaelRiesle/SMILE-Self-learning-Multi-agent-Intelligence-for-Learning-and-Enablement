@@ -121,6 +121,18 @@ class DictKeyReader(PythonSource):
         values = [v for v in (self._string(key) for key in value.keys) if v is not None]
         return SourceIds(name, self.file, value.lineno, values)
 
+    def read_with_value(self, name: str, value: str) -> SourceIds:
+        """Return the keys of a dict literal whose value is the string constant `value`."""
+        node = self._assigned_value(name)
+        if not isinstance(node, ast.Dict):
+            raise LookupError(f'{name} in {self.file} is not a dict literal')
+        values: list[SourceValue] = []
+        for key, item in zip(node.keys, node.values, strict=True):
+            found = self._string(key)
+            if found is not None and isinstance(item, ast.Constant) and item.value == value:
+                values.append(found)
+        return SourceIds(f'{name} (= {value!r})', self.file, node.lineno, values)
+
     def read_local(self, name: str) -> SourceIds:
         """Return the keys of the first dict literal assigned to `name` anywhere in the file, e.g. in a function."""
         for node in ast.walk(self._tree):
@@ -132,6 +144,22 @@ class DictKeyReader(PythonSource):
                 values = [v for v in (self._string(key) for key in node.value.keys) if v is not None]
                 return SourceIds(name, self.file, node.lineno, values)
         raise LookupError(f'no dict literal is assigned to {name} in {self.file}')
+
+
+class FrozensetReader(PythonSource):
+    """Read the values of a module-level `NAME = frozenset({'a', 'b'})` constant."""
+
+    def read(self, name: str) -> SourceIds:
+        """Return the set values; raise LookupError if `name` is missing, not a frozenset or not only strings."""
+        value = self._assigned_value(name)
+        is_frozenset = isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == 'frozenset'
+        if not is_frozenset or len(value.args) != 1 or not isinstance(value.args[0], ast.Set | ast.List | ast.Tuple):
+            raise LookupError(f"{name} in {self.file} is not a frozenset({{'…'}}) constant")
+        items = [self._string(item) for item in value.args[0].elts]
+        strings = [v for v in items if v is not None]
+        if len(strings) != len(items):
+            raise LookupError(f'{name} in {self.file}:{value.lineno} must contain only string constants')
+        return SourceIds(name, self.file, value.lineno, strings)
 
 
 class ResultKeyReader(PythonSource):
@@ -190,6 +218,17 @@ class FrontendIdReader:
     def read_ids(self, name: str) -> SourceIds:
         """Return all `id: '…'` values in the block (a list of options, or an object of objects with ids)."""
         return self._collect(name, self._ID)
+
+    def read_strings(self, name: str) -> SourceIds:
+        """Return the strings of an array of strings such as `export const IDS = ['a', 'b'];`, also on one line."""
+        match = re.search(rf'^export const {re.escape(name)} = \[(.*?)\];', self._text, re.M | re.S)
+        if match is None:
+            raise LookupError(f"export const {name} = ['…']; not found in {self.file}")
+        values = [
+            SourceValue(m.group(1), self.file, self._line(match.start(1) + m.start(1)))
+            for m in re.finditer(r"'([^']+)'", match.group(1))
+        ]
+        return SourceIds(name, self.file, self._line(match.start()), values)
 
     def read_keys(self, name: str) -> SourceIds:
         """Return the keys of a flat object block such as `{ texts: 'E-Mails & Texte', … }`."""
