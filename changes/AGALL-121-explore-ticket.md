@@ -58,8 +58,8 @@ criterion, split and contract-first, label list, confirm-before-write, German �
   files, risks, open technical questions. No written-out sections. Ends with the sentence „Wird nach Anlegen der
   Change Spec nicht mehr gepflegt.“ Whoever writes the change spec takes them over and checks them against the
   current code (rule in root AGENTS.md, level 3; `/work` from AGALL-120 will do it); after that only the spec counts.
-  Bug keeps its specific part-1 sections (Problem, Schritte, Erwartet, Tatsächlich, Umgebung) in place of
-  Zusammenfassung.
+  Bug: „Zusammenfassung“ holds the problem in one sentence, followed by Schritte, Erwartet, Tatsächlich, Umgebung;
+  its category is named without asking (or „keine (Fehlerbehebung)“) and gets no mandatory criterion.
 - **Plain heading, not an expand block** (answers the ticket's open question). The Jira MCP can write expands
   only via HTML; reads then come back as HTML instead of markdown, which costs tokens and makes `/ticket AGALL-<n>`
   edits fragile. AGALL-120/121 already use the plain heading.

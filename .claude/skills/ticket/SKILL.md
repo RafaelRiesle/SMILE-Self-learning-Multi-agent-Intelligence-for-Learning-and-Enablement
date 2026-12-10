@@ -65,6 +65,7 @@ Input: `$ARGUMENTS`
    Enablement, Auslesen öffentlich, Arbeitsdaten als Impulsgeber, Arbeitsdaten aktiv abfragen, Ausführen.
    For a process, tooling or docs ticket write „keine (Prozess/Tooling)“ and do not ask. For a Bug, name the
    category of the affected function if the code makes it clear, otherwise „keine (Fehlerbehebung)“; do not ask.
+   The mandatory criteria below are for Stories and Tasks only; a Bug does not get them.
    Work data means `jira`, `confluence`, `outlook` or `calendar`. For the three last categories, add a mandatory
    acceptance criterion and do not drop it later:
    - Work data: „Standardmäßig aus, nur von Admins zuschaltbar: Gegeben eine Person ohne Freigabe für
@@ -164,7 +165,7 @@ part 2 holds only:
 - <Option>: <Grund>
 
 ## Change Spec
-`changes/AGALL-<n>-<thema>.md` (wird zu Beginn der Umsetzung angelegt)
+`changes/<Ticketnummer>-<thema>.md` (wird zu Beginn der Umsetzung angelegt)
 
 ### Hinweise für die Change Spec
 - Ansatz: …
@@ -177,7 +178,8 @@ Wird nach Anlegen der Change Spec nicht mehr gepflegt.
 
 „Hinweise für die Change Spec“ holds at most 5–8 short bullets (chosen approach, affected files, risks, open
 technical questions), never written-out sections. It exists so that what an exploration found is not lost
-before the change spec is written; leave it out if there is nothing to hand over.
+before the change spec is written; leave it out if there is nothing to hand over. Keep `<Ticketnummer>`
+as a placeholder in the link: the key does not exist before creation, and the spec file is named when work starts.
 
 ### Bug
 
@@ -233,7 +235,8 @@ Level 3: Verworfene Optionen, Change Spec und Hinweise wie oben.)
 - Part 2 is a one-off change record for the next agent. It is not maintained after the ticket is done; code and
   contract tests stay the technical truth.
 - Do not copy rules from `AGENTS.md` or the ADRs into the ticket; refer to the file.
-- Keep every section of the template; if one has nothing to say, write „keine“.
+- Keep every section of the template; if one has nothing to say, write „keine“. Only exception: the optional
+  „Hinweise für die Change Spec“ (level 3).
 
 ### Acceptance criteria
 
