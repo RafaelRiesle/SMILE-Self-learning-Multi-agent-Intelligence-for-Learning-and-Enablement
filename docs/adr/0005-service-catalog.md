@@ -1,4 +1,3 @@
-
 # 0005: Service catalog – one list of data sources, checked ids instead of a Literal
 
 - Date: 2026-12-10
