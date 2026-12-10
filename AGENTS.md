@@ -154,7 +154,7 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 - Changing the DB schema (new Alembic migration).
 - `docker-compose*.yaml`, ports, networks, `nginx.conf`.
 - Switching LLM provider, default model or framework.
-- Enabling MCP tools (`ENABLED_TOOLS`, `READ_ONLY_SERVICES`, `READ_ONLY_ALLOWLIST`).
+- Enabling MCP tools (`ENABLED_TOOLS`; `read_only_service`, `read_only_allowlist` in the agent's service catalog).
 - Running scripts that make real, paid LLM calls (`check_insights`).
 - Changes under `.claude/`, to `.mcp.json` or to CI files (`.github/workflows/`); they affect the whole team.
 
