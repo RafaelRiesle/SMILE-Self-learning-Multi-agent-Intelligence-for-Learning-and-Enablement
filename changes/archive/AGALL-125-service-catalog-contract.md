@@ -53,8 +53,9 @@ Fix the service contract between agent, backend and frontend once, so that a new
 ## Technical checks
 
 - Agent: `test_unknown_service_id_rejected` (exists, stays green); new `test_services_have_category`.
-- Backend: new `test_service_id_unknown_rejected_422` (PATCH /api/me), `test_granted_services_public_rejected_422`
-  (PATCH /api/admin/users/{id}), `test_services_have_category` (GET /api/services).
+- Backend: new `test_enable_unknown_service_returns_422_and_saves_nothing` (PATCH /api/me);
+  `test_admin_update_with_public_service_returns_422` (PATCH /api/admin/users/{id}, exists, stays green);
+  new `test_services_have_category` (GET /api/services); schema tests in `tests/test_schemas.py`.
 - Contracts: `test_fake_agent_services_match_service_info` (exists, now checks `category`);
   `test_ids_match_backend_alias_no_mismatch` for `ServiceId` and `WorkDataServiceId`, now read from
   `SERVICE_IDS` / `WORK_DATA_SERVICES` instead of the `Literal`.

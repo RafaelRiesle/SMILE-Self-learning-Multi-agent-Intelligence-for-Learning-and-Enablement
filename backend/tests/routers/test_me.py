@@ -46,6 +46,15 @@ def test_enable_public_service_without_grant_succeeds(client: TestClient) -> Non
     assert res.json()['enabledServices'] == ['artificial_analysis']
 
 
+@pytest.mark.parametrize('service_id', ['foo', 'http://evil'])
+def test_enable_unknown_service_returns_422_and_saves_nothing(client: TestClient, service_id: str) -> None:
+    register(client)
+    res = client.patch('/api/me', json={'enabledServices': [service_id], 'answerStyle': 'detailed'})
+    assert res.status_code == 422
+    me = client.get('/api/me').json()
+    assert me['enabledServices'] == [] and me['answerStyle'] is None
+
+
 def test_enable_work_data_with_grant_succeeds(client: TestClient, settings: Settings) -> None:
     user_id = register(client)['id']
     execute(settings, insert(UserServiceGrant).values(user_id=user_id, service_id='jira'))

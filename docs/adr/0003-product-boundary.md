@@ -35,7 +35,8 @@ Category 5 does not lift the "Never" rule on write access to Jira and Confluence
 - Work data: `jira`, `confluence`, `outlook`, `calendar`.
 - Public: `artificial_analysis`.
 
-A PR that adds a `ServiceId` classifies it here in the same PR.
+A PR that adds a `ServiceId` classifies it here in the same PR. For new sources, ADR 0005 moves this
+classification into the service's `category`.
 
 **Decision gate:** every new Story or Task names its category (`/ticket` asks for it). A ticket in category 3, 4 or 5
 gets the mandatory acceptance criterion „Standardmäßig aus, nur von Admins zuschaltbar“. A ticket in category 5 also
