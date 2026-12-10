@@ -1,8 +1,8 @@
 """Contract test: ID lists agree across backend, agent and frontend.
 
-The `Literal` alias in backend/app/schemas.py is the reference; for service ids, which are checked strings
-(ADR 0005), the `frozenset` constants SERVICE_IDS and WORK_DATA_SERVICES are. Agent files are read via ast,
-frontend lists in frontend/src/data/ via regex. Every mismatch names file and line.
+(ADR 0005), the `frozenset` constants SERVICE_IDS and WORK_DATA_SERVICES are. Agent files are read via ast
+(for services: the catalog, from which the agent derives its names, labels and categories), frontend lists in
+frontend/src/data/ via regex. Every mismatch names file and line.
 """
 
 from collections.abc import Callable
@@ -12,6 +12,7 @@ import pytest
 
 from tests.contracts.readers import (
     REPO_ROOT,
+    CatalogReader,
     DictKeyReader,
     FrontendIdReader,
     FrozensetReader,
@@ -24,8 +25,7 @@ BACKEND_SCHEMAS = REPO_ROOT / 'backend' / 'app' / 'schemas.py'
 BACKEND_ACCESS = REPO_ROOT / 'backend' / 'app' / 'access.py'
 AGENT_SCHEMAS = REPO_ROOT / 'agent' / 'agent_service' / 'schemas.py'
 AGENT_INSIGHTS = REPO_ROOT / 'agent' / 'agent_service' / 'insights.py'
-AGENT_MCP_REGISTRY = REPO_ROOT / 'agent' / 'agent_service' / 'mcp_registry.py'
-AGENT_INSTRUCTIONS = REPO_ROOT / 'agent' / 'agent_service' / 'instructions.py'
+AGENT_CATALOG = REPO_ROOT / 'agent' / 'agent_service' / 'catalog.py'
 FRONTEND_DATA = REPO_ROOT / 'frontend' / 'src' / 'data'
 
 
@@ -61,10 +61,8 @@ MAPPINGS = [
         'ServiceId',
         (
             lambda: FrozensetReader(AGENT_SCHEMAS).read('SERVICE_IDS'),
-            lambda: DictKeyReader(AGENT_MCP_REGISTRY).read('SERVICE_NAMES'),
-            lambda: DictKeyReader(AGENT_MCP_REGISTRY).read('SERVICE_CATEGORIES'),
-            # A ServiceId missing here would make POST /run fail with a KeyError.
-            lambda: DictKeyReader(AGENT_INSTRUCTIONS).read('SERVICE_LABELS'),
+            # The agent derives SERVICE_NAMES, SERVICE_CATEGORIES and SERVICE_LABELS from it (agent test_catalog.py).
+            lambda: CatalogReader(AGENT_CATALOG).read('SERVICE_CATALOG'),
             frontend_ids('connectedServices.js', 'CONNECTED_SERVICES'),
             # A ServiceId missing here would silently drop out of GET /api/services.
             lambda: DictKeyReader(BACKEND_ACCESS).read('SERVICE_LABELS'),
@@ -74,7 +72,7 @@ MAPPINGS = [
     IdMapping(
         'WorkDataServiceId',
         (
-            lambda: DictKeyReader(AGENT_MCP_REGISTRY).read_with_value('SERVICE_CATEGORIES', 'work_data'),
+            lambda: CatalogReader(AGENT_CATALOG).read_with('SERVICE_CATALOG', 'category', 'work_data'),
             lambda: FrontendIdReader(FRONTEND_DATA / 'connectedServices.js').read_strings('WORK_DATA_IDS'),
         ),
         reference=lambda: FrozensetReader(BACKEND_SCHEMAS).read('WORK_DATA_SERVICES'),

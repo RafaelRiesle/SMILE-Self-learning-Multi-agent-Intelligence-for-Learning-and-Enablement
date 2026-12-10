@@ -121,18 +121,6 @@ class DictKeyReader(PythonSource):
         values = [v for v in (self._string(key) for key in value.keys) if v is not None]
         return SourceIds(name, self.file, value.lineno, values)
 
-    def read_with_value(self, name: str, value: str) -> SourceIds:
-        """Return the keys of a dict literal whose value is the string constant `value`."""
-        node = self._assigned_value(name)
-        if not isinstance(node, ast.Dict):
-            raise LookupError(f'{name} in {self.file} is not a dict literal')
-        values: list[SourceValue] = []
-        for key, item in zip(node.keys, node.values, strict=True):
-            found = self._string(key)
-            if found is not None and isinstance(item, ast.Constant) and item.value == value:
-                values.append(found)
-        return SourceIds(f'{name} (= {value!r})', self.file, node.lineno, values)
-
     def read_local(self, name: str) -> SourceIds:
         """Return the keys of the first dict literal assigned to `name` anywhere in the file, e.g. in a function."""
         for node in ast.walk(self._tree):
@@ -160,6 +148,39 @@ class FrozensetReader(PythonSource):
         if len(strings) != len(items):
             raise LookupError(f'{name} in {self.file}:{value.lineno} must contain only string constants')
         return SourceIds(name, self.file, value.lineno, strings)
+
+
+class CatalogReader(PythonSource):
+    """Read the ids of a module-level tuple of `Spec(id='…', …)` calls, such as the agent's SERVICE_CATALOG."""
+
+    def _entries(self, name: str) -> tuple[int, list[tuple[SourceValue, dict[str, ast.expr]]]]:
+        """Return the line of `name` and (id, keyword arguments) of each entry; every entry needs `id='…'`."""
+        value = self._assigned_value(name)
+        if not isinstance(value, ast.Tuple | ast.List):
+            raise LookupError(f'{name} in {self.file} is not a tuple or list of calls')
+        entries: list[tuple[SourceValue, dict[str, ast.expr]]] = []
+        for item in value.elts:
+            keywords = {k.arg: k.value for k in item.keywords if k.arg} if isinstance(item, ast.Call) else {}
+            found = self._string(keywords.get('id'))
+            if found is None:
+                raise LookupError(f"every entry of {name} in {self.file}:{item.lineno} needs id='…' as a keyword")
+            entries.append((found, keywords))
+        return value.lineno, entries
+
+    def read(self, name: str) -> SourceIds:
+        """Return the id of every entry."""
+        line, entries = self._entries(name)
+        return SourceIds(name, self.file, line, [found for found, _ in entries])
+
+    def read_with(self, name: str, field: str, value: str) -> SourceIds:
+        """Return the ids of the entries whose keyword `field` is the string constant `value`."""
+        line, entries = self._entries(name)
+        values: list[SourceValue] = []
+        for found, keywords in entries:
+            node = keywords.get(field)
+            if isinstance(node, ast.Constant) and node.value == value:
+                values.append(found)
+        return SourceIds(f'{name} ({field}={value!r})', self.file, line, values)
 
 
 class ResultKeyReader(PythonSource):
