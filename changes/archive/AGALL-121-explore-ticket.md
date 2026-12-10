@@ -106,5 +106,5 @@ criterion, split and contract-first, label list, confirm-before-write, German �
 ## Open questions
 - None. Decided on 2026-12-10: level-3 hints (short, with expiry), `/explore` by hand only, new format for new
   tickets only (old open tickets on request).
-- Deviation from the Jira ticket: level-3 part 2 gets the „Hinweise für die Change Spec“ in addition to criteria,
-  rejected options and link. Note this in the PR.
+- The level-3 hints first deviated from the Jira ticket; AC 5 and „Stufe 3 ohne Doppelpflege“ in AGALL-121 were
+  updated on 2026-12-10, so there is no deviation left.

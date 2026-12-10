@@ -65,6 +65,9 @@ Input: `$ARGUMENTS`
    Enablement, Auslesen öffentlich, Arbeitsdaten als Impulsgeber, Arbeitsdaten aktiv abfragen, Ausführen.
    For a process, tooling or docs ticket write „keine (Prozess/Tooling)“ and do not ask. For a Bug, name the
    category of the affected function if the code makes it clear, otherwise „keine (Fehlerbehebung)“; do not ask.
+   „keine (Prozess/Tooling)“ is only for changes to the repo's process, tooling or docs: anything that touches work
+   data (`jira`, `confluence`, `outlook`, `calendar`) or lets smile execute an action always gets a category and the
+   mandatory criterion below, even if it is "technical" and has no new UI.
    The mandatory criteria below are for Stories and Tasks only; a Bug does not get them.
    Work data means `jira`, `confluence`, `outlook` or `calendar`. For the three last categories, add a mandatory
    acceptance criterion and do not drop it later:
