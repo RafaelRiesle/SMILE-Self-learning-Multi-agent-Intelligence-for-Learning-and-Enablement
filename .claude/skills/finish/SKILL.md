@@ -45,27 +45,19 @@ block below it. It is valid only if:
 Uncommitted changes: say that they need a commit before any review, and offer to commit them now (Conventional
 Commits). Then the proof is stale.
 
-**Missing or stale proof** (no PR, empty section, other commit): stop and request a review:
+**Missing or stale proof** (no PR, empty section, other commit): the review normally happens at the end of `/work`;
+this is the safety net, e.g. for a commit after the review. Stop and request a review:
 
 „Für Stufe <n> fehlt ein Review des aktuellen Stands (`<HEAD sha>`; geprüft war: `<sha>` | nichts). Soll ich den
 `code-reviewer` jetzt starten? Modell: wie diese Session, oder sag z. B. ‚mit Sonnet‘. Für GPT oder Gemini: Prompt
 aus `.claude/agents/code-reviewer.md` in einer neuen Session des anderen Tools, Ergebnis mit Commit und Modell in
 den PR.“
 
-Start it **only after a yes**. Then:
+Start it **only after a yes**, exactly as `/work`, step 11, points 1 to 5 describe (push, draft PR if needed,
+reviewer with only ticket key and base, result unchanged into the PR, verdict shown).
 
-1. Push the branch: `git push -u origin HEAD`.
-2. No PR yet: create a **draft** from `.github/pull_request_template.md`, filled as in step 5,
-   `gh pr create --draft --base <base> --title '<type>: <summary> (AGALL-<n>)' --body-file <file>`
-   (temporary file in the scratchpad or `$TMPDIR`, never in the repo).
-3. Start the sub-agent `code-reviewer` with only „AGALL-<n>, Basis `<base>`“, with the chosen model if one was
-   named. Never add what the change is meant to do.
-4. Write its result block unchanged into the PR section "AI review result" (`gh pr edit <n> --body-file <file>`),
-   and fill the line above it from the block's header: `Reviewed commit`, `Model`, `Ran independently: yes`.
-5. Show the verdict and the findings.
-
-**Important findings** (in a new or an existing proof): stop. „Behebe die Punkte (z. B. mit `/work`), committe und
-starte `/finish` neu; dann ist ein neues Review fällig.“ Only `nit` and `pre_existing`: continue, list them in the
+**Important findings** (in a new or an existing proof): stop. „Behebe die Punkte mit `/work` (dort folgt danach das
+neue Review) und starte `/finish` dann neu.“ Only `nit` and `pre_existing`: continue, list them in the
 summary.
 
 ## 3. Summary and the one confirmation
@@ -79,9 +71,9 @@ Review: <Ready to merge, Commit, Modell | optional, nicht gelaufen | …>
 Offen: <nicht abgehakte Spec- oder Plan-Punkte | nichts>
 ```
 
-- **Level hint:** level 1 none. Level 2: „Schau dir vor dem Merge den Diff und das Review an.“ Level 3:
-  „**Stufe 3: Bitte lass jetzt die zweite Person den PR prüfen** (Vier-Augen-Prinzip). Ich frage vor dem Merge, wer
-  geprüft hat.“
+- **Level hint:** level 1 none. Level 2: „Schau dir vor dem Merge den Diff und das Review an.“ Level 3 (the AI
+  review is clean at this point): „**Stufe 3: Bitte lass jetzt die zweite Person den PR prüfen** (Vier-Augen-Prinzip).
+  Ich frage vor dem Merge, wer geprüft hat.“
 - **Ground-rule hint** if ground rules are touched (same block as in `/work`, step 6, filled from the diff): what was
   before, what is new, in plain words; ask to discuss it in the team and have the second person check it.
 - Open items or warnings (e.g. a rule or contract changed but no `AGENTS.md` did, root `AGENTS.md`, „Done means“ 2):

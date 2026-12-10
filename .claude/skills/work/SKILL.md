@@ -1,6 +1,6 @@
 ---
 name: work
-description: Start or resume the implementation of a Jira ticket - read it, check blockers, branch, propose a plan (level 3 - change spec), then tests, code and checks. Ends with a local commit and the review hint.
+description: Start or resume the implementation of a Jira ticket - read it, check blockers, branch, propose a plan (level 3 - change spec), then tests, code, checks, a commit and, on request, the independent review until it is clean.
 disable-model-invocation: true
 argument-hint: "[AGALL-<n>]"
 license: MIT (partly adapted from Fission-AI/OpenSpec, see LICENSE)
@@ -14,7 +14,8 @@ approval, tests first, make checks and review hints added. -->
 # /work
 
 Implement one Jira ticket. **The ticket is the spec.** This skill plans, writes tests and code, runs the checks and
-commits locally. It never pushes, never opens a PR and never changes Jira; that is `/finish`.
+commits locally, then offers the independent review. It pushes and opens a draft PR only for that review, merges
+nothing and never changes Jira; that is `/finish`.
 
 Talk German with informal "du". The user may rarely code: explain technical terms in plain words.
 Follow the root `AGENTS.md` and the nearest `AGENTS.md` of every service you touch; this skill does not repeat them.
@@ -118,7 +119,7 @@ If a rule, command or contract changed, update the nearest `AGENTS.md` in the sa
   the final one.
 - Commit with Conventional Commits (`feat|fix|chore|docs|refactor|test: …`, see `CONTRIBUTING.md`). No push.
 
-## 10. Report and review hint
+## 10. Report
 
 ```
 ## Umsetzung fertig: AGALL-<n>
@@ -127,18 +128,42 @@ Erledigt: <Schritte, abgehakt>
 Checks: <welche, alle grün>
 ```
 
-Then the review hint. The review **never starts on its own**:
+## 11. Review (before `/finish`)
 
-- **Level 1:** „Ein Review ist bei Stufe 1 optional. Weiter mit `/finish`.“
-- **Levels 2 and 3:** „Ein unabhängiges Review ist Pflicht. `/finish` prüft das und startet den `code-reviewer` auf
-  deinen Wunsch, oder du sagst jetzt ‚starte den code-reviewer‘.“ Name the options:
-  - Default: same model as this session (`model: inherit`).
-  - Another Claude model: say so when starting („starte den code-reviewer mit Sonnet“), also in T3 Code.
-  - Another provider (GPT, Gemini …): run the prompt from `.claude/agents/code-reviewer.md` in a new session of that
-    tool and paste the result into the PR section "AI review result", with commit and model.
+The review **never starts on its own**. Ask:
 
-If the user asks to start the review here, do what `/finish` step 2 describes (push, draft PR, reviewer, result into
-the PR), then stop.
+- **Levels 2 and 3:** „Ein unabhängiges Review ist Pflicht. Soll ich den `code-reviewer` jetzt starten?“
+- **Level 1:** „Ein Review ist bei Stufe 1 optional. Soll ich den `code-reviewer` trotzdem starten, oder direkt
+  weiter mit `/finish`?“
+
+Name the model options with the question:
+
+- Default: same model as this session (`model: inherit`).
+- Another Claude model: say so („starte den code-reviewer mit Sonnet“), also in T3 Code.
+- Another provider (GPT, Gemini …): run the prompt from `.claude/agents/code-reviewer.md` in a new session of that
+  tool and paste its result into the PR section "AI review result", with commit and model.
+
+On a yes:
+
+1. Push the branch: `git push -u origin HEAD`.
+2. No PR yet: create a **draft** into the base branch from `.github/pull_request_template.md`, filled as in
+   `/finish`, step 5: `gh pr create --draft --base <base> --title '<type>: <summary> (AGALL-<n>)' --body-file <file>`
+   (temporary file in the scratchpad or `$TMPDIR`, never in the repo).
+3. Start the sub-agent `code-reviewer` with only „AGALL-<n>, Basis `<base>`“, with the chosen model if one was named.
+   Never add what the change is meant to do.
+4. Write its result block unchanged into the PR section "AI review result" (`gh pr edit <n> --body-file <file>`) and
+   fill the line above it from the block's header: `Reviewed commit`, `Model`, `Ran independently: yes`.
+5. Show the verdict and explain each finding in plain words.
+
+Then:
+
+- **Important findings:** fix them like steps 7 to 9 (test first, checks, new commit), then ask again whether to
+  start a new review; the old one no longer matches the commit. Repeat until no `important` finding is left.
+- **Only `nit` or `pre_existing`:** ask which nits to fix. A fix is a new commit, so levels 2/3 need a new review
+  afterwards; say so before fixing.
+- **Clean:** „Review sauber (Commit `<short sha>`). Weiter mit `/finish`.“ Level 3 adds: „Dort bitte ich dann die
+  zweite Person, den PR zu prüfen.“
+- **No review on levels 2/3:** say that `/finish` will ask for it again.
 
 On pause instead of completion:
 

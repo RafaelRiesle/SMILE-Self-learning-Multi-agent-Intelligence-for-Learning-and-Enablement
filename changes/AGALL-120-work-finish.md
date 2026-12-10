@@ -21,7 +21,7 @@ Sources: `skills/openspec-apply-change/SKILL.md`, `skills/openspec-verify-change
 | Task loop: say which task, minimal focused change, tick the box right after, tick only when fully done | Take over |
 | Pause if unclear, if a design issue shows, or if work goes beyond the spec; never silently narrow, defer or drop specified behaviour | Take over; plus "level 2 turns into level 3 → stop" |
 | Fluid: suggest updating artifacts when reality differs | Level 3: update the change spec (with consent). Levels 1/2: part 2 is a one-off record; name the deviation and put it into the PR |
-| On completion "suggest review or verification before archiving" | Take over, level-dependent: level 1 review optional, levels 2/3 required, never started automatically |
+| On completion "suggest review or verification before archiving" | Take over and extend: at the end `/work` asks to start the review (levels 2/3 required, level 1 optional, never automatic), shows the findings and loops fix → new review until it is clean |
 | Completion / pause output blocks | Take over, short, German |
 
 Ours, not in apply: blocker check, predecessors merged in `dev`, branch from `dev` (or the ticket's „Ziel-Branch“),
@@ -68,15 +68,18 @@ level hints, "Wer hat geprüft?", ground-rule hint.
 - **Both skills manual only:** `disable-model-invocation: true`, like `/ticket` and `/explore`. German, informal „du“.
 - **Level** is decided in `/work` and recomputed by `/finish` the same way: the highest of the ticket's „Stufe“,
   a change spec in `changes/` or `changes/archive/` (→ 3), and the diff touching a level-3 file (→ 3).
-- **No `/review` skill** (answers the open question). The reviewer is started on request from `/finish` (or by hand
-  with "starte den `code-reviewer`"); a third command adds nothing.
+- **No `/review` skill** (answers the open question). The review is the last step of `/work`, started on request;
+  a third command adds nothing.
+- **Order (changed 2026-12-10):** implement → checks → commit → AI review at the end of `/work`, findings fixed there
+  with a new review → only when it is clean: `/finish`, which then asks the second person to check (level 3). The
+  first draft put the review offer into `/finish`; then findings showed up only after the work counted as done.
 - **Where the review proof lives:** in the PR section "AI review result". The reviewer stays read-only (independence,
   AGALL-118). The author's session writes the reviewer's block into the PR body unchanged (`gh pr edit --body-file`).
-  If no PR exists yet, it is pushed and opened as a **draft** at that moment. Reviews by another provider's tool are
+  If no PR exists yet, `/work` pushes and opens it as a **draft** right before the review. Reviews by another provider's tool are
   pasted by hand, with commit and model.
-- **Proof check in `/finish` (levels 2/3):** the section names a commit; it must equal local `HEAD` and the PR head.
-  Empty, different, or uncommitted changes → stop and offer to start a new review (model selectable). Not automatic.
-  Important findings in the result → stop. The model is shown, never checked.
+- **Proof check in `/finish` (levels 2/3), the safety net:** the section names a commit; it must equal local `HEAD`.
+  Empty, different, or uncommitted changes → stop and offer a new review (same steps as in `/work`). Not automatic.
+  Important findings in the result → back to `/work`. The model is shown, never checked.
 - **Change spec archive:** `/work` moves the spec to `changes/archive/` in its last commit, so the reviewer sees the
   final state and `/finish` does not create a new commit after the review.
 - **`/finish` order:** proof (2/3) → summary with level hint, ground-rule hint, open tasks → **one confirmation** →
@@ -111,8 +114,7 @@ level hints, "Wer hat geprüft?", ground-rule hint.
 ## Migration and risk
 - No migration. Old PRs keep their review section; the new fields apply to new PRs only.
 - `/finish` merges with one confirmation: the summary must show level, hints and the base branch above the question.
-- Draft PR before the confirmation (levels 2/3, only when a review is started): it is visible on GitHub early; it
-  merges nothing.
+- Draft PR at the end of `/work` (only when a review is started): it is visible on GitHub early; it merges nothing.
 - `feature/**` has no ruleset today (checked 2026-12-10: "Basis" covers `dev`, `main`; "main:review-Pflicht" adds one
   approval on `main`), but AGENTS.md "Github" claims it does. See open question 1.
 
@@ -140,4 +142,5 @@ level hints, "Wer hat geprüft?", ground-rule hint.
      deletion, no force push; a repo admin does it on GitHub), then `git push` moves from "ask" to "allow". The ruleset
      must be active before this PR is merged. (A narrower "ask" for `feature/*` only is not reliable:
      `git push origin HEAD:feature/x` would slip through.)
-  2. **Draft PR when the review starts** (levels 2/3): accepted.
+  2. **Draft PR when the review starts:** accepted. The review itself moved to the end of `/work` (decided later the
+     same day, see "Order").
