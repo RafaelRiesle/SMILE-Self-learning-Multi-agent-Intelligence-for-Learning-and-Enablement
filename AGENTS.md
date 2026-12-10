@@ -58,14 +58,14 @@ and `mcp-jira` (9001) to `127.0.0.1`. `docker-compose.yaml` alone is what Coolif
 
 ## Ticket levels
 
-Read the Jira ticket first (Atlassian MCP; the ticket ID is in the branch name).
-If it has a parent or epic, read only the parent's goal and order of steps, not its other children.
-If it has an "is blocked by" link to a ticket that is not done, stop before implementing:
+Read the Jira ticket first (Atlassian MCP; the ticket ID is in the branch name). New tickets have a part 2
+„Details für die Umsetzung“. If it has a parent or epic, read only the parent's goal and order of steps, not its
+other children. If it has an "is blocked by" link to a ticket that is not done, stop before implementing:
 name the blocker and continue only if the user confirms.
 
-- **Level 3:** the change touches anything under "Ask first", `*/schemas.py`, `backend/app/models.py`
-  or `agent/agent_service/instructions.py`. Before writing code, write a change spec in
-  `changes/AGALL-<n>-<topic>.md` from `changes/TEMPLATE.md`, show it and wait for approval.
+- **Level 3:** the change touches anything under "Ask first", `*/schemas.py`, `backend/app/models.py` or
+  `agent/agent_service/instructions.py`. Before writing code, write `changes/AGALL-<n>-<topic>.md` from
+  `changes/TEMPLATE.md` and the ticket's „Hinweise für die Change Spec“ (check vs. code); show it, await approval.
 - **Level 2:** new behavior inside one service. Show a plan and wait for approval.
 - **Level 1:** typo, styling, config value. Implement directly.
 
@@ -199,7 +199,7 @@ GitHub enforces via rulesets that changes to** **`dev`,** **`main` and** **`feat
 
 - Agent endpoints and contract: `agent/README.md`
 - Frontend structure, Figma mapping, assets: `frontend/README.md`
-- Commit types: `CONTRIBUTING.md`; Jira ticket templates (master copy, run `/ticket`): `.claude/skills/ticket/SKILL.md`
+- Commit types: `CONTRIBUTING.md`; tickets: `.claude/skills/ticket/SKILL.md` (`/ticket`); vague idea: suggest `/explore`
 - Active change specs: `changes/` (template `changes/TEMPLATE.md`, finished specs in `changes/archive/`)
 - Architecture decision records: `docs/adr/`
 - Workflow background for humans (German): Confluence "AI Coding Workflow – smile" 
