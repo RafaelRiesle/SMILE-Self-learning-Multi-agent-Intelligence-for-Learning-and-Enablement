@@ -43,10 +43,13 @@ uv run python -m agent_service.check_mcp jira   # check an MCP connection, no LL
 3. Prompt in `instructions.py`, output schema as a Pydantic model, own tools in `tools/`.
 4. Create it in `create_app` and make it injectable as a parameter.
 
-**New MCP service**: `ServiceId` in `agent_service/schemas.py` and `backend/app/schemas.py`,
-`SERVICE_NAMES` (`mcp_registry.py`), `SERVICE_LABELS` (`instructions.py`, `backend/app/main.py`),
-`frontend/src/data/connectedServices.js`, field `mcp_<id>` and `mcp_targets()` in `settings.py`,
-`SMILE_MCP_<ID>` and its own container in `docker-compose.yaml` (ask first).
+**New MCP service** (until the service catalog, AGALL-124): the id in `SERVICE_IDS` in `agent_service/schemas.py`
+and `backend/app/schemas.py`, and for work data also in `WORK_DATA_SERVICES` (backend) and `WORK_DATA_IDS`
+(`frontend/src/data/connectedServices.js`); `SERVICE_NAMES` and `SERVICE_CATEGORIES` (`mcp_registry.py`; the
+category is the ADR 0003 classification), `SERVICE_LABELS` (`instructions.py`, `backend/app/access.py`),
+`CONNECTED_SERVICES` (`frontend/src/data/connectedServices.js`), field `mcp_<id>` and `mcp_targets()` in
+`settings.py`, `SMILE_MCP_<ID>` and its own container in `docker-compose.yaml` (ask first).
+`make check-contracts` names every list that is missing the id.
 
 ## Tests
 

@@ -121,8 +121,9 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
   `"""Return all tickets currently in progress."""`. Comments only for non-obvious decisions,
   in English.
 - **Type hints** on every parameter and return value, including `-> None`. Modern syntax
-  (`list[str]`, `X | None`). IDs use the `Literal` aliases from `schemas.py` (`ServiceId`,
-  `Position` …), not `str`. `Any` only at external boundaries, with a comment.
+  (`list[str]`, `X | None`). IDs use the aliases from `schemas.py` (`Position`, `ServiceId` …), not `str`;
+  they are `Literal`s, except `ServiceId` and `WorkDataServiceId`, which are checked strings (ADR 0005).
+  `Any` only at external boundaries, with a comment.
 - **Formatting:** ruff, 120 characters, single quotes (config in `pyproject.toml`).
 - **Tests first.** Every new class, tool and endpoint gets at least one test; every bug fix gets a
   regression test. New test files mirror the source path
