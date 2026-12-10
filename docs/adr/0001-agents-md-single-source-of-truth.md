@@ -28,7 +28,8 @@ Instructions that exist in more than one place drift apart, and nobody knows whi
   (ticket size, parent tickets) would stay. Our levels would need custom schemas, so we would still
   maintain our own process plus an external CLI. Living specs would drift because level-1 fixes
   bypass them. We adopted its ideas instead: a change folder with a task list, the separation of
-  "why" (Jira) and "how" (change spec), and archiving. Revisit if the agent's behaviour grows complex.
+  "why" (Jira) and "how" (change spec, see the amendment below), and archiving; AGALL-121 also adapted its
+  explore and propose workflows as `/explore` and `/ticket`. Revisit if the agent's behaviour grows complex.
   Full reasoning (German): Confluence "Coding-Workflow-Architektur – smile" <!-- TODO: link -->
 - **A `CLAUDE.md` that imports `@AGENTS.md`:** a second file per folder that only one tool reads;
   Antigravity would need a `GEMINI.md` as well.
@@ -42,6 +43,19 @@ Instructions that exist in more than one place drift apart, and nobody knows whi
 - A CI guard job fails if `CLAUDE.md`, `CLAUDE.local.md` or `GEMINI.md` appears (added in
   AGALL-82, phase 4).
 - The root file must stay short (under 200 lines), so every new rule has to earn its place.
+
+## Amendment 2026-12-10 (AGALL-121): "how" in the ticket for levels 1 and 2
+
+Before, the "why" lived in Jira and the "how" in the change spec. Levels 1 and 2 have no change spec, so what
+an agent learned while exploring an idea and writing the ticket was lost and the next agent read it all again.
+
+- Jira tickets now have two parts (templates: `.claude/skills/ticket/SKILL.md`). Part 1 is the "why" for
+  everyone. Part 2, „Details für die Umsetzung“, holds acceptance criteria and, for levels 1 and 2, the "how"
+  (approach, rejected options, affected code, assumptions, risks) as a one-off change record.
+- Level 3 keeps the "how" in the change spec. Part 2 holds only acceptance criteria, rejected options, the
+  spec link and at most a few hints for the spec, which are not maintained once the spec exists.
+- Part 2 is not maintained after the ticket is done. Code and contract tests stay the technical truth, as before.
+- New tickets only; old tickets keep their format unless someone asks to convert one.
 
 ---
 
