@@ -79,15 +79,15 @@ propose a split into sub-tickets under a parent ticket.
 If the work spans several services, the first sub-ticket is a small level-3 ticket for the
 contract only (e.g. `models.py`, `schemas.py`, `openapi.json`, a stub in `e2e/mockApi.js`);
 the per-service level-2 tickets are "blocked by" it and run in parallel once it is merged into `dev`.
-If a level-2 task cannot be finished in this session anyway, write the approved plan
-as a checklist into the draft PR description and tick it off. A new session starts by
-reading the ticket and that PR. Level 3 uses the task list in the change spec instead.
+If a level-2 task cannot be finished in this session, put the approved plan as a checklist into the draft PR and
+tick it off; a new session starts with the ticket and that PR (level 3: the change spec's tasks).
 
 ## Tools
 
-These rules apply to every AI tool (Claude Code 2.1.283 or later, see ADR 0001; T3 Code; Antigravity).
-Claude Code also enforces some of them through `.claude/settings.json` and hooks (format on edit,
-`scripts/agent-quick-check.sh` on stop); other tools do not, so follow "Ask first" and the level-3 rule yourself.
+These rules apply to every AI tool (Claude Code 2.1.283 or later, see ADR 0001; T3 Code; Antigravity). Claude Code
+enforces some via `.claude/settings.json` and hooks (format on edit, `scripts/agent-quick-check.sh` on stop); in it,
+`/work AGALL-<n>` runs workflow steps 1–5 and `/finish` step 6. Other tools (T3 Code with Antigravity, Gemini): follow
+the steps in `.claude/skills/work/SKILL.md` and `.claude/skills/finish/SKILL.md` manually; mind "Ask first" and level 3.
 
 ## Language
 
@@ -104,9 +104,9 @@ AGENTS.md, specs, ADRs, templates and skills. Exception: text for users and for 
 4. PR description in plain English for teammates who rarely code:
    what changed, how to try it, what reviewers should check.
 5. Level 3: move the change spec to `changes/archive/` in the same PR, before merge.
-6. Review: every PR needs an AI review by the independent sub-agent `.claude/agents/code-reviewer.md` (other
-   tools: its prompt in a new session), never `/code-review` inline in the author's chat; its result goes into the PR.
-   Levels 1/2: the author merges into `dev` once checks are green. Level 3 and `dev` → `main` need a second approval.
+6. Review by the independent sub-agent `.claude/agents/code-reviewer.md` (other tools: its prompt in a new session),
+   never `/code-review` inline: required for levels 2/3, optional for 1; result, commit and model go into the PR. The
+   author merges once checks are green; for level 3 or changes to `AGENTS.md`/`.claude/`, ask the second person first.
 
 ## Python rules (`agent/`, `backend/`)
 
