@@ -9,7 +9,9 @@
       "mcp__atlassian__get*",
       "mcp__atlassian__list*",
       "mcp__atlassian__lookup*",
-      "mcp__atlassian__search*"
+      "mcp__atlassian__search*",
+      "Bash(git push *)",
+      "mcp__atlassian__transitionJiraIssue"
     ],
     "deny": [
       "Read(./**/.env)",
@@ -40,7 +42,6 @@
       "mcp__atlassian__watch*Confluence*"
     ],
     "ask": [
-      "Bash(git push *)",
       "Bash(uv add *)",
       "Bash(uv pip install *)",
       "Bash(npm install *)",
@@ -62,7 +63,6 @@
       "mcp__atlassian__delete*Jira*",
       "mcp__atlassian__edit*Jira*",
       "mcp__atlassian__manage*Jira*",
-      "mcp__atlassian__transition*Jira*",
       "mcp__atlassian__update*Jira*",
       "mcp__atlassian__upload*Jira*",
       "mcp__atlassian__watch*Jira*",

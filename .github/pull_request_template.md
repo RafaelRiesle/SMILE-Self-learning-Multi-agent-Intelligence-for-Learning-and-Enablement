@@ -29,15 +29,26 @@ No / Yes, updated in … <!-- AGENTS.md, docs/adr/, changes/, README. -->
 
 ## AI review result
 
-<!-- Paste the result of the independent reviewer sub-agent (`.claude/agents/code-reviewer.md`, fresh context:
-diff, ticket and AGENTS.md only). `/code-review` run inline in the author's session does not count.
-Required for every level. See root AGENTS.md, "Done means", point 6. -->
-Ran independently: yes / no · commit `<sha>`
+<!-- Result of the independent reviewer sub-agent (`.claude/agents/code-reviewer.md`, fresh context: diff, ticket and
+AGENTS.md only), pasted unchanged below the line. `/code-review` run inline in the author's session does not count.
+Required for levels 2 and 3, optional for level 1 ("Not run (optional for level 1)."). /finish checks that
+"Reviewed commit" equals the PR's head commit. See root AGENTS.md, "Done means", point 6. -->
+Reviewed commit: `<sha>` · Model: `<model>` · Ran independently: yes / no
+
+## Changes ground rules (AGENTS.md / .claude/)?
+
+No / Yes <!-- Yes: what was before, what is new, in plain words. The coding flow of the team and of all AI tools may
+change: discuss it in the team; the second person should check this PR. -->
 
 ## Second approval needed?
 
-No / Yes <!-- Level 3 and release PRs dev → main: yes, a second person approves before merge.
-Levels 1 and 2: no, the author merges into dev once checks are green. See root AGENTS.md, "Done means". -->
+No / Yes <!-- Release PRs dev → main: yes, GitHub requires a second person's approval. Level 3 and ground-rule changes:
+the second person is asked to check before merge, but it is not required. Levels 1 and 2: the author merges into dev
+once checks are green. See root AGENTS.md, "Done means". -->
+
+## Level 3 only: checked by
+
+<!-- Name of the second person who checked this PR, or "nobody, because …". /finish asks before the merge. -->
 
 ## Level 3 only: change spec
 
