@@ -30,7 +30,7 @@ from .insights import InsightsService
 from .mail import Mailer, MailError, SmtpMailer
 from .password_reset import RESET_REQUESTS_PER_HOUR, TOO_MANY_RESETS
 from .routers import admin, auth, chat, conversations, insights, invitations, me
-from .schemas import ServiceInfo
+from .schemas import WORK_DATA_SERVICES, ServiceInfo
 from .security import CurrentUser, LoginRateLimiter, OriginCheckMiddleware
 from .settings import Settings, get_settings
 
@@ -106,6 +106,7 @@ def create_app(
                 label=label,
                 available=sid in available,
                 granted=granted[sid],
+                category='work_data' if sid in WORK_DATA_SERVICES else 'public',
             )
             for sid, label in SERVICE_LABELS.items()
         ]

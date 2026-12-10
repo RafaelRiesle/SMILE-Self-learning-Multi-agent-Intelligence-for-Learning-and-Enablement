@@ -48,6 +48,18 @@ def test_services_without_grants_grants_only_public_sources(client: TestClient) 
     }
 
 
+def test_services_have_category(client: TestClient) -> None:
+    register(client)
+    categories = {s['id']: s['category'] for s in client.get('/api/services').json()}
+    assert categories == {
+        'artificial_analysis': 'public',
+        'outlook': 'work_data',
+        'calendar': 'work_data',
+        'jira': 'work_data',
+        'confluence': 'work_data',
+    }
+
+
 def test_services_with_jira_grant_marks_jira_granted(client: TestClient, settings: Settings) -> None:
     me = register(client)
     grant(settings, me['id'], 'jira')

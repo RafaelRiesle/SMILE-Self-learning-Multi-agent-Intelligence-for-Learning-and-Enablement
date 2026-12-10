@@ -39,11 +39,13 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
   `/api/services`, `/api/me` and `/api/chat` use it. Never pass `user.enabled_services` to the agent directly, only `ServiceAccess().usable(user)`.
 - End the DB transaction with `await db.commit()` before calling the agent; LLM answers take time.
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.
-- IDs (`ServiceId`, `Position` …) are `Literal` aliases in `schemas.py` and must match
+- IDs (`Position`, `ServiceCategory` …) are `Literal` aliases in `schemas.py` and must match
   `agent/agent_service/schemas.py` and `frontend/src/data/` (checked by `tests/contracts/test_contract_ids.py`).
-  `WorkDataServiceId` (work data sources that need an admin's grant, ADR 0003) must stay a subset of `ServiceId` and
-  match `WORK_DATA_IDS` in `frontend/src/data/connectedServices.js` and the mock in `e2e/mockApi.js` (checked by
-  `frontend/e2e/contract.spec.js`). `AuditAction` is backend-only.
+  `ServiceId` and `WorkDataServiceId` are checked strings (ADR 0005): the known ids are the `frozenset`s
+  `SERVICE_IDS` and `WORK_DATA_SERVICES` (work data sources that need an admin's grant, ADR 0003; a subset of
+  `SERVICE_IDS`). They must match `SERVICE_IDS` and `SERVICE_CATEGORIES` in the agent and `CONNECTED_SERVICES` and
+  `WORK_DATA_IDS` in `frontend/src/data/connectedServices.js` (checked by `tests/contracts/test_contract_ids.py`);
+  the mock in `e2e/mockApi.js` is checked by `frontend/e2e/contract.spec.js`. `AuditAction` is backend-only.
 
 ## If-then
 

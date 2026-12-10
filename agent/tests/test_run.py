@@ -88,3 +88,14 @@ def test_services(client):
         'jira': True,
         'confluence': False,
     }
+
+
+def test_services_have_category(client):
+    categories = {s['id']: s['category'] for s in client.get('/services', headers=HEADERS).json()}
+    assert categories == {
+        'artificial_analysis': 'public',
+        'outlook': 'work_data',
+        'calendar': 'work_data',
+        'jira': 'work_data',
+        'confluence': 'work_data',
+    }

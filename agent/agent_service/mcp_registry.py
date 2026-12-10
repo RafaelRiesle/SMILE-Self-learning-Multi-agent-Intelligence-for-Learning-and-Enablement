@@ -13,7 +13,7 @@ from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import AbstractToolset
 
-from .schemas import ServiceId
+from .schemas import ServiceCategory, ServiceId
 from .settings import Settings, mcp_headers
 
 SERVICE_NAMES: dict[ServiceId, str] = {
@@ -22,6 +22,16 @@ SERVICE_NAMES: dict[ServiceId, str] = {
     'artificial_analysis': 'Artificial Analysis',
     'outlook': 'Outlook',
     'calendar': 'Kalender',
+}
+
+# ADR 0003 category per service until the service catalog replaces both dicts (AGALL-126, ADR 0005).
+# Must match WORK_DATA_SERVICES in backend/app/schemas.py (checked by the contract tests).
+SERVICE_CATEGORIES: dict[ServiceId, ServiceCategory] = {
+    'confluence': 'work_data',
+    'jira': 'work_data',
+    'artificial_analysis': 'public',
+    'outlook': 'work_data',
+    'calendar': 'work_data',
 }
 
 # Server, deren Tools schon mit dem Dienstnamen beginnen: kein zweites Präfix
