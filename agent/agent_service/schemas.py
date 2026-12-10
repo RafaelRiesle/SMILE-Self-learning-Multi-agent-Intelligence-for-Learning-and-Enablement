@@ -4,14 +4,29 @@ Interner Vertrag Backend <-> Agent (JSON in snake_case).
 Gegenstück im Backend: backend/app/agent_client.py – Änderungen hier dort nachziehen.
 """
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 Position = Literal['project_manager', 'leadership', 'marketing', 'specialist']
 AnswerStyle = Literal['concise', 'examples', 'detailed']
 Weekday = Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
-ServiceId = Literal['artificial_analysis', 'outlook', 'calendar', 'jira', 'confluence']
+# Known data sources until the service catalog replaces this set (AGALL-126, ADR 0005).
+# Must list the same ids as SERVICE_IDS in backend/app/schemas.py (checked by the contract tests).
+SERVICE_IDS: frozenset[str] = frozenset({'artificial_analysis', 'outlook', 'calendar', 'jira', 'confluence'})
+
+
+def _known_service(service_id: str) -> str:
+    """Reject a service id that is not a known data source."""
+    if service_id not in SERVICE_IDS:
+        raise ValueError(f'Unbekannter Dienst: {service_id}')
+    return service_id
+
+
+# A checked string instead of a Literal, so a new data source does not change the contract (ADR 0005).
+ServiceId = Annotated[str, Field(pattern=r'^[a-z][a-z0-9_]{1,31}$'), AfterValidator(_known_service)]
+# ADR 0003: work_data sources are off by default and need an admin's grant per person.
+ServiceCategory = Literal['public', 'work_data']
 
 
 class UserProfile(BaseModel):
@@ -47,6 +62,9 @@ class RunResponse(SmileAnswer):
 
 
 class ServiceInfo(BaseModel):
+    """Describe one data source: its label, whether the agent can reach it and its ADR 0003 category."""
+
     id: ServiceId
     label: str
     available: bool
+    category: ServiceCategory

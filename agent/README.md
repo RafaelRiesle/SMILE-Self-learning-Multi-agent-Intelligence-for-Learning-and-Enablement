@@ -3,11 +3,11 @@
 Internal service: only the backend calls it, protected by `X-Agent-Token`. It is stateless. The backend sends the
 history with every call, and the service returns the new messages.
 
-| Endpoint        | Purpose                                                       |
-| --------------- | ------------------------------------------------------------- |
-| `POST /run`     | `RunRequest` → `RunResponse`, see `agent_service/schemas.py`  |
-| `GET /services` | which MCP services are configured and reachable               |
-| `GET /health`   | health check (no token)                                       |
+| Endpoint          | Purpose                                                             |
+| ----------------- | ------------------------------------------------------------------- |
+| `POST /run`     | `RunRequest` → `RunResponse`, see `agent_service/schemas.py` |
+| `GET /services` | every service, whether it is reachable and its ADR 0003 category |
+| `GET /health`   | health check (no token)                                             |
 
 The contract lives in `agent_service/schemas.py`; its counterpart in the backend is `backend/app/agent_client.py`.
 
