@@ -1,5 +1,6 @@
 """Contract test: ID lists agree across backend, agent and frontend.
 
+The `Literal` alias in backend/app/schemas.py is the reference; for service ids, which are checked strings
 (ADR 0005), the `frozenset` constants SERVICE_IDS and WORK_DATA_SERVICES are. Agent files are read via ast
 (for services: the catalog, from which the agent derives its names, labels and categories), frontend lists in
 frontend/src/data/ via regex. Every mismatch names file and line.

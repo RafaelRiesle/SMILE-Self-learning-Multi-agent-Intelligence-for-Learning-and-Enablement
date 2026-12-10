@@ -56,8 +56,6 @@ uv run python -m agent_service.check_mcp jira   # check an MCP connection, no LL
 
 `make check-contracts` names every id list that is missing the id; the agent's `tests/test_catalog.py` names a
 missing `Settings` field. Compose is not checked.
-`settings.py`, `SMILE_MCP_<ID>` and its own container in `docker-compose.yaml` (ask first).
-`make check-contracts` names every id list above that is missing the id; `settings.py` and Compose are not checked.
 
 ## Tests
 
