@@ -28,8 +28,11 @@ uv run pytest            # no API key needed: fake model + in-process MCP server
   Dynamic instructions from the profile are rebuilt on every run.
 - **`instructions.py`:** texts per position, answer style and service. The profile arrives as IDs only, so no free
   text ends up in the instructions.
-- **`mcp_registry.py`:** one `MCPToolset` per service, with a prefix (`jira_…`) and a read-only filter
-  (`readOnlyHint`). Per run the agent gets only the enabled services.
+- **`catalog.py`:** the service catalog, one `ServiceSpec` per data source (ADR 0005).
+- **`providers.py`:** turns a catalog entry into a toolset; `McpProvider` adds the prefix (`jira_…`) and the
+  read-only filter (`readOnlyHint`).
+- **`mcp_registry.py`:** one toolset per catalog service whose URL is set. Per run the agent gets only the enabled
+  services.
 - **`errors.py`:** user-facing error messages in German (API key, credit, connection …).
 - **Model:** switch via `SMILE_MODEL` in the Pydantic AI format `<provider>:<model>`; the default is in
   `agent_service/settings.py`. `SMILE_MODEL=test` uses Pydantic AI's test model, which returns placeholders without a

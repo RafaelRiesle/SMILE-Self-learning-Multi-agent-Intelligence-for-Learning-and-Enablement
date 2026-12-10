@@ -43,13 +43,19 @@ uv run python -m agent_service.check_mcp jira   # check an MCP connection, no LL
 3. Prompt in `instructions.py`, output schema as a Pydantic model, own tools in `tools/`.
 4. Create it in `create_app` and make it injectable as a parameter.
 
-**New MCP service** (until the service catalog, AGALL-124): the id in `SERVICE_IDS` in `agent_service/schemas.py`
-and `backend/app/schemas.py`, and for work data also in `WORK_DATA_SERVICES` (backend) and `WORK_DATA_IDS`
-(`frontend/src/data/connectedServices.js`); `SERVICE_NAMES` and `SERVICE_CATEGORIES` (`mcp_registry.py`; the
-category is the ADR 0003 classification), `SERVICE_LABELS` (`instructions.py`, `backend/app/access.py`),
-`CONNECTED_SERVICES` (`frontend/src/data/connectedServices.js`), field `mcp_<id>` and `mcp_targets()` in
-`settings.py`, `SMILE_MCP_<ID>` and its own container in `docker-compose.yaml` (ask first).
-`make check-contracts` names every list that is missing the id.
+**New MCP service** (service catalog, ADR 0005; AGALL-127 to 129 shorten this further)
+1. Agent: one `ServiceSpec` in `SERVICE_CATALOG` (`agent_service/catalog.py`) with `id`, `name`, `llm_label`,
+   `category` (the ADR 0003 classification) and `url_setting`. Keep the safe defaults; setting `namespaced`,
+   `server_instructions`, `read_only_service` or `read_only_allowlist` is "Ask first" (root `AGENTS.md`).
+2. Agent: field `mcp_<id>` in `Settings` (`settings.py`) and `SMILE_MCP_<ID>` in `.env.example`; Compose variable
+   and the service's own container in `docker-compose.yaml` (ask first).
+3. Contract: the id in `SERVICE_IDS` in `agent_service/schemas.py` and `backend/app/schemas.py`; for work data also
+   in `WORK_DATA_SERVICES` (backend) and `WORK_DATA_IDS` (`frontend/src/data/connectedServices.js`).
+4. Backend `SERVICE_LABELS` (`backend/app/access.py`) and frontend `CONNECTED_SERVICES`
+   (`frontend/src/data/connectedServices.js`).
+
+`make check-contracts` names every id list that is missing the id; the agent's `tests/test_catalog.py` names a
+missing `Settings` field. Compose is not checked.
 
 ## Tests
 

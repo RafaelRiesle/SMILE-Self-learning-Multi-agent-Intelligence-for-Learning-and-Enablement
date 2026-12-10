@@ -15,7 +15,7 @@ from pydantic_ai import Agent
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from .mcp_registry import SERVICE_NAMES, build_toolset
+from .mcp_registry import SERVICES, build_toolset
 from .settings import get_settings, mcp_headers
 
 
@@ -34,13 +34,13 @@ async def visible_tools(toolset) -> list[str]:
 async def main(service_id: str) -> int:
     settings = get_settings()
     target = settings.mcp_targets().get(service_id)
-    if service_id not in SERVICE_NAMES:
-        print(f'✗ Unbekannter Dienst: {service_id}. Möglich: {", ".join(SERVICE_NAMES)}')
+    spec = SERVICES.get(service_id)
+    if spec is None:
+        print(f'✗ Unbekannter Dienst: {service_id}. Möglich: {", ".join(SERVICES)}')
         return 1
     if not target:
-        print(f'✗ {SERVICE_NAMES[service_id]} ist nicht eingerichtet (SMILE_MCP_{service_id.upper()} ist leer).')
+        print(f'✗ {spec.name} ist nicht eingerichtet (SMILE_{spec.url_setting.upper()} ist leer).')
         return 1
-
     headers = mcp_headers(settings).get(service_id)
     print(f'Server: {target}')
     print(f'Header: {", ".join(headers) if headers else "keine (kein API-Key gesetzt)"}')
@@ -61,7 +61,7 @@ async def main(service_id: str) -> int:
         mark = '✓' if name in allowed else '✗ (vom Read-only-Filter entfernt)'
         print(f'  {mark} {name}')
     if settings.mcp_read_only and not allowed:
-        print('⚠ Der Agent sieht KEIN Tool. READ_ONLY_SERVICES bzw. READ_ONLY_ALLOWLIST in mcp_registry.py prüfen.')
+        print('⚠ Der Agent sieht KEIN Tool. read_only_service bzw. read_only_allowlist im Katalog (catalog.py) prüfen.')
         return 1
     return 0
 

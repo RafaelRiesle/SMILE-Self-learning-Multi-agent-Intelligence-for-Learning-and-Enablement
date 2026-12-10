@@ -23,9 +23,10 @@ from pydantic_ai.messages import ModelMessagesTypeAdapter
 
 from .agents.insights import INSIGHTS_PROMPT, InsightsAgent
 from .agents.smile import SmileAgent, SmileDeps
+from .catalog import SERVICE_CATALOG
 from .errors import model_error_message
 from .insights import InsightsResult, sanitize
-from .mcp_registry import SERVICE_CATEGORIES, SERVICE_NAMES, McpRegistry, build_registry
+from .mcp_registry import McpRegistry, build_registry
 from .schemas import RunRequest, RunResponse, ServiceInfo
 from .settings import Settings, get_settings
 
@@ -73,8 +74,8 @@ def create_app(
     async def services(request: Request) -> list[ServiceInfo]:
         available = set(request.app.state.registry.available)
         return [
-            ServiceInfo(id=sid, label=label, available=sid in available, category=SERVICE_CATEGORIES[sid])
-            for sid, label in SERVICE_NAMES.items()
+            ServiceInfo(id=spec.id, label=spec.name, available=spec.id in available, category=spec.category)
+            for spec in SERVICE_CATALOG
         ]
 
     @app.post('/run', response_model=RunResponse, dependencies=authorized)
