@@ -98,10 +98,10 @@ criterion, split and contract-first, label list, confirm-before-write, German �
 - [x] Rework `.claude/skills/ticket/SKILL.md` (flow, Story/Task/Bug templates, level-3 variant, mode B).
 - [x] Update ADR 0001 (amendment section).
 - [x] Update `AGENTS.md` without making it longer.
-- [ ] Trial run per acceptance criterion; write results into the PR.
-- [ ] PR note: „Confluence aktualisieren: Workflow-Seite Abschnitt 6, Architektur-Seite (Quellen der Wahrheit),
+- [x] Trial run per acceptance criterion (done by the ticket owner, 2026-12-10; checklist in the PR).
+- [x] PR note: „Confluence aktualisieren: Workflow-Seite Abschnitt 6, Architektur-Seite (Quellen der Wahrheit),
       Ticket-Vorlagen (und ggf. die Jira-Standardbeschreibung)“.
-- [ ] Independent review via `.claude/agents/code-reviewer.md`; move this spec to `changes/archive/`.
+- [x] Independent review via `.claude/agents/code-reviewer.md` (result in the PR); move this spec to `changes/archive/`.
 
 ## Open questions
 - None. Decided on 2026-12-10: level-3 hints (short, with expiry), `/explore` by hand only, new format for new
