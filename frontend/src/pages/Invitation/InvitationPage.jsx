@@ -5,6 +5,8 @@ import { checkInvitation } from '@/services/smileApi';
 import { ROUTES } from '@/routes';
 import Button from '@/components/ui/Button';
 import TextField from '@/components/ui/TextField';
+import PrivacyNoticeDialog from '@/components/dialogs/PrivacyNoticeDialog';
+import { SUMMARY as PRIVACY_SUMMARY } from '@/data/privacyNotice';
 import logoUrl from '@/assets/brand/smile-logo.svg';
 import styles from './InvitationPage.module.css';
 
@@ -12,8 +14,9 @@ const MIN_PASSWORD = 10;
 const INVALID_LINK = 'Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.';
 
 /**
- * Konto aus dem Einladungslink anlegen (AGALL-112). Der Token steht im Fragment (`/einladung#<token>`),
- * damit er nicht in Server-Logs landet, und wird nach dem Lesen aus der Adresszeile entfernt.
+ * Create an account from the invitation link (AGALL-112), only after the privacy notice is confirmed (AGALL-116).
+ * The token is in the fragment (`/einladung#<token>`) so it stays out of server logs, and is removed from the
+ * address bar once read.
  */
 export default function InvitationPage() {
   const { acceptInvitation } = useSmile();
@@ -23,6 +26,9 @@ export default function InvitationPage() {
   const [invitation, setInvitation] = useState(null);
   const [linkError, setLinkError] = useState(token ? '' : INVALID_LINK);
   const [form, setForm] = useState({ name: '', password: '' });
+  // Confirmed only in the browser: the ticket asks for no backend logic (AGALL-116).
+  const [privacyRead, setPrivacyRead] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -36,7 +42,7 @@ export default function InvitationPage() {
   }, [token, navigate]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const canSubmit = form.name.trim() && form.password.length >= MIN_PASSWORD;
+  const canSubmit = form.name.trim() && form.password.length >= MIN_PASSWORD && privacyRead;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -103,6 +109,23 @@ export default function InvitationPage() {
                 />
               </div>
 
+              <div className={styles.privacy}>
+                <p className="t-small c-muted">
+                  {PRIVACY_SUMMARY}{' '}
+                  <button
+                    type="button"
+                    className={`t-label c-akzent ${styles.linkButton}`}
+                    onClick={() => setPrivacyOpen(true)}
+                  >
+                    Vollständigen Datenschutzhinweis lesen
+                  </button>
+                </p>
+                <label className={`t-small c-ink ${styles.checkbox}`}>
+                  <input type="checkbox" checked={privacyRead} onChange={(e) => setPrivacyRead(e.target.checked)} />
+                  Ich habe den Datenschutzhinweis gelesen.
+                </label>
+              </div>
+
               {error && (
                 <p className="t-small c-danger" role="alert">
                   {error}
@@ -123,6 +146,8 @@ export default function InvitationPage() {
           </p>
         </div>
       </main>
+
+      <PrivacyNoticeDialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
 
       <footer className={styles.footer}>
         <p className="t-small c-muted">SMILE · Dein persönlicher KI-Lernbegleiter</p>
