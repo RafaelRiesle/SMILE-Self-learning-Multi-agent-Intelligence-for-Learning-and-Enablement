@@ -78,11 +78,11 @@ filter, names and LLM labels from it, so a new MCP service is one catalog entry 
 - [X] 2. Tests for the catalog (`tests/test_catalog.py`), watch them fail
 - [X] 3. `catalog.py` with `ServiceSpec` and `SERVICE_CATALOG`
 - [X] 4. Tests for the provider (`tests/test_providers.py`), watch them fail
-- [ ] 5. `providers.py` with `ServiceProvider` and `McpProvider`; `mcp_registry.py` and `settings.py` use the catalog
-- [ ] 6. `instructions.py`, `main.py`, `check_mcp.py` read from the catalog
-- [ ] 7. Contract test: `CatalogReader` with tests; `test_contract_ids.py` uses it
-- [ ] 8. `agent/AGENTS.md` "New MCP service" shortened to the new steps
-- [ ] 9. All checks green (`make check`); move this spec to `changes/archive/`
+- [X] 5. `providers.py` with `ServiceProvider` and `McpProvider`; `mcp_registry.py` and `settings.py` use the catalog
+- [X] 6. `instructions.py`, `main.py`, `check_mcp.py` read from the catalog
+- [X] 7. Contract test: `CatalogReader` with tests; `test_contract_ids.py` uses it
+- [X] 8. `agent/AGENTS.md` "New MCP service" shortened to the new steps
+- [X] 9. All checks green (`make check`); move this spec to `changes/archive/`
 - [ ] 10. Review (`code-reviewer`) and second person
 
 ## Open questions
