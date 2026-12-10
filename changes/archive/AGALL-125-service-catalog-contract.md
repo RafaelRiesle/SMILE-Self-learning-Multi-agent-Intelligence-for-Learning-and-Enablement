@@ -1,4 +1,3 @@
-
 # AGALL-125: Contract for the service catalog
 
 Ref: AGALL-125 (goal, scope and acceptance criteria live in Jira; do not copy them here)
@@ -65,19 +64,19 @@ Fix the service contract between agent, backend and frontend once, so that a new
 
 ## Tasks
 
-- [ ] 1. ADR `docs/adr/0005-service-catalog.md` from `docs/adr/TEMPLATE.md`
-- [ ] 2. Agent contract: `ServiceId`, `SERVICE_IDS`, `ServiceCategory`, `ServiceInfo.category` (test first)
-- [ ] 3. Agent counterpart: `SERVICE_CATEGORIES` and `GET /services` with `category`; `agent/README.md`
-- [ ] 4. Backend contract: `ServiceId`, `WorkDataServiceId`, `SERVICE_IDS`, `ServiceCategory`, `ServiceInfo.category`
+- [X] 1. ADR `docs/adr/0005-service-catalog.md` from `docs/adr/TEMPLATE.md`
+- [X] 2. Agent contract: `ServiceId`, `SERVICE_IDS`, `ServiceCategory`, `ServiceInfo.category` (test first)
+- [X] 3. Agent counterpart: `SERVICE_CATEGORIES` and `GET /services` with `category`; `agent/README.md`
+- [X] 4. Backend contract: `ServiceId`, `WorkDataServiceId`, `SERVICE_IDS`, `ServiceCategory`, `ServiceInfo.category`
   (tests first)
-- [ ] 5. Backend counterpart: `GET /api/services` with `category`; `FakeAgent` with `category`
-- [ ] 6. Contract tests: readers for `frozenset` constants; `test_contract_ids.py` reads `SERVICE_IDS`
+- [X] 5. Backend counterpart: `GET /api/services` with `category`; `FakeAgent` with `category`
+- [X] 6. Contract tests: readers for `frozenset` constants; `test_contract_ids.py` reads `SERVICE_IDS`
   and `WORK_DATA_SERVICES`
-- [ ] 7. Regenerate `backend/openapi.json`
-- [ ] 8. Frontend: `SERVICES` in `mockApi.js` with `category`; `contract.spec.js` without `enum`
-- [ ] 9. Root `AGENTS.md`: `ServiceId` is the exception to "IDs use `Literal` aliases"
-- [ ] 10. All checks green; move this spec to `changes/archive/`
-- [ ] 11. Review (`code-reviewer`) and second person
+- [X] 7. Regenerate `backend/openapi.json`
+- [X] 8. Frontend: `SERVICES` in `mockApi.js` with `category`; `contract.spec.js` without `enum`
+- [X] 9. Root `AGENTS.md`: `ServiceId` is the exception to "IDs use `Literal` aliases"
+- [X] 10. All checks green; move this spec to `changes/archive/`
+- [X] 11. Review (`code-reviewer`) and second person
 
 ## Open questions
 
