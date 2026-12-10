@@ -54,7 +54,7 @@ criterion, split and contract-first, label list, confirm-before-write, German �
   Akzeptanzkriterien, Ansatz und Entscheidungen, Verworfene Optionen, Betroffene Stellen im Code, Annahmen,
   Risiken. Level 3: only Akzeptanzkriterien, Verworfene Optionen, the link `changes/AGALL-<n>-<topic>.md` and
   „Hinweise für die Change Spec“.
-- **Hinweise für die Change Spec (level 3, decided 2026-12-10).** At most 5–8 bullets: chosen approach, affected
+- **Hinweise für die Change Spec (level 3, decided 2026-12-10).** At most 8 bullets (2 are fine for a small ticket): chosen approach, affected
   files, risks, open technical questions. No written-out sections. Ends with the sentence „Wird nach Anlegen der
   Change Spec nicht mehr gepflegt.“ Whoever writes the change spec takes them over and checks them against the
   current code (rule in root AGENTS.md, level 3; `/work` from AGALL-120 will do it); after that only the spec counts.

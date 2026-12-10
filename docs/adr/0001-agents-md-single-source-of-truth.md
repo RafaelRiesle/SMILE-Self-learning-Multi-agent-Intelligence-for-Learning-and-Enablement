@@ -53,7 +53,7 @@ an agent learned while exploring an idea and writing the ticket was lost and the
   everyone. Part 2, „Details für die Umsetzung“, holds acceptance criteria and, for levels 1 and 2, the "how"
   (approach, rejected options, affected code, assumptions, risks) as a one-off change record.
 - Level 3 keeps the "how" in the change spec. Part 2 holds only acceptance criteria, rejected options, the
-  spec link and at most a few hints for the spec, which are not maintained once the spec exists.
+  spec link and at most 8 short hints for the spec, which are not maintained once the spec exists.
 - Part 2 is not maintained after the ticket is done. Code and contract tests stay the technical truth, as before.
 - New tickets only; old tickets keep their format unless someone asks to convert one.
 

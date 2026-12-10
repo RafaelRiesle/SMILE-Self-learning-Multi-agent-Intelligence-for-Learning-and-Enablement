@@ -176,7 +176,7 @@ part 2 holds only:
 Wird nach Anlegen der Change Spec nicht mehr gepflegt.
 ```
 
-„Hinweise für die Change Spec“ holds at most 5–8 short bullets (chosen approach, affected files, risks, open
+„Hinweise für die Change Spec“ holds at most 8 short bullets (chosen approach, affected files, risks, open
 technical questions), never written-out sections. It exists so that what an exploration found is not lost
 before the change spec is written; leave it out if there is nothing to hand over. Keep `<Ticketnummer>`
 as a placeholder in the link: the key does not exist before creation, and the spec file is named when work starts.
