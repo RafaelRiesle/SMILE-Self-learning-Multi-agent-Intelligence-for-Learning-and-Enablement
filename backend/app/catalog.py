@@ -1,0 +1,69 @@
+"""The agent's service catalog (GET /services, ADR 0005), cached so the backend keeps no list of its own."""
+
+import logging
+import time
+from collections.abc import Callable
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
+
+from .agent_client import AgentClient, AgentError
+from .schemas import ServiceCategory, ServiceId
+
+log = logging.getLogger('smile.catalog')
+
+
+class CatalogEntry(BaseModel):
+    """Describe one data source as the agent reports it."""
+
+    id: ServiceId
+    label: str
+    available: bool
+    category: ServiceCategory
+
+
+class ServiceCatalog:
+    """Fetch the catalog from the agent and keep it for `ttl` seconds; holds no user state."""
+
+    def __init__(
+        self,
+        agent: AgentClient,
+        ttl: float = 300,
+        retry_after: float = 30,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        """Start without entries; the first call asks the agent."""
+        self._agent = agent
+        self._ttl = ttl
+        self._retry_after = retry_after
+        self._clock = clock
+        self._entries: list[CatalogEntry] = []
+        self._next_fetch: float | None = None
+
+    async def entries(self) -> list[CatalogEntry]:
+        """Return the cached entries, asking the agent again once they are older than `ttl`."""
+        if self._next_fetch is None or self._clock() >= self._next_fetch:
+            return await self.refresh()
+        return self._entries
+
+    async def refresh(self) -> list[CatalogEntry]:
+        """Ask the agent now; if it is unreachable, keep the last entries (empty before the first answer)."""
+        try:
+            raw = await self._agent.services()
+        except AgentError:
+            # Retry soon, but not on every request: each failed call can wait for the connect timeout.
+            log.warning('Agent-Service nicht erreichbar – letzter bekannter Dienst-Katalog bleibt aktiv')
+            self._next_fetch = self._clock() + self._retry_after
+            return self._entries
+        self._entries = [entry for item in raw if (entry := self._parse(item)) is not None]
+        self._next_fetch = self._clock() + self._ttl
+        return self._entries
+
+    @staticmethod
+    def _parse(item: dict[str, Any]) -> CatalogEntry | None:  # Any: JSON from the agent
+        """Return the entry, or None with a warning for an id or category the backend does not know."""
+        try:
+            return CatalogEntry.model_validate(item)
+        except ValidationError:
+            log.warning('Unbekannter Dienst im Katalog des Agents wird ignoriert: %s', item.get('id'))
+            return None
