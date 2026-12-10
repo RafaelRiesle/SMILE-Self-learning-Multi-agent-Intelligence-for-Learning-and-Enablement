@@ -131,16 +131,19 @@ level hints, "Wer hat geprüft?", ground-rule hint.
 - [x] Update `.claude/settings.json`.
 - [x] Update `.github/pull_request_template.md`.
 - [x] Update `AGENTS.md` without making it longer ("Github" already names `feature/**`; true once the ruleset is extended).
-- [ ] Trial runs per acceptance criterion; checklist in the PR.
-- [ ] PR note: „Confluence aktualisieren: Workflow-Seite (Ablauf /work → Review → /finish)“.
-- [ ] Ruleset "Basis" extended to `feature/**` (repo admin, before merge).
-- [ ] Move this spec to `changes/archive/`; independent review; second person checks (level 3).
+- [x] Trial runs per acceptance criterion: skipped by decision of the ticket owner (2026-12-10); the first real
+      `/work` and `/finish` runs serve as the trial.
+- [x] PR note: „Confluence aktualisieren: Workflow-Seite (Ablauf /work → Review → /finish)“.
+- [ ] Ruleset "Basis" extended to `feature/**`: the ticket owner adds it after the merge (decided 2026-12-10);
+      until then a push to `feature/*` does not prompt.
+- [x] Move this spec to `changes/archive/`.
+- [ ] Independent review; second person checks (level 3).
 
 ## Open questions
 - None. Decided on 2026-12-10:
   1. **Push without a prompt:** `refs/heads/feature/**` is added to the ruleset "Basis" (PR and CI required, no
      deletion, no force push; a repo admin does it on GitHub), then `git push` moves from "ask" to "allow". The ruleset
-     must be active before this PR is merged. (A narrower "ask" for `feature/*` only is not reliable:
+     is added by the ticket owner after the merge (changed 2026-12-10). (A narrower "ask" for `feature/*` only is not reliable:
      `git push origin HEAD:feature/x` would slip through.)
   2. **Draft PR when the review starts:** accepted. The review itself moved to the end of `/work` (decided later the
      same day, see "Order").
