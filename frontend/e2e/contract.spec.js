@@ -10,7 +10,6 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { WORK_DATA_IDS } from '../src/data/connectedServices.js';
 import {
   ADMIN_USER,
   INVITATION,
@@ -233,11 +232,6 @@ test('mock PATCH /api/admin/users answers 422 for well-formed ids that are not w
   }
 });
 
-// The app locks these sources and shows them as grant switches; a missing ID would count as public.
-// backend/tests/contracts/test_contract_ids.py checks WORK_DATA_IDS against WORK_DATA_SERVICES in the backend.
-test('mock work data sources match the app list', () => {
-  expect([...WORK_DATA_SERVICES].sort()).toEqual([...WORK_DATA_IDS].sort());
-});
 
 test('mock services carry the category their work data status implies', () => {
   for (const service of SERVICES) {

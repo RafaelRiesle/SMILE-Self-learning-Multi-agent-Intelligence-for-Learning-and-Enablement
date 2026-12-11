@@ -26,10 +26,13 @@ export const ADMIN_USER = {
 /** Work data sources an admin can grant (WORK_DATA_SERVICES in backend/app/schemas.py; contract.spec.js checks it). */
 export const WORK_DATA_SERVICES = ['outlook', 'calendar', 'jira', 'confluence'];
 
-/** One sample per data source, as GET /api/services answers a user without grants. */
+/** Every data source in catalog order, as GET /api/services answers a user without grants. */
 export const SERVICES = [
   { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true, category: 'public' },
+  { id: 'outlook', label: 'Outlook', available: false, granted: false, category: 'work_data' },
+  { id: 'calendar', label: 'Kalender', available: false, granted: false, category: 'work_data' },
   { id: 'jira', label: 'Jira', available: true, granted: false, category: 'work_data' },
+  { id: 'confluence', label: 'Confluence', available: true, granted: false, category: 'work_data' },
 ];
 /** One open invitation as the admin list shows it (InvitationSummary in backend/app/schemas.py). */
 export const INVITATION = {
