@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     mcp_artificial_analysis: str | None = None
     mcp_microsoft_learn: str | None = None
     mcp_microsoft_roadmap: str | None = None
+    mcp_openai: str | None = None
+    mcp_claude: str | None = None
     mcp_outlook: str | None = None
     mcp_calendar: str | None = None
     mcp_jira: str | None = None

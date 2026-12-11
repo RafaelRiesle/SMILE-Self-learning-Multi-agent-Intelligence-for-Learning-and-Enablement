@@ -85,6 +85,20 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
         ),
     ),
     ServiceSpec(
+        id='openai',
+        name='OpenAI',
+        llm_label='OpenAI (Künstliche Intelligenz, nur lesen)',
+        category='public',
+        url_setting='mcp_openai',
+    ),
+    ServiceSpec(
+        id='claude',
+        name='Claude',
+        llm_label='Claude (Künstliche Intelligenz, nur lesen)',
+        category='public',
+        url_setting='mcp_claude',
+    ),
+    ServiceSpec(
         id='outlook',
         name='Outlook',
         llm_label='Outlook (E-Mails, nur lesen)',

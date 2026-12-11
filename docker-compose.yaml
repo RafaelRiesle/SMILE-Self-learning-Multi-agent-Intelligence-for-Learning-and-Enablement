@@ -76,6 +76,10 @@ services:
       SMILE_MCP_MICROSOFT_LEARN: ${MS_LEARN_MCP_URL:-https://learn.microsoft.com/api/mcp}
       # Microsoft Roadmap & Azure Updates: öffentliches gehostetes MCP, kein API-Key, kein eigener Container
       SMILE_MCP_MICROSOFT_ROADMAP: ${MS_ROADMAP_MCP_URL:-https://www.microsoft.com/releasecommunications/mcp}
+      # OpenAI: öffentliches gehostetes MCP, kein API-Key, kein eigener Container
+      SMILE_MCP_OPENAI: ${OPENAI_MCP_URL:-https://api.openai.com/mcp}
+      # Claude: öffentliches gehostetes MCP, kein API-Key, kein eigener Container
+      SMILE_MCP_CLAUDE: ${CLAUDE_MCP_URL:-https://api.anthropic.com/mcp}
       # Der Agent liest nur SMILE_-Variablen: Header-Name/-Präfix für den API-Key durchreichen
       SMILE_MCP_ARTIFICIAL_ANALYSIS_AUTH_HEADER: ${AA_AUTH_HEADER:-x-api-key}
       SMILE_MCP_ARTIFICIAL_ANALYSIS_AUTH_PREFIX: ${AA_AUTH_PREFIX:-}
