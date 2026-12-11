@@ -61,3 +61,21 @@ def test_microsoft_learn_is_public_with_safe_defaults() -> None:
         None,
     )
     assert not (spec.namespaced or spec.server_instructions or spec.read_only_service or spec.read_only_allowlist)
+
+
+def test_microsoft_roadmap_is_public_and_allowlists_only_its_four_read_tools() -> None:
+    spec = next(spec for spec in SERVICE_CATALOG if spec.id == 'microsoft_roadmap')
+    assert (spec.name, spec.category, spec.url_setting, spec.auth) == (
+        'Microsoft Roadmap & Azure Updates',
+        'public',
+        'mcp_microsoft_roadmap',
+        None,
+    )
+    # The server marks no tool readOnly (probed 2026-12-11); all four only read release posts.
+    assert spec.read_only_allowlist == {
+        'get_recent_m365_roadmaps',
+        'get_m365_roadmap_by_id',
+        'get_recent_azure_updates',
+        'get_azure_update_by_id',
+    }
+    assert not (spec.namespaced or spec.server_instructions or spec.read_only_service)

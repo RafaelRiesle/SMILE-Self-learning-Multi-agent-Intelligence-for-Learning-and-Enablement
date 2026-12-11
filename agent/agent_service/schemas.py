@@ -14,7 +14,7 @@ Weekday = Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
 # Known data sources until the service catalog replaces this set (AGALL-126, ADR 0005).
 # Must list the same ids as SERVICE_IDS in backend/app/schemas.py (checked by the contract tests).
 SERVICE_IDS: frozenset[str] = frozenset(
-    {'artificial_analysis', 'microsoft_learn', 'outlook', 'calendar', 'jira', 'confluence'}
+    {'artificial_analysis', 'microsoft_learn', 'microsoft_roadmap', 'outlook', 'calendar', 'jira', 'confluence'}
 )
 
 

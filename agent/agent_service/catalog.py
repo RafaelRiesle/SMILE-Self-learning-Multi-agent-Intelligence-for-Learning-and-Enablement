@@ -74,6 +74,17 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
         url_setting='mcp_microsoft_learn',
     ),
     ServiceSpec(
+        id='microsoft_roadmap',
+        name='Microsoft Roadmap & Azure Updates',
+        llm_label='Microsoft Roadmap & Azure Updates (geplante Microsoft-365-Funktionen, Azure-Neuerungen, nur lesen)',
+        category='public',
+        url_setting='mcp_microsoft_roadmap',
+        # The server marks no tool readOnlyHint; these four only read public release posts (probed 2026-12-11).
+        read_only_allowlist=frozenset(
+            {'get_recent_m365_roadmaps', 'get_m365_roadmap_by_id', 'get_recent_azure_updates', 'get_azure_update_by_id'}
+        ),
+    ),
+    ServiceSpec(
         id='outlook',
         name='Outlook',
         llm_label='Outlook (E-Mails, nur lesen)',
