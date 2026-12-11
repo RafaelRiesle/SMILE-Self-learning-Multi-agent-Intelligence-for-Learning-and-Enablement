@@ -101,7 +101,7 @@ async def update_me(access: Access, body: MeUpdate, request: Request, user: Curr
 
     await db.commit()
     await db.refresh(user, ['services', 'grants'])
-    return await build_me(db, user, request.app.state.settings)
+    return await build_me(db, user, request.app.state.settings, access)
 
 
 @router.post('/methods/applied', response_model=MethodAppliedResponse, status_code=status.HTTP_201_CREATED)
