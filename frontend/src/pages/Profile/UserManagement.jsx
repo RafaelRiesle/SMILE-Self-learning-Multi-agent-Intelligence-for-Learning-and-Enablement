@@ -1,7 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
-import { WORK_DATA_SERVICES } from '@/data/connectedServices';
-import { listAdminUsers, updateAdminUser } from '@/services/smileApi';
+import { getServices, listAdminUsers, updateAdminUser } from '@/services/smileApi';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 import Invitations from './Invitations';
 import styles from './UserManagement.module.css';
@@ -17,6 +16,23 @@ export default function UserManagement({ onOwnAccessChange }) {
   const [users, setUsers] = useState(null); // null = still loading
   const [pending, setPending] = useState(() => new Set()); // user IDs with a request in flight
   const [error, setError] = useState('');
+
+  const [workDataServices, setWorkDataServices] = useState([]); // grant switches: category work_data from the API
+
+  // Names and categories are the same for everyone, so the admin's own service list fits every person.
+  useEffect(() => {
+    let cancelled = false;
+    getServices()
+      .then((list) => {
+        if (!cancelled && list) setWorkDataServices(list.filter((service) => service.category === 'work_data'));
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,7 +109,7 @@ export default function UserManagement({ onOwnAccessChange }) {
                   <span className="t-small c-muted">{user.email}</span>
                 </div>
                 <ul className={styles.switches}>
-                  {WORK_DATA_SERVICES.map((service) => (
+                  {workDataServices.map((service) => (
                     <li key={service.id} className={styles.switchItem}>
                       <span className="t-small c-ink">{service.label}</span>
                       <ToggleSwitch

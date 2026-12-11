@@ -3,7 +3,8 @@
 The `Literal` alias in backend/app/schemas.py is the reference; for service ids, which are checked strings
 (ADR 0005), the `frozenset` constants SERVICE_IDS and WORK_DATA_SERVICES are. Agent files are read via ast
 (for services: the catalog, from which the agent derives its names, labels and categories), frontend lists in
-frontend/src/data/ via regex. Every mismatch names file and line.
+frontend/src/data/ via regex (for services: the e2e mock, the app loads them from the API). Every mismatch names
+file and line.
 """
 
 from collections.abc import Callable
@@ -26,6 +27,8 @@ AGENT_SCHEMAS = REPO_ROOT / 'agent' / 'agent_service' / 'schemas.py'
 AGENT_INSIGHTS = REPO_ROOT / 'agent' / 'agent_service' / 'insights.py'
 AGENT_CATALOG = REPO_ROOT / 'agent' / 'agent_service' / 'catalog.py'
 FRONTEND_DATA = REPO_ROOT / 'frontend' / 'src' / 'data'
+# The app takes data sources from GET /api/services (AGALL-128); only its e2e mock still lists them.
+FRONTEND_MOCK_API = REPO_ROOT / 'frontend' / 'e2e' / 'mockApi.js'
 
 
 @dataclass(frozen=True)
@@ -62,7 +65,7 @@ MAPPINGS = [
             lambda: FrozensetReader(AGENT_SCHEMAS).read('SERVICE_IDS'),
             # The agent derives SERVICE_NAMES, SERVICE_CATEGORIES and SERVICE_LABELS from it (agent test_catalog.py).
             lambda: CatalogReader(AGENT_CATALOG).read('SERVICE_CATALOG'),
-            frontend_ids('connectedServices.js', 'CONNECTED_SERVICES'),
+            lambda: FrontendIdReader(FRONTEND_MOCK_API).read_ids('SERVICES'),
         ),
         reference=lambda: FrozensetReader(BACKEND_SCHEMAS).read('SERVICE_IDS'),
     ),
@@ -70,7 +73,7 @@ MAPPINGS = [
         'WorkDataServiceId',
         (
             lambda: CatalogReader(AGENT_CATALOG).read_with('SERVICE_CATALOG', 'category', 'work_data'),
-            lambda: FrontendIdReader(FRONTEND_DATA / 'connectedServices.js').read_strings('WORK_DATA_IDS'),
+            lambda: FrontendIdReader(FRONTEND_MOCK_API).read_ids('WORK_DATA_SERVICES'),
         ),
         reference=lambda: FrozensetReader(BACKEND_SCHEMAS).read('WORK_DATA_SERVICES'),
     ),
