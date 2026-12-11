@@ -24,13 +24,13 @@ async function loginToProfile(page) {
 
 /** A GET /api/services answer with Jira granted or not. */
 const servicesWithJira = (granted) => [
-  { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true },
-  { id: 'jira', label: 'Jira', available: true, granted },
+  { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true, category: 'public' },
+  { id: 'jira', label: 'Jira', available: true, granted, category: 'work_data' },
 ];
 
 /** The admin's own row in the user management list. */
 const SELF = { id: ME.id, email: ME.email, name: ME.name, isAdmin: true, grantedServices: [] };
-
+const connectedServices = (page) => page.getByRole('region', { name: 'Verbundene Services' });
 const userManagement = (page) => page.getByRole('region', { name: 'Nutzerverwaltung' });
 const LOCK_HINT = 'Von einem Admin freizuschalten';
 
@@ -60,15 +60,45 @@ test('service without grant is locked with admin hint', async ({ page }) => {
   await expect(page.getByRole('switch', { name: 'Artificial Analysis verbinden' })).toBeEnabled();
 });
 
-test('work data stays locked when grants cannot be loaded', async ({ page }) => {
+test('services that cannot be loaded show an error and no switches', async ({ page }) => {
   await mockApi(page);
   await login(page);
   await page.route('**/api/services', (route) => route.fulfill({ status: 500, json: {} }));
   await openProfile(page);
 
-  await expect(page.getByRole('alert')).toHaveText('Freigaben konnten nicht geladen werden. Arbeitsdaten bleiben gesperrt.');
-  await expect(page.getByRole('switch', { name: 'Jira verbinden' })).toBeDisabled();
-  await expect(page.getByRole('switch', { name: 'Artificial Analysis verbinden' })).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveText('Dienste konnten nicht geladen werden. Versuch es später noch einmal.');
+  await expect(connectedServices(page).getByRole('switch')).toHaveCount(0);
+});
+
+test('service the API adds shows its switch without a frontend change', async ({ page }) => {
+  await mockApi(page);
+  await login(page);
+  const wiki = { id: 'wiki', label: 'Wiki', available: true, granted: true, category: 'public' };
+  await page.route('**/api/services', (route) => route.fulfill({ json: [...servicesWithJira(false), wiki] }));
+  await openProfile(page);
+
+  await expect(page.getByRole('switch', { name: 'Wiki verbinden' })).toBeEnabled();
+  await expect(connectedServices(page).getByRole('switch')).toHaveCount(3);
+});
+
+test('profile shows a loading state until the services arrive', async ({ page }) => {
+  await mockApi(page);
+  await login(page);
+  let answer;
+  const answered = new Promise((resolve) => {
+    answer = resolve;
+  });
+  await page.route('**/api/services', async (route) => {
+    await answered;
+    await route.fulfill({ json: servicesWithJira(false) });
+  });
+  await openProfile(page);
+
+  const services = connectedServices(page);
+  await expect(services.getByRole('status')).toHaveText('Dienste werden geladen …');
+  answer();
+  await expect(services.getByRole('switch', { name: 'Jira verbinden' })).toBeVisible();
+  await expect(services.getByRole('status')).toHaveCount(0);
 });
 
 test('admin granting and revoking for a person sends the full list and shows it', async ({ page }) => {
@@ -100,6 +130,22 @@ test('admin granting and revoking for a person sends the full list and shows it'
   await expect(outlook).toHaveAttribute('aria-checked', 'false');
   await expect(jira).toHaveAttribute('aria-checked', 'true');
 });
+
+test('admin grant switches are exactly the work data services from the API', async ({ page }) => {
+  await mockApi(page, { isAdmin: true });
+  await login(page);
+  const wiki = { id: 'wiki', label: 'Wiki', available: true, granted: false, category: 'work_data' };
+  await page.route('**/api/services', (route) => route.fulfill({ json: [...servicesWithJira(false), wiki] }));
+  await openProfile(page);
+
+  const card = userManagement(page).getByRole('listitem').filter({ hasText: ADMIN_USER.email });
+  await expect(card.getByRole('switch')).toHaveCount(3);
+  await expect(card.getByRole('switch', { name: 'Jira für Kim freigeben' })).toBeVisible();
+  await expect(card.getByRole('switch', { name: 'Wiki für Kim freigeben' })).toBeVisible();
+  await expect(card.getByRole('switch', { name: 'Admin-Rolle für Kim' })).toBeVisible();
+});
+
+
 
 test('failed grant change shows the error and keeps the switch', async ({ page }) => {
   await mockApi(page, { isAdmin: true });

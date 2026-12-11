@@ -10,7 +10,7 @@ from sqlalchemy import insert, update
 from app.models import User, UserService, UserServiceGrant
 from app.settings import Settings
 
-from ..conftest import FakeMailer, execute, register
+from ..conftest import FakeAgent, FakeMailer, execute, register
 
 LAST_ADMIN_DETAIL = (
     'Du bist der letzte Admin. Gib erst einer anderen Person die Admin-Rolle, dann kannst du dein Konto löschen.'
@@ -32,6 +32,15 @@ def test_enable_work_data_without_grant_returns_403(client: TestClient) -> None:
     assert me['enabledServices'] == [] and me['answerStyle'] is None
 
 
+def test_agent_never_reachable_every_source_needs_a_grant(client: TestClient, agent: FakeAgent) -> None:
+    agent.down = True
+    register(client)
+    assert client.get('/api/me').json()['enabledServices'] == []
+    res = client.patch('/api/me', json={'enabledServices': ['artificial_analysis']})
+    assert res.status_code == 403
+    assert res.json() == {'detail': 'Für artificial_analysis fehlt dir die Freigabe. Frag einen Admin.'}
+
+
 def test_enable_several_work_data_without_grant_names_all(client: TestClient) -> None:
     register(client)
     res = client.patch('/api/me', json={'enabledServices': ['jira', 'confluence', 'outlook']})
@@ -44,6 +53,15 @@ def test_enable_public_service_without_grant_succeeds(client: TestClient) -> Non
     res = client.patch('/api/me', json={'enabledServices': ['artificial_analysis']})
     assert res.status_code == 200, res.text
     assert res.json()['enabledServices'] == ['artificial_analysis']
+
+
+@pytest.mark.parametrize('service_id', ['foo', 'http://evil'])
+def test_enable_unknown_service_returns_422_and_saves_nothing(client: TestClient, service_id: str) -> None:
+    register(client)
+    res = client.patch('/api/me', json={'enabledServices': [service_id], 'answerStyle': 'detailed'})
+    assert res.status_code == 422
+    me = client.get('/api/me').json()
+    assert me['enabledServices'] == [] and me['answerStyle'] is None
 
 
 def test_enable_work_data_with_grant_succeeds(client: TestClient, settings: Settings) -> None:

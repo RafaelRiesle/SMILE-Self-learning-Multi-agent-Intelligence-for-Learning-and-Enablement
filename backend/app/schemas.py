@@ -8,7 +8,7 @@ damit sie gefahrlos in die Agent-Instructions übernommen werden können.
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal, get_args
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
@@ -17,10 +17,35 @@ from pydantic.json_schema import SkipJsonSchema
 Position = Literal['project_manager', 'leadership', 'marketing', 'specialist']
 AnswerStyle = Literal['concise', 'examples', 'detailed']
 Weekday = Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
-ServiceId = Literal['artificial_analysis', 'outlook', 'calendar', 'jira', 'confluence']
-# Work data sources (ADR 0003): off by default, a person needs an admin's grant per source. Subset of ServiceId.
-WorkDataServiceId = Literal['outlook', 'calendar', 'jira', 'confluence']
-WORK_DATA_SERVICES: frozenset[WorkDataServiceId] = frozenset(get_args(WorkDataServiceId))
+# Known data sources until the service catalog replaces this set (AGALL-127, ADR 0005).
+# Must list the same ids as SERVICE_IDS in agent/agent_service/schemas.py (checked by the contract tests).
+SERVICE_IDS: frozenset[str] = frozenset(
+    {'artificial_analysis', 'microsoft_learn', 'microsoft_roadmap', 'outlook', 'calendar', 'jira', 'confluence'}
+)
+# Work data sources (ADR 0003): off by default, a person needs an admin's grant per source. Subset of SERVICE_IDS.
+WORK_DATA_SERVICES: frozenset[str] = frozenset({'outlook', 'calendar', 'jira', 'confluence'})
+SERVICE_ID_PATTERN = r'^[a-z][a-z0-9_]{1,31}$'
+
+
+def _known_service(service_id: str) -> str:
+    """Reject a service id that is not a known data source."""
+    if service_id not in SERVICE_IDS:
+        raise ValueError(f'Unbekannter Dienst: {service_id}')
+    return service_id
+
+
+def _work_data_service(service_id: str) -> str:
+    """Reject a service id that is not a work data source; only those need an admin's grant."""
+    if service_id not in WORK_DATA_SERVICES:
+        raise ValueError(f'Kein Arbeitsdaten-Dienst: {service_id}')
+    return service_id
+
+
+# Checked strings instead of Literals, so a new data source does not change the contract (ADR 0005).
+ServiceId = Annotated[str, Field(pattern=SERVICE_ID_PATTERN), AfterValidator(_known_service)]
+WorkDataServiceId = Annotated[str, Field(pattern=SERVICE_ID_PATTERN), AfterValidator(_work_data_service)]
+# ADR 0003 category of a data source: 'work_data' sources are off by default and need an admin's grant.
+ServiceCategory = Literal['public', 'work_data']
 # What an admin_audit_log row records: a granted/revoked data source, a granted/revoked admin role,
 # a deleted account (old_value True -> new_value False) or an invitation action (AGALL-117).
 # Invitation rows have target_user_id NULL (no account yet) and invitation_id set:
@@ -174,6 +199,7 @@ class ServiceInfo(CamelModel):
     label: str
     available: bool
     granted: bool = Field(description='True for public sources and for work data sources an admin granted to this user')
+    category: ServiceCategory
 
 
 # --- Admin: user management (/api/admin) --------------------------------------------------------

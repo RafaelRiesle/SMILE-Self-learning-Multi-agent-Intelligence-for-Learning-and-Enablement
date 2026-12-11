@@ -14,6 +14,7 @@ import pytest
 from pydantic import BaseModel
 
 from app.agent_client import AgentClient
+from app.catalog import CatalogEntry
 from app.schemas import ServiceId
 from tests.conftest import FakeAgent
 from tests.contracts.readers import REPO_ROOT, DictKeyReader, ModuleLoader, ResultKeyReader, ShapeChecker
@@ -92,6 +93,11 @@ def test_fake_agent_services_match_service_info(contract: AgentContract) -> None
     assert [p for item in items for p in ShapeChecker().problems(contract.service_info, item)] == []
 
 
+def test_catalog_entry_fields_match_service_info(contract: AgentContract) -> None:
+    # app/catalog.py parses GET /services into CatalogEntry instead of reading keys by hand.
+    assert set(CatalogEntry.model_fields) == set(contract.service_info.model_fields)
+
+
 def test_fake_agent_insights_match_insights_result(contract: AgentContract) -> None:
     result = _through_client(FakeAgent(), lambda c: c.insights())
     assert ShapeChecker().problems(contract.insights_result, result) == []
@@ -100,7 +106,6 @@ def test_fake_agent_insights_match_insights_result(contract: AgentContract) -> N
 # Where the backend reads agent JSON: file in backend/app/, variable holding the answer, agent model.
 AGENT_READS = [
     ('routers/chat.py', 'result', 'run_response'),
-    ('main.py', 's', 'service_info'),
     ('insights.py', 'data', 'insights_result'),
 ]
 

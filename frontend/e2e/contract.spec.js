@@ -10,13 +10,13 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { WORK_DATA_IDS } from '../src/data/connectedServices.js';
 import {
   ADMIN_USER,
   INVITATION,
   ME,
   MOCK_ROUTES,
   RATE_LIMITED_EMAIL,
+  SERVICES,
   TAKEN_TOKEN,
   VALID_TOKEN,
   WORK_DATA_SERVICES,
@@ -202,7 +202,7 @@ test('mock PATCH /api/admin/users answers 422 for bodies the backend contract re
     'x',
     { isAdmin: null },
     { grantedServices: null },
-    { grantedServices: ['artificial_analysis'] },
+    { grantedServices: ['Jira!'] },
   ];
   for (const body of rejected) {
     expect(validateBody(body), `openapi.json should reject ${JSON.stringify(body)}`).toBe(false);
@@ -221,15 +221,22 @@ test('mock PATCH /api/admin/users de-duplicates grants and ignores unknown keys'
   expect(answer).toEqual({ ...ADMIN_USER, grantedServices: ['jira'] });
 });
 
-test('mock work data sources match WorkDataServiceId in backend/openapi.json', () => {
-  const grants = openapi.components.schemas.AdminUserUpdate.properties.grantedServices;
-  expect([...WORK_DATA_SERVICES].sort()).toEqual([...grants.items.enum].sort());
+// openapi.json only knows the id pattern (ADR 0005); which ids are work data the backend checks at runtime.
+test('mock PATCH /api/admin/users answers 422 for well-formed ids that are not work data sources', () => {
+  const route = findRoute('PATCH', '/api/admin/users/abc');
+  const validateBody = bodyValidator('PATCH', route.path);
+  for (const body of [{ grantedServices: ['artificial_analysis'] }, { grantedServices: ['unbekannt'] }]) {
+    expect(validateBody(body), `openapi.json allows the id pattern in ${JSON.stringify(body)}`).toBe(true);
+    const [status] = route.handle({ session: { loggedIn: true, isAdmin: true }, body });
+    expect(status, JSON.stringify(body)).toBe(422);
+  }
 });
 
-// The app locks these sources and shows them as grant switches; a missing ID would count as public.
-test('app work data sources match WorkDataServiceId in backend/openapi.json', () => {
-  const grants = openapi.components.schemas.AdminUserUpdate.properties.grantedServices;
-  expect([...WORK_DATA_IDS].sort()).toEqual([...grants.items.enum].sort());
+
+test('mock services carry the category their work data status implies', () => {
+  for (const service of SERVICES) {
+    expect(service.category, service.id).toBe(WORK_DATA_SERVICES.includes(service.id) ? 'work_data' : 'public');
+  }
 });
 
 test('mock answers the AGALL-109 routes like the backend: 401 logged out, 403 for invitations without admin role', () => {

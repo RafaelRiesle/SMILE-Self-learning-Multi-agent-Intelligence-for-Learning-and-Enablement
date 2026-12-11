@@ -220,3 +220,19 @@ def test_jira_reaches_agent_only_after_admin_grant_and_switch_on(
     assert client.patch('/api/me', json={'enabledServices': ['artificial_analysis', 'jira']}).is_success
     assert client.post('/api/chat', json={'message': 'Welche Tickets sind offen?'}).status_code == 200
     assert agent.last['enabled_services'] == ['artificial_analysis', 'jira']
+
+
+def test_chat_works_without_catalog_and_sends_only_granted_sources(
+    client: TestClient, agent: FakeAgent, settings: Settings
+) -> None:
+    agent.catalog_down = True  # before login, so no catalog was ever loaded
+    user_id = register(client)['id']
+    execute(
+        settings,
+        insert(UserService).values([{'user_id': user_id, 'service_id': s} for s in ('artificial_analysis', 'jira')]),
+    )
+    grant(settings, user_id, 'jira')
+
+    res = client.post('/api/chat', json={'message': 'Was ist offen?'})
+    assert res.status_code == 200, res.text
+    assert agent.last['enabled_services'] == ['jira']

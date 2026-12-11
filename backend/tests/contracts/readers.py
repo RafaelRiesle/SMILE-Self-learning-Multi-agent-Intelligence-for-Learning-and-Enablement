@@ -134,6 +134,55 @@ class DictKeyReader(PythonSource):
         raise LookupError(f'no dict literal is assigned to {name} in {self.file}')
 
 
+class FrozensetReader(PythonSource):
+    """Read the values of a module-level `NAME = frozenset({'a', 'b'})` constant."""
+
+    def read(self, name: str) -> SourceIds:
+        """Return the set values; raise LookupError if `name` is missing, not a frozenset or not only strings."""
+        value = self._assigned_value(name)
+        is_frozenset = isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == 'frozenset'
+        if not is_frozenset or len(value.args) != 1 or not isinstance(value.args[0], ast.Set | ast.List | ast.Tuple):
+            raise LookupError(f"{name} in {self.file} is not a frozenset({{'…'}}) constant")
+        items = [self._string(item) for item in value.args[0].elts]
+        strings = [v for v in items if v is not None]
+        if len(strings) != len(items):
+            raise LookupError(f'{name} in {self.file}:{value.lineno} must contain only string constants')
+        return SourceIds(name, self.file, value.lineno, strings)
+
+
+class CatalogReader(PythonSource):
+    """Read the ids of a module-level tuple of `Spec(id='…', …)` calls, such as the agent's SERVICE_CATALOG."""
+
+    def _entries(self, name: str) -> tuple[int, list[tuple[SourceValue, dict[str, ast.expr]]]]:
+        """Return the line of `name` and (id, keyword arguments) of each entry; every entry needs `id='…'`."""
+        value = self._assigned_value(name)
+        if not isinstance(value, ast.Tuple | ast.List):
+            raise LookupError(f'{name} in {self.file} is not a tuple or list of calls')
+        entries: list[tuple[SourceValue, dict[str, ast.expr]]] = []
+        for item in value.elts:
+            keywords = {k.arg: k.value for k in item.keywords if k.arg} if isinstance(item, ast.Call) else {}
+            found = self._string(keywords.get('id'))
+            if found is None:
+                raise LookupError(f"every entry of {name} in {self.file}:{item.lineno} needs id='…' as a keyword")
+            entries.append((found, keywords))
+        return value.lineno, entries
+
+    def read(self, name: str) -> SourceIds:
+        """Return the id of every entry."""
+        line, entries = self._entries(name)
+        return SourceIds(name, self.file, line, [found for found, _ in entries])
+
+    def read_with(self, name: str, field: str, value: str) -> SourceIds:
+        """Return the ids of the entries whose keyword `field` is the string constant `value`."""
+        line, entries = self._entries(name)
+        values: list[SourceValue] = []
+        for found, keywords in entries:
+            node = keywords.get(field)
+            if isinstance(node, ast.Constant) and node.value == value:
+                values.append(found)
+        return SourceIds(f'{name} ({field}={value!r})', self.file, line, values)
+
+
 class ResultKeyReader(PythonSource):
     """Read the string keys a file reads from a variable via `var['key']` or `var.get('key')`."""
 
@@ -190,6 +239,17 @@ class FrontendIdReader:
     def read_ids(self, name: str) -> SourceIds:
         """Return all `id: '…'` values in the block (a list of options, or an object of objects with ids)."""
         return self._collect(name, self._ID)
+
+    def read_strings(self, name: str) -> SourceIds:
+        """Return the strings of an array of strings such as `export const IDS = ['a', 'b'];`, also on one line."""
+        match = re.search(rf'^export const {re.escape(name)} = \[(.*?)\];', self._text, re.M | re.S)
+        if match is None:
+            raise LookupError(f"export const {name} = ['…']; not found in {self.file}")
+        values = [
+            SourceValue(m.group(1), self.file, self._line(match.start(1) + m.start(1)))
+            for m in re.finditer(r"'([^']+)'", match.group(1))
+        ]
+        return SourceIds(name, self.file, self._line(match.start()), values)
 
     def read_keys(self, name: str) -> SourceIds:
         """Return the keys of a flat object block such as `{ texts: 'E-Mails & Texte', … }`."""

@@ -6,8 +6,10 @@ import pytest
 from pydantic import BaseModel
 
 from tests.contracts.readers import (
+    CatalogReader,
     DictKeyReader,
     FrontendIdReader,
+    FrozensetReader,
     IdComparer,
     LiteralAliasReader,
     ResultKeyReader,
@@ -174,3 +176,69 @@ def test_shape_checker_dict_of_models_checks_values_not_keys() -> None:
     assert ShapeChecker().problems(Holder, {'by_key': {'texts': {'name': 'x', 'extra': 1}}}) == [
         "Holder.by_key['texts']: unknown key 'extra'"
     ]
+
+
+SETS = """\
+COLORS: frozenset[str] = frozenset({'red', 'green'})
+NOT_A_SET = ['red']
+"""
+
+
+@pytest.fixture
+def sets_file(tmp_path: Path) -> Path:
+    path = tmp_path / 'sets.py'
+    path.write_text(SETS, encoding='utf-8')
+    return path
+
+
+def test_frozenset_reader_values_with_lines(sets_file: Path) -> None:
+    ids = FrozensetReader(sets_file).read('COLORS')
+    assert sorted(v.value for v in ids.values) == ['green', 'red']
+    assert ids.line == 1
+
+
+def test_frozenset_reader_not_a_frozenset_raises(sets_file: Path) -> None:
+    with pytest.raises(LookupError, match='frozenset'):
+        FrozensetReader(sets_file).read('NOT_A_SET')
+
+
+def test_frontend_id_reader_strings_of_one_line_array(tmp_path: Path) -> None:
+    path = tmp_path / 'ids.js'
+    path.write_text("export const WARM = ['red', 'orange'];\n", encoding='utf-8')
+    ids = FrontendIdReader(path).read_strings('WARM')
+    assert [(v.value, v.line) for v in ids.values] == [('red', 1), ('orange', 1)]
+
+
+CATALOG = """\
+SPECS: tuple[Spec, ...] = (
+    Spec(
+        id='red',
+        category='warm',
+    ),
+    Spec(id='blue', category='cold'),
+)
+BROKEN = (Spec(name='no id'),)
+"""
+
+
+@pytest.fixture
+def catalog_file(tmp_path: Path) -> Path:
+    path = tmp_path / 'catalog.py'
+    path.write_text(CATALOG, encoding='utf-8')
+    return path
+
+
+def test_catalog_reader_ids_with_lines(catalog_file: Path) -> None:
+    ids = CatalogReader(catalog_file).read('SPECS')
+    assert [(v.value, v.line) for v in ids.values] == [('red', 3), ('blue', 6)]
+    assert ids.line == 1
+
+
+def test_catalog_reader_read_with_returns_only_matching_entries(catalog_file: Path) -> None:
+    ids = CatalogReader(catalog_file).read_with('SPECS', 'category', 'warm')
+    assert [v.value for v in ids.values] == ['red']
+
+
+def test_catalog_reader_entry_without_id_raises(catalog_file: Path) -> None:
+    with pytest.raises(LookupError, match="id='…'"):
+        CatalogReader(catalog_file).read('BROKEN')

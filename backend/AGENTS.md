@@ -35,15 +35,22 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 - Security rules (`CurrentUser`, data from the DB, not the request): root `AGENTS.md`, "Boundaries".
 - Admin endpoints take `admin: CurrentAdmin` (403 „Nur für Admins.“). Change admin roles and grants only through
   `UserAdministration` in `app/admin.py`, which writes one `admin_audit_log` row per changed value.
-- Whether a person may use a data source is decided only by `ServiceAccess` in `app/access.py`;
-  `/api/services`, `/api/me` and `/api/chat` use it. Never pass `user.enabled_services` to the agent directly, only `ServiceAccess().usable(user)`.
+- Whether a person may use a data source is decided only by `ServiceAccess` in `app/access.py`; `/api/services`,
+  `/api/me` and `/api/chat` use it. Take it as `access: Access` before `CurrentUser` and `DbSession`, so the catalog
+  fetch holds no DB connection. Never pass `user.enabled_services` to the agent directly, only `access.usable(user)`.
+- Names, order and categories of data sources come from the agent's `GET /services`, cached by `ServiceCatalog`
+  (`app/catalog.py`: 5 minutes, 30 seconds after a failure). Public means the agent says `public` and the id is not
+  in `WORK_DATA_SERVICES`; a source missing from the catalog always needs a grant. Keep no label list of your own.
 - End the DB transaction with `await db.commit()` before calling the agent; LLM answers take time.
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.
-- IDs (`ServiceId`, `Position` …) are `Literal` aliases in `schemas.py` and must match
+- IDs (`Position`, `ServiceCategory` …) are `Literal` aliases in `schemas.py` and must match
   `agent/agent_service/schemas.py` and `frontend/src/data/` (checked by `tests/contracts/test_contract_ids.py`).
-  `WorkDataServiceId` (work data sources that need an admin's grant, ADR 0003) must stay a subset of `ServiceId` and
-  match `WORK_DATA_IDS` in `frontend/src/data/connectedServices.js` and the mock in `e2e/mockApi.js` (checked by
-  `frontend/e2e/contract.spec.js`). `AuditAction` is backend-only.
+  `ServiceId` and `WorkDataServiceId` are checked strings (ADR 0005): the known ids are the `frozenset`s
+  `SERVICE_IDS` and `WORK_DATA_SERVICES` (work data sources that need an admin's grant, ADR 0003; a subset of
+  `SERVICE_IDS`). They must match `SERVICE_IDS` and `SERVICE_CATALOG` (`agent_service/catalog.py`) in the agent and
+  `SERVICES` and `WORK_DATA_SERVICES` in the frontend's e2e mock `frontend/e2e/mockApi.js` (checked by
+  `tests/contracts/test_contract_ids.py`; the app itself takes them from `GET /api/services`). The mock's answers
+  are checked by `frontend/e2e/contract.spec.js`. `AuditAction` is backend-only.
 
 ## If-then
 

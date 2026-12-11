@@ -19,8 +19,9 @@ npx playwright test e2e/contract.spec.js  # mock API against backend/openapi.jso
 
 - Network code only in `src/services/smileApi.js`; components call its functions.
   Document return types there with JSDoc (`@typedef`, `@returns`).
-- API JSON is camelCase. IDs (`position`, `answerStyle`, service IDs) must match
-  `backend/app/schemas.py`; display texts live in `src/data/`.
+- API JSON is camelCase. IDs (`position`, `answerStyle` …) must match `backend/app/schemas.py`; display texts
+  live in `src/data/`. Data sources (ids, names, categories) come only from `GET /api/services`; keep no list of
+  them in `src/`. The e2e mock lists them in `SERVICES` (checked against the backend by `make check-contracts`).
 - Login uses an httpOnly cookie (`credentials: 'include'`); security rules: root `AGENTS.md`, "Boundaries".
 - Frontend and API must share one origin (Vite proxy locally, nginx in Docker), otherwise the
   cookie is not sent.

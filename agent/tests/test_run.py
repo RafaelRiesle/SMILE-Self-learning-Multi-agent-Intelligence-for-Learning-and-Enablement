@@ -83,8 +83,23 @@ def test_services(client):
     services = {s['id']: s['available'] for s in client.get('/services', headers=HEADERS).json()}
     assert services == {
         'artificial_analysis': False,
+        'microsoft_learn': False,
+        'microsoft_roadmap': False,
         'outlook': True,
         'calendar': False,
         'jira': True,
         'confluence': False,
+    }
+
+
+def test_services_have_category(client):
+    categories = {s['id']: s['category'] for s in client.get('/services', headers=HEADERS).json()}
+    assert categories == {
+        'artificial_analysis': 'public',
+        'microsoft_learn': 'public',
+        'microsoft_roadmap': 'public',
+        'outlook': 'work_data',
+        'calendar': 'work_data',
+        'jira': 'work_data',
+        'confluence': 'work_data',
     }

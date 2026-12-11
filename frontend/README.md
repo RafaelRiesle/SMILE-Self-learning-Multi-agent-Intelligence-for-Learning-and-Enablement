@@ -148,8 +148,10 @@ Export in Figma: select the layer → *Export* → **SVG**.
 - **Chat:** the frontend sends only `{ message, conversationId, scenario, context }`. **The backend reads the profile
   and the enabled services from the database itself**, so they cannot be manipulated from the client.
 - **IDs:** the profile holds IDs (`leadership`, `concise`, `monday` …); display texts live only in
-  `src/data/profileOptions.js`. The IDs must match `backend/app/schemas.py` and `agent/agent_service/schemas.py`;
-  the same applies to the service IDs in `src/data/connectedServices.js`.
+  `src/data/profileOptions.js`. The IDs must match `backend/app/schemas.py` and `agent/agent_service/schemas.py`.
+- **Data sources:** profile switches, admin grant switches and the source names in chat answers come from
+  `GET /api/services` (the agent's service catalog, ADR 0005), so a new source needs no frontend change. While the
+  list loads, the profile shows a loading state; without it, no switches.
 
 ## Deployment notes
 

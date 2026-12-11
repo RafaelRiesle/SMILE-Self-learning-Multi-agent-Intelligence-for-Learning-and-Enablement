@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..access import ServiceAccess
+from ..access import Access, ServiceAccess
 from ..account_deletion import AccountDeletion
 from ..admin import LastAdminError
 from ..db import DbSession
@@ -34,7 +34,7 @@ LAST_ADMIN = (
 )
 
 
-async def build_me(db: AsyncSession, user: User, settings: Settings) -> MeResponse:
+async def build_me(db: AsyncSession, user: User, settings: Settings, access: ServiceAccess) -> MeResponse:
     """Build the /api/me answer for `user` from the database."""
     return MeResponse(
         id=user.id,
@@ -50,16 +50,16 @@ async def build_me(db: AsyncSession, user: User, settings: Settings) -> MeRespon
             detail=user.notification_detail,
         ),
         # Only usable sources, so the frontend never resends a source switched on before grants existed.
-        enabled_services=ServiceAccess().usable(user),
+        enabled_services=access.usable(user),
         applied_methods_this_week=await applied_this_week(db, user.id, settings.timezone),
         is_admin=user.is_admin,
     )
 
 
 @router.get('/me', response_model=MeResponse)
-async def get_me(request: Request, user: CurrentUser, db: DbSession) -> MeResponse:
+async def get_me(access: Access, request: Request, user: CurrentUser, db: DbSession) -> MeResponse:
     """Return the current user's profile, settings and usable data sources."""
-    return await build_me(db, user, request.app.state.settings)
+    return await build_me(db, user, request.app.state.settings, access)
 
 
 @router.patch(
@@ -67,14 +67,13 @@ async def get_me(request: Request, user: CurrentUser, db: DbSession) -> MeRespon
     response_model=MeResponse,
     responses={403: {'description': 'A work data source in enabledServices has no admin grant; nothing was changed.'}},
 )
-async def update_me(body: MeUpdate, request: Request, user: CurrentUser, db: DbSession) -> MeResponse:
+async def update_me(access: Access, body: MeUpdate, request: Request, user: CurrentUser, db: DbSession) -> MeResponse:
     """Change only the fields that are set; work data sources can only be switched on with an admin's grant."""
     if body.enabled_services is not None:
         # Lock the row like UserAdministration does and re-read both collections, so a grant revoked or a
         # service saved meanwhile is seen: the replace below diffs against what is loaded.
         await db.execute(select(User.id).where(User.id == user.id).with_for_update())
         await db.refresh(user, ['services', 'grants'])
-        access = ServiceAccess()
         missing = access.ungranted(user, body.enabled_services)
         if missing:
             raise HTTPException(status.HTTP_403_FORBIDDEN, access.missing_grant_message(missing))
@@ -102,7 +101,7 @@ async def update_me(body: MeUpdate, request: Request, user: CurrentUser, db: DbS
 
     await db.commit()
     await db.refresh(user, ['services', 'grants'])
-    return await build_me(db, user, request.app.state.settings)
+    return await build_me(db, user, request.app.state.settings, access)
 
 
 @router.post('/methods/applied', response_model=MethodAppliedResponse, status_code=status.HTTP_201_CREATED)

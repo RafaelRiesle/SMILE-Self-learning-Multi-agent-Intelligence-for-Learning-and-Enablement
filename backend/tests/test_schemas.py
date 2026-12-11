@@ -7,9 +7,11 @@ from app.schemas import (
     AdminUserUpdate,
     InvitationAcceptRequest,
     InvitationCreate,
+    MeUpdate,
     PasswordChangeRequest,
     PasswordResetConfirm,
     PasswordResetRequest,
+    ServiceInfo,
 )
 
 
@@ -84,3 +86,31 @@ def test_invitation_accept_privacy_defaults_to_false() -> None:
 def test_invitation_accept_has_no_email_field() -> None:
     # The email comes from the invitation in the database, never from the client (AGALL-109 spec).
     assert 'email' not in InvitationAcceptRequest.model_fields
+
+
+@pytest.mark.parametrize('service_id', ['foo', 'Jira', 'http://evil', 'j'])
+def test_me_update_unknown_or_malformed_service_id_raises(service_id: str) -> None:
+    with pytest.raises(ValidationError):
+        MeUpdate.model_validate({'enabledServices': [service_id]})
+
+
+def test_me_update_known_service_ids_accepted() -> None:
+    update = MeUpdate.model_validate({'enabledServices': ['jira', 'artificial_analysis']})
+    assert update.enabled_services == ['jira', 'artificial_analysis']
+
+
+@pytest.mark.parametrize('service_id', ['artificial_analysis', 'foo', 'http://evil'])
+def test_admin_user_update_public_or_unknown_service_raises(service_id: str) -> None:
+    with pytest.raises(ValidationError):
+        AdminUserUpdate.model_validate({'grantedServices': [service_id]})
+
+
+def test_service_info_without_category_raises() -> None:
+    with pytest.raises(ValidationError):
+        ServiceInfo.model_validate({'id': 'jira', 'label': 'Jira', 'available': True, 'granted': False})
+
+
+def test_service_info_unknown_category_raises() -> None:
+    body = {'id': 'jira', 'label': 'Jira', 'available': True, 'granted': False, 'category': 'secret'}
+    with pytest.raises(ValidationError):
+        ServiceInfo.model_validate(body)

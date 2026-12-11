@@ -1,7 +1,10 @@
 """Contract test: ID lists agree across backend, agent and frontend.
 
-The `Literal` alias in backend/app/schemas.py is the reference; agent aliases are read via ast, frontend lists
-in frontend/src/data/ via regex. Every mismatch names file and line.
+The `Literal` alias in backend/app/schemas.py is the reference; for service ids, which are checked strings
+(ADR 0005), the `frozenset` constants SERVICE_IDS and WORK_DATA_SERVICES are. Agent files are read via ast
+(for services: the catalog, from which the agent derives its names, labels and categories), frontend lists in
+frontend/src/data/ via regex (for services: the e2e mock, the app loads them from the API). Every mismatch names
+file and line.
 """
 
 from collections.abc import Callable
@@ -11,18 +14,21 @@ import pytest
 
 from tests.contracts.readers import (
     REPO_ROOT,
-    DictKeyReader,
+    CatalogReader,
     FrontendIdReader,
+    FrozensetReader,
     IdComparer,
     LiteralAliasReader,
     SourceIds,
 )
 
 BACKEND_SCHEMAS = REPO_ROOT / 'backend' / 'app' / 'schemas.py'
-BACKEND_ACCESS = REPO_ROOT / 'backend' / 'app' / 'access.py'
 AGENT_SCHEMAS = REPO_ROOT / 'agent' / 'agent_service' / 'schemas.py'
 AGENT_INSIGHTS = REPO_ROOT / 'agent' / 'agent_service' / 'insights.py'
+AGENT_CATALOG = REPO_ROOT / 'agent' / 'agent_service' / 'catalog.py'
 FRONTEND_DATA = REPO_ROOT / 'frontend' / 'src' / 'data'
+# The app takes data sources from GET /api/services (AGALL-128); only its e2e mock still lists them.
+FRONTEND_MOCK_API = REPO_ROOT / 'frontend' / 'e2e' / 'mockApi.js'
 
 
 @dataclass(frozen=True)
@@ -31,6 +37,12 @@ class IdMapping:
 
     alias: str
     counterparts: tuple[Callable[[], SourceIds], ...]
+    # None: the Literal alias of this name in backend/app/schemas.py is the reference.
+    reference: Callable[[], SourceIds] | None = None
+
+    def read_reference(self) -> SourceIds:
+        """Return the reference IDs every counterpart must match."""
+        return self.reference() if self.reference else LiteralAliasReader(BACKEND_SCHEMAS).read(self.alias)
 
 
 def agent_alias(alias: str) -> Callable[[], SourceIds]:
@@ -50,18 +62,25 @@ MAPPINGS = [
     IdMapping(
         'ServiceId',
         (
-            agent_alias('ServiceId'),
-            frontend_ids('connectedServices.js', 'CONNECTED_SERVICES'),
-            # A ServiceId missing here would silently drop out of GET /api/services.
-            lambda: DictKeyReader(BACKEND_ACCESS).read('SERVICE_LABELS'),
+            lambda: FrozensetReader(AGENT_SCHEMAS).read('SERVICE_IDS'),
+            # The agent derives SERVICE_NAMES, SERVICE_CATEGORIES and SERVICE_LABELS from it (agent test_catalog.py).
+            lambda: CatalogReader(AGENT_CATALOG).read('SERVICE_CATALOG'),
+            lambda: FrontendIdReader(FRONTEND_MOCK_API).read_ids('SERVICES'),
         ),
+        reference=lambda: FrozensetReader(BACKEND_SCHEMAS).read('SERVICE_IDS'),
     ),
+    IdMapping(
+        'WorkDataServiceId',
+        (
+            lambda: CatalogReader(AGENT_CATALOG).read_with('SERVICE_CATALOG', 'category', 'work_data'),
+            lambda: FrontendIdReader(FRONTEND_MOCK_API).read_strings('WORK_DATA_SERVICES'),
+        ),
+        reference=lambda: FrozensetReader(BACKEND_SCHEMAS).read('WORK_DATA_SERVICES'),
+    ),
+    IdMapping('ServiceCategory', (agent_alias('ServiceCategory'),)),
     IdMapping('Rhythm', (frontend_ids('notificationOptions.js', 'RHYTHMS'),)),
     IdMapping('DetailLevel', (frontend_ids('notificationOptions.js', 'DETAIL_LEVELS'),)),
     IdMapping('Scenario', (frontend_ids('chatScenarios.js', 'CHAT_SCENARIOS'),)),
-    # Backend only here: frontend/e2e/contract.spec.js checks the work data IDs of the frontend against
-    # openapi.json; test_work_data_service_ids_… checks the subset rule.
-    IdMapping('WorkDataServiceId', ()),
     IdMapping('AuditAction', ()),
     IdMapping(
         'UseCase',
@@ -75,7 +94,7 @@ MAPPINGS = [
 
 @pytest.mark.parametrize('mapping', MAPPINGS, ids=lambda m: m.alias)
 def test_ids_match_backend_alias_no_mismatch(mapping: IdMapping) -> None:
-    reference = LiteralAliasReader(BACKEND_SCHEMAS).read(mapping.alias)
+    reference = mapping.read_reference()
     problems = [p for read in mapping.counterparts for p in IdComparer().mismatches(reference, read())]
     assert not problems, '\n'.join(problems)
 
@@ -87,7 +106,7 @@ def test_every_backend_alias_has_a_mapping() -> None:
 
 
 def test_work_data_service_ids_are_a_subset_of_service_ids() -> None:
-    reader = LiteralAliasReader(BACKEND_SCHEMAS)
-    service_ids = {v.value for v in reader.read('ServiceId').values}
-    unknown = [f'{v.value} ({v.where})' for v in reader.read('WorkDataServiceId').values if v.value not in service_ids]
-    assert not unknown, f'WorkDataServiceId values missing from ServiceId: {unknown}'
+    reader = FrozensetReader(BACKEND_SCHEMAS)
+    service_ids = {v.value for v in reader.read('SERVICE_IDS').values}
+    unknown = [f'{v.value} ({v.where})' for v in reader.read('WORK_DATA_SERVICES').values if v.value not in service_ids]
+    assert not unknown, f'WORK_DATA_SERVICES values missing from SERVICE_IDS: {unknown}'

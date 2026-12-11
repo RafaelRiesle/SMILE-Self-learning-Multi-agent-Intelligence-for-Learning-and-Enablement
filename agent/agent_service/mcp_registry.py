@@ -9,48 +9,24 @@ MCP-Anbindungen: welche Dienste gibt es, und welche Toolsets bekommt ein Agent-R
 
 from dataclasses import dataclass, field
 
-from pydantic_ai.mcp import MCPToolset
-from pydantic_ai.tools import ToolDefinition
+from pydantic_ai.mcp import MCPToolsetClient
 from pydantic_ai.toolsets import AbstractToolset
 
-from .schemas import ServiceId
+from .catalog import SERVICE_CATALOG, ServiceSpec
+from .providers import PROVIDERS
+from .schemas import ServiceCategory, ServiceId
 from .settings import Settings, mcp_headers
 
-SERVICE_NAMES: dict[ServiceId, str] = {
-    'confluence': 'Confluence',
-    'jira': 'Jira',
-    'artificial_analysis': 'Artificial Analysis',
-    'outlook': 'Outlook',
-    'calendar': 'Kalender',
-}
-
-# Server, deren Tools schon mit dem Dienstnamen beginnen: kein zweites Präfix
-NAMESPACED_SERVICES: set[ServiceId] = {'artificial_analysis'}
-
-# Vertrauenswürdige Server, deren eigene Anleitung der Agent bekommen soll
-SERVER_INSTRUCTIONS_SERVICES: set[ServiceId] = {'artificial_analysis'}
-
-# Dienste, die ausschließlich Daten LESEN können (öffentliche Bewertungsdaten, kein Konto, nichts zu ändern).
-# Ihre Tools sind auch ohne readOnlyHint-Annotation erlaubt – sonst bliebe der Agent ohne Tools,
-# wenn der Server die Annotation nicht setzt.
-READ_ONLY_SERVICES: set[ServiceId] = {'artificial_analysis'}
-
-# Tools, die trotz fehlender readOnlyHint-Annotation erlaubt sind (Name ohne Präfix).
-# Nur eintragen, was nachweislich nichts verändert.
+# Everything below is derived from the service catalog (catalog.py); change a service there, not here.
+SERVICES: dict[ServiceId, ServiceSpec] = {spec.id: spec for spec in SERVICE_CATALOG}
+SERVICE_NAMES: dict[ServiceId, str] = {spec.id: spec.name for spec in SERVICE_CATALOG}
+SERVICE_CATEGORIES: dict[ServiceId, ServiceCategory] = {spec.id: spec.category for spec in SERVICE_CATALOG}
+NAMESPACED_SERVICES: set[ServiceId] = {spec.id for spec in SERVICE_CATALOG if spec.namespaced}
+SERVER_INSTRUCTIONS_SERVICES: set[ServiceId] = {spec.id for spec in SERVICE_CATALOG if spec.server_instructions}
+READ_ONLY_SERVICES: set[ServiceId] = {spec.id for spec in SERVICE_CATALOG if spec.read_only_service}
 READ_ONLY_ALLOWLIST: dict[ServiceId, set[str]] = {
-    # 'jira': {'search_issues', 'get_issue'},
+    spec.id: set(spec.read_only_allowlist) for spec in SERVICE_CATALOG if spec.read_only_allowlist
 }
-
-
-def _is_read_only(service_id: ServiceId, tool_def: ToolDefinition) -> bool:
-    """Lässt nur Tools durch, die der MCP-Server als readOnly markiert (oder die auf der Allowlist stehen)."""
-    if service_id in READ_ONLY_SERVICES:
-        return True
-    annotations = (tool_def.metadata or {}).get('annotations') or {}
-    if annotations.get('readOnlyHint') is True:
-        return True
-    original_name = tool_def.name.removeprefix(f'{service_id}_')
-    return original_name in READ_ONLY_ALLOWLIST.get(service_id, set())
 
 
 @dataclass
@@ -77,37 +53,23 @@ class McpRegistry:
 
 
 def build_toolset(
-    service_id: ServiceId, target, *, read_only: bool, headers: dict[str, str] | None = None
+    service_id: ServiceId, target: MCPToolsetClient, *, read_only: bool, headers: dict[str, str] | None = None
 ) -> AbstractToolset:
-    """
-    `target` ist alles, was MCPToolset versteht: URL (Streamable HTTP), Pfad zu einem
-    stdio-Server-Skript oder (in Tests) eine FastMCP-Instanz.
-
-    `headers` werden bei jeder Anfrage an den MCP-Server mitgeschickt (z. B. API-Key von
-    Artificial Analysis). Für Zugriffe im Namen der jeweiligen Nutzer:in (z. B. Outlook mit deren
-    Token) kann stattdessen `headers=lambda ctx: {...}` gesetzt werden – PydanticAI öffnet dann
-    pro Run eine eigene MCP-Sitzung.
-    """
-    toolset: AbstractToolset = MCPToolset(
-        target,
-        id=service_id,
-        headers=headers or None,
-        include_instructions=service_id in SERVER_INSTRUCTIONS_SERVICES,
-    )
-    if service_id not in NAMESPACED_SERVICES:
-        toolset = toolset.prefixed(service_id)
-    if read_only:
-        toolset = toolset.filtered(lambda ctx, tool_def, sid=service_id: _is_read_only(sid, tool_def))
-    return toolset
+    """Build the toolset of one catalog service with the provider for its kind."""
+    spec = SERVICES[service_id]
+    return PROVIDERS[spec.kind].build(spec, target, read_only=read_only, headers=headers)
 
 
-def build_registry(settings: Settings, overrides: dict[ServiceId, object] | None = None) -> McpRegistry:
-    """overrides: Dienst-ID -> Ziel (für Tests, z. B. In-Process-FastMCP-Server)."""
+def build_registry(settings: Settings, overrides: dict[ServiceId, MCPToolsetClient] | None = None) -> McpRegistry:
+    """Build one toolset per catalog service that has a target; overrides replace the targets in tests."""
     targets = overrides if overrides is not None else settings.mcp_targets()
     headers = mcp_headers(settings) if overrides is None else {}
     return McpRegistry(
         toolsets={
-            sid: build_toolset(sid, target, read_only=settings.mcp_read_only, headers=headers.get(sid))
-            for sid, target in targets.items()
+            spec.id: build_toolset(
+                spec.id, targets[spec.id], read_only=settings.mcp_read_only, headers=headers.get(spec.id)
+            )
+            for spec in SERVICE_CATALOG
+            if spec.id in targets
         }
     )

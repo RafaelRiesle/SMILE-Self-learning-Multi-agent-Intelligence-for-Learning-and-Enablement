@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
-import { CONNECTED_SERVICES } from '@/data/connectedServices';
 import Button from '@/components/ui/Button';
 import SmileMessage from '@/components/smile/SmileMessage';
 import styles from '../ChatPage.module.css';
@@ -121,8 +120,20 @@ export function Recommendation({ scenario, conversationId, appliedMethods = [] }
   );
 }
 
-/** Antwort von SMILE aus dem Backend (text, why, method, recommendedModel, activeServices) */
-export function SmileReply({ text, why, method, recommendedModel, activeServices = [], conversationId, appliedMethods = [] }) {
+/**
+ * Antwort von SMILE aus dem Backend (text, why, method, recommendedModel, activeServices).
+ * `serviceLabels` maps source ids to names from GET /api/services; unknown ids are shown as they are.
+ */
+export function SmileReply({
+  text,
+  why,
+  method,
+  recommendedModel,
+  activeServices = [],
+  conversationId,
+  appliedMethods = [],
+  serviceLabels = {},
+}) {
   return (
     <div className={styles.recommendation}>
       <SmileMessage header={<p className="t-label c-ink">SMILE</p>}>
@@ -132,7 +143,7 @@ export function SmileReply({ text, why, method, recommendedModel, activeServices
       {activeServices.length > 0 && (
         <p className="t-small c-muted">
           Verbundene Quellen:{' '}
-          {activeServices.map((id) => CONNECTED_SERVICES.find((s) => s.id === id)?.label ?? id).join(', ')}
+          {activeServices.map((id) => serviceLabels[id] ?? id).join(', ')}
         </p>
       )}
       {method && (
