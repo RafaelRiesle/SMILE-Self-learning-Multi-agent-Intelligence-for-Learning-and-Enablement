@@ -72,12 +72,12 @@ ServiceSpec(
 
 ## Tasks
 
-- [ ] Contract: `'microsoft_roadmap'` in both `SERVICE_IDS`, mock `SERVICES`; ADR 0003 lists it as public
-- [ ] Agent: `ServiceSpec` with allowlist, `Settings.mcp_microsoft_roadmap`, `.env.example`, tests
-- [ ] Compose/`.env.template`: `SMILE_MCP_MICROSOFT_ROADMAP: ${MS_ROADMAP_MCP_URL:-https://www.microsoft.com/releasecommunications/mcp}`
-- [ ] `check_mcp microsoft_roadmap` result in the PR
+- [X] Contract: `'microsoft_roadmap'` in both `SERVICE_IDS`, mock `SERVICES`; ADR 0003 lists it as public
+- [X] Agent: `ServiceSpec` with allowlist, `Settings.mcp_microsoft_roadmap`, `.env.example`, tests
+- [X] Compose/`.env.template`: `SMILE_MCP_MICROSOFT_ROADMAP: ${MS_ROADMAP_MCP_URL:-https://www.microsoft.com/releasecommunications/mcp}`
+- [X] `check_mcp microsoft_roadmap` result in the PR
 - [ ] Independent review
-- [ ] Move this spec to `changes/archive/`
+- [X] Move this spec to `changes/archive/`
 
 ## Open questions
 

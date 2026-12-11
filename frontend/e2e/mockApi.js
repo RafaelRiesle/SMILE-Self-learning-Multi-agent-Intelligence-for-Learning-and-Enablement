@@ -30,7 +30,7 @@ export const WORK_DATA_SERVICES = ['outlook', 'calendar', 'jira', 'confluence'];
 export const SERVICES = [
   { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true, category: 'public' },
   { id: 'microsoft_learn', label: 'Microsoft Learn', available: true, granted: true, category: 'public' },
-    {
+  {
     id: 'microsoft_roadmap',
     label: 'Microsoft Roadmap & Azure Updates',
     available: true,
