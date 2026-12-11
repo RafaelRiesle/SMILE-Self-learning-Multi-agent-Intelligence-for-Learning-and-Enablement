@@ -3,6 +3,7 @@
 import asyncio
 
 import httpx
+import pytest
 
 from app.agent_client import AgentClient
 from app.catalog import ServiceCatalog
@@ -14,20 +15,24 @@ ENTRIES = [
 
 
 class Agent:
-    """Answer GET /services like the agent; `down` makes it unreachable."""
+    """Answer GET /services like the agent; `down` makes it unreachable, `answer` replaces the reply."""
 
     def __init__(self, entries: list[dict]) -> None:
         """Start reachable with the given catalog."""
         self.entries = entries
         self.calls = 0
         self.down = False
+        self.answer: httpx.Response | None = None
+        self.read_timeouts: list[float | None] = []
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    async def handler(self, request: httpx.Request) -> httpx.Response:
         """Count the call and return the catalog, or fail like a stopped container."""
         self.calls += 1
+        self.read_timeouts.append(request.extensions['timeout']['read'])
+        await asyncio.sleep(0)  # let concurrent callers run, like a real network call
         if self.down:
             raise httpx.ConnectError('Agent ist aus')
-        return httpx.Response(200, json=self.entries)
+        return self.answer or httpx.Response(200, json=self.entries)
 
 
 class Clock:
@@ -44,7 +49,7 @@ class Clock:
 
 def make_catalog(agent: Agent, clock: Clock) -> ServiceCatalog:
     """Build a catalog that talks to the fake agent, caches for 300 s and retries a failed call after 30 s."""
-    client = AgentClient('http://agent', 'test-token', 5, transport=httpx.MockTransport(agent.handler))
+    client = AgentClient('http://agent', 'test-token', 120, transport=httpx.MockTransport(agent.handler))
     return ServiceCatalog(client, ttl=300, retry_after=30, clock=clock)
 
 
@@ -137,3 +142,34 @@ def test_unknown_service_id_is_skipped() -> None:
     entries = [*ENTRIES, {'id': 'wiki', 'label': 'Wiki', 'available': True, 'category': 'public'}]
     ids = [e.id for e in asyncio.run(make_catalog(Agent(entries), Clock()).entries())]
     assert ids == ['jira', 'artificial_analysis']
+
+
+def test_concurrent_callers_share_one_agent_call() -> None:
+    agent = Agent(ENTRIES)
+    catalog = make_catalog(agent, Clock())
+
+    async def scenario() -> None:
+        await asyncio.gather(catalog.entries(), catalog.entries(), catalog.entries())
+
+    asyncio.run(scenario())
+    assert agent.calls == 1
+
+
+def test_agent_is_asked_with_a_short_timeout() -> None:
+    agent = Agent(ENTRIES)
+    asyncio.run(make_catalog(agent, Clock()).entries())
+    assert agent.read_timeouts == [5]
+
+
+@pytest.mark.parametrize(
+    'answer',
+    [
+        httpx.Response(200, text='kein JSON'),
+        httpx.Response(200, json={'id': 'jira'}),
+        httpx.Response(200, json=['jira']),
+    ],
+)
+def test_malformed_answer_counts_as_agent_down(answer: httpx.Response) -> None:
+    agent = Agent(ENTRIES)
+    agent.answer = answer
+    assert asyncio.run(make_catalog(agent, Clock()).entries()) == []

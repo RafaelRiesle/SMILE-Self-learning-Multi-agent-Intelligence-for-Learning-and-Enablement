@@ -52,8 +52,10 @@ class AgentClient:
         body = {'prompt': prompt, 'profile': profile, 'enabled_services': enabled_services, 'history': history}
         return await self._request('POST', '/run', json=body)
 
-    async def services(self) -> list[dict[str, Any]]:
-        return await self._request('GET', '/services')
+    async def services(self, timeout: float | None = None) -> list[dict[str, Any]]:
+        """Return the agent's service catalog (GET /services); `timeout` overrides the read timeout."""
+        kwargs = {'timeout': httpx.Timeout(timeout, connect=5.0)} if timeout else {}
+        return await self._request('GET', '/services', **kwargs)
 
     async def insights(self, timeout: float | None = None) -> dict[str, Any]:
         """Home-Überblick aus Artificial Analysis -> { models: [...], news: [...] } (snake_case)."""
