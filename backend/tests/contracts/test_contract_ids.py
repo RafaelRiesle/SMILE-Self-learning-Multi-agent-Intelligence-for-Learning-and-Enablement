@@ -73,7 +73,7 @@ MAPPINGS = [
         'WorkDataServiceId',
         (
             lambda: CatalogReader(AGENT_CATALOG).read_with('SERVICE_CATALOG', 'category', 'work_data'),
-            lambda: FrontendIdReader(FRONTEND_MOCK_API).read_ids('WORK_DATA_SERVICES'),
+            lambda: FrontendIdReader(FRONTEND_MOCK_API).read_strings('WORK_DATA_SERVICES'),
         ),
         reference=lambda: FrozensetReader(BACKEND_SCHEMAS).read('WORK_DATA_SERVICES'),
     ),

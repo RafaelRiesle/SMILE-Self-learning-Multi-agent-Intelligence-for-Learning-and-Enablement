@@ -48,9 +48,9 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
   `ServiceId` and `WorkDataServiceId` are checked strings (ADR 0005): the known ids are the `frozenset`s
   `SERVICE_IDS` and `WORK_DATA_SERVICES` (work data sources that need an admin's grant, ADR 0003; a subset of
   `SERVICE_IDS`). They must match `SERVICE_IDS` and `SERVICE_CATALOG` (`agent_service/catalog.py`) in the agent and
-  `CONNECTED_SERVICES` and
-  `WORK_DATA_IDS` in `frontend/src/data/connectedServices.js` (checked by `tests/contracts/test_contract_ids.py`);
-  the mock in `e2e/mockApi.js` is checked by `frontend/e2e/contract.spec.js`. `AuditAction` is backend-only.
+  `SERVICES` and `WORK_DATA_SERVICES` in the frontend's e2e mock `frontend/e2e/mockApi.js` (checked by
+  `tests/contracts/test_contract_ids.py`; the app itself takes them from `GET /api/services`). The mock's answers
+  are checked by `frontend/e2e/contract.spec.js`. `AuditAction` is backend-only.
 
 ## If-then
 

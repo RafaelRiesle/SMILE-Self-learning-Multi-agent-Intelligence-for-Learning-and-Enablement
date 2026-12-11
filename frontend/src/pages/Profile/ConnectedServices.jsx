@@ -1,10 +1,8 @@
 import { useEffect, useId, useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
-
 import { getServices } from '@/services/smileApi';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 import styles from './ProfilePage.module.css';
-
 
 /**
  * Figma: „Verbundene Services".
@@ -30,7 +28,7 @@ export default function ConnectedServices({ reloadKey = 0 }) {
     let cancelled = false;
     getServices()
       .then((list) => {
-                if (cancelled || !list) return;
+        if (cancelled || !list) return;
         setServiceList(list);
         setLoadFailed(false);
       })
@@ -69,39 +67,6 @@ export default function ConnectedServices({ reloadKey = 0 }) {
         <p className="t-small c-muted">SMILE nutzt eingeschaltete Dienste nur lesend als Kontext.</p>
       </div>
 
-      <ul className={styles.serviceList}>
-        {CONNECTED_SERVICES.map((service) => {
-          const info = serviceInfo?.[service.id];
-          const notGranted = info?.granted === false;
-          // Unknown grant (still loading, failed or not listed): lock work data without claiming it is not granted.
-          const locked = notGranted || (!info && isWorkData(service.id));
-          const hint = notGranted
-            ? 'Von einem Admin freizuschalten'
-            : info?.available === false
-              ? 'Im Backend nicht eingerichtet'
-              : null;
-          const serviceHintId = `${hintId}-${service.id}`;
-          return (
-            <li key={service.id} className={styles.serviceRow}>
-              <span className={styles.serviceLabel}>
-                <span className="t-label c-ink">{service.label}</span>
-                {hint && (
-                  <span id={serviceHintId} className="t-small c-muted">
-                    {hint}
-                  </span>
-                )}
-              </span>
-              <ToggleSwitch
-                checked={!notGranted && Boolean(services[service.id])}
-                onChange={() => handleToggle(service.id)}
-                label={`${service.label} verbinden`}
-                disabled={locked || pending}
-                describedBy={hint ? serviceHintId : undefined}
-              />
-            </li>
-          );
-        })}
-      </ul>
       {!serviceList && !loadFailed && (
         <p className="t-small c-muted" role="status">
           Dienste werden geladen …
@@ -148,6 +113,12 @@ export default function ConnectedServices({ reloadKey = 0 }) {
           {serviceList
             ? 'Freigaben konnten nicht geladen werden. Arbeitsdaten bleiben gesperrt.'
             : 'Dienste konnten nicht geladen werden. Versuch es später noch einmal.'}
+        </p>
+      )}
+
+      {error && (
+        <p className={`t-small c-danger ${styles.servicesError}`} role="alert">
+          {error}
         </p>
       )}
     </section>
