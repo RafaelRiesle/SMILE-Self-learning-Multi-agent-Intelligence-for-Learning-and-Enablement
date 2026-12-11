@@ -29,6 +29,7 @@ export const WORK_DATA_SERVICES = ['outlook', 'calendar', 'jira', 'confluence'];
 /** Every data source in catalog order, as GET /api/services answers a user without grants. */
 export const SERVICES = [
   { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true, category: 'public' },
+  { id: 'microsoft_learn', label: 'Microsoft Learn', available: true, granted: true, category: 'public' },
   { id: 'outlook', label: 'Outlook', available: false, granted: false, category: 'work_data' },
   { id: 'calendar', label: 'Kalender', available: false, granted: false, category: 'work_data' },
   { id: 'jira', label: 'Jira', available: true, granted: false, category: 'work_data' },

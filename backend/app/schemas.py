@@ -19,7 +19,9 @@ AnswerStyle = Literal['concise', 'examples', 'detailed']
 Weekday = Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
 # Known data sources until the service catalog replaces this set (AGALL-127, ADR 0005).
 # Must list the same ids as SERVICE_IDS in agent/agent_service/schemas.py (checked by the contract tests).
-SERVICE_IDS: frozenset[str] = frozenset({'artificial_analysis', 'outlook', 'calendar', 'jira', 'confluence'})
+SERVICE_IDS: frozenset[str] = frozenset(
+    {'artificial_analysis', 'microsoft_learn', 'outlook', 'calendar', 'jira', 'confluence'}
+)
 # Work data sources (ADR 0003): off by default, a person needs an admin's grant per source. Subset of SERVICE_IDS.
 WORK_DATA_SERVICES: frozenset[str] = frozenset({'outlook', 'calendar', 'jira', 'confluence'})
 SERVICE_ID_PATTERN = r'^[a-z][a-z0-9_]{1,31}$'

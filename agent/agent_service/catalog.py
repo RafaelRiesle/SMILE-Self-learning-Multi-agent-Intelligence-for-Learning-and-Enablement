@@ -67,6 +67,13 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
         read_only_service=True,
     ),
     ServiceSpec(
+        id='microsoft_learn',
+        name='Microsoft Learn',
+        llm_label='Microsoft Learn (offizielle Microsoft-Doku, nur lesen)',
+        category='public',
+        url_setting='mcp_microsoft_learn',
+    ),
+    ServiceSpec(
         id='outlook',
         name='Outlook',
         llm_label='Outlook (E-Mails, nur lesen)',

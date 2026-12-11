@@ -41,6 +41,7 @@ def test_services_without_grants_grants_only_public_sources(client: TestClient) 
     granted = {s['id']: s['granted'] for s in client.get('/api/services').json()}
     assert granted == {
         'artificial_analysis': True,
+        'microsoft_learn': False,
         'outlook': False,
         'calendar': False,
         'jira': False,
@@ -61,6 +62,7 @@ def test_services_have_category(client: TestClient) -> None:
     categories = {s['id']: s['category'] for s in client.get('/api/services').json()}
     assert categories == {
         'artificial_analysis': 'public',
+        'microsoft_learn': 'public',
         'outlook': 'work_data',
         'calendar': 'work_data',
         'jira': 'work_data',

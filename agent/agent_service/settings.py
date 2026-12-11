@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     agent_token: str = 'dev-agent-token'
 
     mcp_artificial_analysis: str | None = None
+    mcp_microsoft_learn: str | None = None
     mcp_outlook: str | None = None
     mcp_calendar: str | None = None
     mcp_jira: str | None = None
