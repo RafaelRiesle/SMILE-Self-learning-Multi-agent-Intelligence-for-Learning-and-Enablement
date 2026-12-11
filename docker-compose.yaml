@@ -61,7 +61,7 @@ services:
     image: smile/agent
     build: ./agent
     environment:
-      SMILE_MODEL: ${SMILE_MODEL:-deepseek:deepseek-v4-pro}
+      SMILE_MODEL: ${SMILE_MODEL:-deepseek:deepseek-chat}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       SMILE_AGENT_TOKEN: ${AGENT_TOKEN:?AGENT_TOKEN in .env setzen}
       SMILE_MCP_READ_ONLY: "true"
