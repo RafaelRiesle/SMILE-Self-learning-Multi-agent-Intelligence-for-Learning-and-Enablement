@@ -47,15 +47,21 @@ class ServiceCatalog:
 
     async def entries(self) -> list[CatalogEntry]:
         """Return the cached entries, asking the agent again once they are older than `ttl`."""
-        async with self._lock:
-            if self._next_fetch is None or self._clock() >= self._next_fetch:
-                return await self._fetch()
+        if self._is_fresh():  # no lock: fresh entries never wait for a running fetch
             return self._entries
+        async with self._lock:
+            if self._is_fresh():  # another request fetched while this one waited
+                return self._entries
+            return await self._fetch()
 
     async def refresh(self) -> list[CatalogEntry]:
         """Ask the agent now; if unreachable, mark the last entries unavailable (empty before the first answer)."""
         async with self._lock:
             return await self._fetch()
+
+    def _is_fresh(self) -> bool:
+        """Return True while the cache may be used without asking the agent."""
+        return self._next_fetch is not None and self._clock() < self._next_fetch
 
     async def _fetch(self) -> list[CatalogEntry]:
         """Ask the agent and update the cache; the caller holds the lock."""

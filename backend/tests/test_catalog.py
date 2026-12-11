@@ -24,12 +24,15 @@ class Agent:
         self.down = False
         self.answer: httpx.Response | None = None
         self.read_timeouts: list[float | None] = []
+        self.gate: asyncio.Event | None = None  # when set, every answer waits until the test opens it
 
     async def handler(self, request: httpx.Request) -> httpx.Response:
         """Count the call and return the catalog, or fail like a stopped container."""
         self.calls += 1
         self.read_timeouts.append(request.extensions['timeout']['read'])
         await asyncio.sleep(0)  # let concurrent callers run, like a real network call
+        if self.gate:
+            await self.gate.wait()
         if self.down:
             raise httpx.ConnectError('Agent ist aus')
         return self.answer or httpx.Response(200, json=self.entries)
@@ -172,4 +175,27 @@ def test_agent_is_asked_with_a_short_timeout() -> None:
 def test_malformed_answer_counts_as_agent_down(answer: httpx.Response) -> None:
     agent = Agent(ENTRIES)
     agent.answer = answer
+    assert asyncio.run(make_catalog(agent, Clock()).entries()) == []
+
+
+def test_fresh_entries_do_not_wait_for_a_running_refresh() -> None:
+    agent = Agent(ENTRIES)
+    catalog = make_catalog(agent, Clock())
+
+    async def scenario() -> list[str]:
+        await catalog.entries()
+        agent.gate = asyncio.Event()
+        refresh = asyncio.create_task(catalog.refresh())
+        await asyncio.sleep(0)  # the refresh now holds the lock and waits for the agent
+        entries = await asyncio.wait_for(catalog.entries(), timeout=1)
+        agent.gate.set()
+        await refresh
+        return [e.id for e in entries]
+
+    assert asyncio.run(scenario()) == ['jira', 'artificial_analysis']
+
+
+def test_error_answer_with_a_json_list_counts_as_agent_down() -> None:
+    agent = Agent(ENTRIES)
+    agent.answer = httpx.Response(503, json=['kaputt'])
     assert asyncio.run(make_catalog(agent, Clock()).entries()) == []

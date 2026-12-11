@@ -48,10 +48,12 @@ def test_services_without_grants_grants_only_public_sources(client: TestClient) 
     }
 
 
-def test_services_labels_come_from_the_agent_catalog(client: TestClient) -> None:
+def test_services_labels_come_from_the_agent_catalog(client: TestClient, agent: FakeAgent) -> None:
+    # Labels and order the backend never had, so a list of its own would fail this test.
+    agent.labels = {'jira': 'Jira Cloud', 'artificial_analysis': 'KI-Modelle'}
     register(client)
-    labels = {s['id']: s['label'] for s in client.get('/api/services').json()}
-    assert labels['calendar'] == 'Kalender' and labels['jira'] == 'Jira'
+    services = [(s['id'], s['label'], s['category']) for s in client.get('/api/services').json()]
+    assert services == [('jira', 'Jira Cloud', 'work_data'), ('artificial_analysis', 'KI-Modelle', 'public')]
 
 
 def test_services_have_category(client: TestClient) -> None:

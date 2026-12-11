@@ -40,7 +40,8 @@ INVALID_RESET = 'Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bi
 
 
 @router.post('/login', response_model=MeResponse)
-async def login(access: Access, body: LoginRequest, request: Request, response: Response, db: DbSession):
+async def login(access: Access, body: LoginRequest, request: Request, response: Response, db: DbSession) -> MeResponse:
+    """Log the person in, set the session cookie and return the profile."""
     settings = request.app.state.settings
     limiter = request.app.state.login_limiter
     email = body.email.lower()

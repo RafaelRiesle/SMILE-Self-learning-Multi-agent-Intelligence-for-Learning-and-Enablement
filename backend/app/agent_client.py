@@ -40,7 +40,8 @@ class AgentClient:
         except httpx.HTTPError as exc:
             raise AgentError(503, 'Der Agent-Service ist nicht erreichbar.') from exc
         if res.status_code >= 400:
-            detail = res.json().get('detail') if 'json' in res.headers.get('content-type', '') else None
+            body = res.json() if 'json' in res.headers.get('content-type', '') else None
+            detail = body.get('detail') if isinstance(body, dict) else None
             message = detail if isinstance(detail, str) else 'SMILE konnte gerade nicht antworten.'
             raise AgentError(502 if res.status_code != 401 else 500, message)
         return res.json()

@@ -37,6 +37,14 @@ class FakeAgent:
         self.fail_with: tuple[int, str] | None = None
         self.down = False
         self.catalog_down = False  # only GET /services fails, /run still answers
+        # The catalog GET /services returns, in this order; tests may rename, drop or reorder sources.
+        self.labels = {
+            'artificial_analysis': 'Artificial Analysis',
+            'outlook': 'Outlook',
+            'calendar': 'Kalender',
+            'jira': 'Jira',
+            'confluence': 'Confluence',
+        }
         self.available = {'jira', 'outlook'}
         self.insights_calls = 0
         # Called with every request before it is answered, e.g. to observe backend state during the agent call.
@@ -64,13 +72,6 @@ class FakeAgent:
         if request.url.path == '/services':
             if self.catalog_down:
                 return httpx.Response(503, json={'detail': 'Katalog nicht verfügbar'})
-            labels = {
-                'artificial_analysis': 'Artificial Analysis',
-                'outlook': 'Outlook',
-                'calendar': 'Kalender',
-                'jira': 'Jira',
-                'confluence': 'Confluence',
-            }
             return httpx.Response(
                 200,
                 json=[
@@ -80,7 +81,7 @@ class FakeAgent:
                         'available': i in self.available,
                         'category': 'public' if i == 'artificial_analysis' else 'work_data',
                     }
-                    for i, label in labels.items()
+                    for i, label in self.labels.items()
                 ],
             )
         if request.url.path == '/insights':
