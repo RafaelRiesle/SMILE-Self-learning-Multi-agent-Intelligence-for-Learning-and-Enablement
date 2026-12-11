@@ -84,6 +84,7 @@ def test_services(client):
     assert services == {
         'artificial_analysis': False,
         'microsoft_learn': False,
+        'microsoft_roadmap': False,
         'outlook': True,
         'calendar': False,
         'jira': True,
@@ -96,6 +97,7 @@ def test_services_have_category(client):
     assert categories == {
         'artificial_analysis': 'public',
         'microsoft_learn': 'public',
+        'microsoft_roadmap': 'public',
         'outlook': 'work_data',
         'calendar': 'work_data',
         'jira': 'work_data',
