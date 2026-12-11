@@ -37,6 +37,8 @@ export const SERVICES = [
     granted: true,
     category: 'public',
   },
+  { id: 'openai_docs', label: 'OpenAI Docs', available: true, granted: true, category: 'public' },
+  { id: 'claude_docs', label: 'Claude Docs', available: true, granted: true, category: 'public' },
   { id: 'outlook', label: 'Outlook', available: false, granted: false, category: 'work_data' },
   { id: 'calendar', label: 'Kalender', available: false, granted: false, category: 'work_data' },
   { id: 'jira', label: 'Jira', available: true, granted: false, category: 'work_data' },
