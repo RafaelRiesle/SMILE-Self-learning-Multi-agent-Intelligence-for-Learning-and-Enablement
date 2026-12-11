@@ -10,7 +10,7 @@ from sqlalchemy import insert, update
 from app.models import User, UserService, UserServiceGrant
 from app.settings import Settings
 
-from ..conftest import FakeMailer, execute, register
+from ..conftest import FakeAgent, FakeMailer, execute, register
 
 LAST_ADMIN_DETAIL = (
     'Du bist der letzte Admin. Gib erst einer anderen Person die Admin-Rolle, dann kannst du dein Konto löschen.'
@@ -30,6 +30,15 @@ def test_enable_work_data_without_grant_returns_403(client: TestClient) -> None:
     # The whole request is rejected, so the other field in it is not saved either.
     me = client.get('/api/me').json()
     assert me['enabledServices'] == [] and me['answerStyle'] is None
+
+
+def test_agent_never_reachable_every_source_needs_a_grant(client: TestClient, agent: FakeAgent) -> None:
+    agent.down = True
+    register(client)
+    assert client.get('/api/me').json()['enabledServices'] == []
+    res = client.patch('/api/me', json={'enabledServices': ['artificial_analysis']})
+    assert res.status_code == 403
+    assert res.json() == {'detail': 'Für artificial_analysis fehlt dir die Freigabe. Frag einen Admin.'}
 
 
 def test_enable_several_work_data_without_grant_names_all(client: TestClient) -> None:

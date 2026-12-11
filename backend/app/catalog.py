@@ -47,13 +47,15 @@ class ServiceCatalog:
         return self._entries
 
     async def refresh(self) -> list[CatalogEntry]:
-        """Ask the agent now; if it is unreachable, keep the last entries (empty before the first answer)."""
+        """Ask the agent now; if unreachable, mark the last entries unavailable (empty before the first answer)."""
         try:
             raw = await self._agent.services()
         except AgentError:
             # Retry soon, but not on every request: each failed call can wait for the connect timeout.
             log.warning('Agent-Service nicht erreichbar – letzter bekannter Dienst-Katalog bleibt aktiv')
             self._next_fetch = self._clock() + self._retry_after
+            # Keep names and categories for the access rule, but nothing is reachable while the agent is down.
+            self._entries = [entry.model_copy(update={'available': False}) for entry in self._entries]
             return self._entries
         self._entries = [entry for item in raw if (entry := self._parse(item)) is not None]
         self._next_fetch = self._clock() + self._ttl

@@ -48,6 +48,12 @@ def test_services_without_grants_grants_only_public_sources(client: TestClient) 
     }
 
 
+def test_services_labels_come_from_the_agent_catalog(client: TestClient) -> None:
+    register(client)
+    labels = {s['id']: s['label'] for s in client.get('/api/services').json()}
+    assert labels['calendar'] == 'Kalender' and labels['jira'] == 'Jira'
+
+
 def test_services_have_category(client: TestClient) -> None:
     register(client)
     categories = {s['id']: s['category'] for s in client.get('/api/services').json()}

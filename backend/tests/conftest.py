@@ -61,17 +61,23 @@ class FakeAgent:
             raise httpx.ConnectError('Agent ist aus')
         assert request.headers['X-Agent-Token'] == 'test-token'
         if request.url.path == '/services':
-            ids = ['artificial_analysis', 'outlook', 'calendar', 'jira', 'confluence']
+            labels = {
+                'artificial_analysis': 'Artificial Analysis',
+                'outlook': 'Outlook',
+                'calendar': 'Kalender',
+                'jira': 'Jira',
+                'confluence': 'Confluence',
+            }
             return httpx.Response(
                 200,
                 json=[
                     {
                         'id': i,
-                        'label': i,
+                        'label': label,
                         'available': i in self.available,
                         'category': 'public' if i == 'artificial_analysis' else 'work_data',
                     }
-                    for i in ids
+                    for i, label in labels.items()
                 ],
             )
         if request.url.path == '/insights':

@@ -97,6 +97,18 @@ def test_agent_down_keeps_the_last_entries() -> None:
     assert asyncio.run(scenario()) == ['jira', 'artificial_analysis']
 
 
+def test_agent_down_marks_the_last_entries_unavailable() -> None:
+    agent = Agent(ENTRIES)
+    catalog = make_catalog(agent, Clock())
+
+    async def scenario() -> list[bool]:
+        await catalog.refresh()
+        agent.down = True
+        return [e.available for e in await catalog.refresh()]
+
+    assert asyncio.run(scenario()) == [False, False]
+
+
 def test_agent_down_without_entries_returns_empty_list() -> None:
     agent = Agent(ENTRIES)
     agent.down = True
