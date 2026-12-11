@@ -72,6 +72,8 @@ services:
       # Artificial Analysis: gehostetes MCP im Internet (kein eigener Container nötig), Werte aus .env
       SMILE_MCP_ARTIFICIAL_ANALYSIS: ${AA_MCP_URL:-}
       SMILE_MCP_ARTIFICIAL_ANALYSIS_API_KEY: ${AA_API_KEY:-}
+      # Microsoft Learn: öffentliches gehostetes MCP (Microsoft-Doku), kein API-Key, kein eigener Container
+      SMILE_MCP_MICROSOFT_LEARN: ${MS_LEARN_MCP_URL:-https://learn.microsoft.com/api/mcp}
       # Der Agent liest nur SMILE_-Variablen: Header-Name/-Präfix für den API-Key durchreichen
       SMILE_MCP_ARTIFICIAL_ANALYSIS_AUTH_HEADER: ${AA_AUTH_HEADER:-x-api-key}
       SMILE_MCP_ARTIFICIAL_ANALYSIS_AUTH_PREFIX: ${AA_AUTH_PREFIX:-}

@@ -50,3 +50,14 @@ def test_catalog_flags_match_registry() -> None:
     assert READ_ONLY_ALLOWLIST == {
         spec.id: set(spec.read_only_allowlist) for spec in SERVICE_CATALOG if spec.read_only_allowlist
     }
+
+
+def test_microsoft_learn_is_public_with_safe_defaults() -> None:
+    spec = next(spec for spec in SERVICE_CATALOG if spec.id == 'microsoft_learn')
+    assert (spec.name, spec.category, spec.url_setting, spec.auth) == (
+        'Microsoft Learn',
+        'public',
+        'mcp_microsoft_learn',
+        None,
+    )
+    assert not (spec.namespaced or spec.server_instructions or spec.read_only_service or spec.read_only_allowlist)
