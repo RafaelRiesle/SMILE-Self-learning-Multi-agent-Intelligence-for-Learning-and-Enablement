@@ -14,7 +14,6 @@ import pytest
 from tests.contracts.readers import (
     REPO_ROOT,
     CatalogReader,
-    DictKeyReader,
     FrontendIdReader,
     FrozensetReader,
     IdComparer,
@@ -23,7 +22,6 @@ from tests.contracts.readers import (
 )
 
 BACKEND_SCHEMAS = REPO_ROOT / 'backend' / 'app' / 'schemas.py'
-BACKEND_ACCESS = REPO_ROOT / 'backend' / 'app' / 'access.py'
 AGENT_SCHEMAS = REPO_ROOT / 'agent' / 'agent_service' / 'schemas.py'
 AGENT_INSIGHTS = REPO_ROOT / 'agent' / 'agent_service' / 'insights.py'
 AGENT_CATALOG = REPO_ROOT / 'agent' / 'agent_service' / 'catalog.py'
@@ -65,8 +63,6 @@ MAPPINGS = [
             # The agent derives SERVICE_NAMES, SERVICE_CATEGORIES and SERVICE_LABELS from it (agent test_catalog.py).
             lambda: CatalogReader(AGENT_CATALOG).read('SERVICE_CATALOG'),
             frontend_ids('connectedServices.js', 'CONNECTED_SERVICES'),
-            # A ServiceId missing here would silently drop out of GET /api/services.
-            lambda: DictKeyReader(BACKEND_ACCESS).read('SERVICE_LABELS'),
         ),
         reference=lambda: FrozensetReader(BACKEND_SCHEMAS).read('SERVICE_IDS'),
     ),

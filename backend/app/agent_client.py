@@ -40,7 +40,8 @@ class AgentClient:
         except httpx.HTTPError as exc:
             raise AgentError(503, 'Der Agent-Service ist nicht erreichbar.') from exc
         if res.status_code >= 400:
-            detail = res.json().get('detail') if 'json' in res.headers.get('content-type', '') else None
+            body = res.json() if 'json' in res.headers.get('content-type', '') else None
+            detail = body.get('detail') if isinstance(body, dict) else None
             message = detail if isinstance(detail, str) else 'SMILE konnte gerade nicht antworten.'
             raise AgentError(502 if res.status_code != 401 else 500, message)
         return res.json()
@@ -52,8 +53,10 @@ class AgentClient:
         body = {'prompt': prompt, 'profile': profile, 'enabled_services': enabled_services, 'history': history}
         return await self._request('POST', '/run', json=body)
 
-    async def services(self) -> list[dict[str, Any]]:
-        return await self._request('GET', '/services')
+    async def services(self, timeout: float | None = None) -> list[dict[str, Any]]:
+        """Return the agent's service catalog (GET /services); `timeout` overrides the read timeout."""
+        kwargs = {'timeout': httpx.Timeout(timeout, connect=5.0)} if timeout else {}
+        return await self._request('GET', '/services', **kwargs)
 
     async def insights(self, timeout: float | None = None) -> dict[str, Any]:
         """Home-Überblick aus Artificial Analysis -> { models: [...], news: [...] } (snake_case)."""

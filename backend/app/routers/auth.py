@@ -6,6 +6,7 @@ There is no open registration.
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import select
 
+from ..access import Access
 from ..db import DbSession
 from ..invitations import AccountExistsError, InvalidInvitationError, InvitationRedemption
 from ..mail import MailerDep, MailError
@@ -39,7 +40,8 @@ INVALID_RESET = 'Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bi
 
 
 @router.post('/login', response_model=MeResponse)
-async def login(body: LoginRequest, request: Request, response: Response, db: DbSession):
+async def login(access: Access, body: LoginRequest, request: Request, response: Response, db: DbSession) -> MeResponse:
+    """Log the person in, set the session cookie and return the profile."""
     settings = request.app.state.settings
     limiter = request.app.state.login_limiter
     email = body.email.lower()
@@ -57,7 +59,7 @@ async def login(body: LoginRequest, request: Request, response: Response, db: Db
     token = await create_session(db, user, settings)
     await db.commit()
     set_session_cookie(response, token, settings)
-    return await build_me(db, user, settings)
+    return await build_me(db, user, settings, access)
 
 
 @router.post('/logout', status_code=status.HTTP_204_NO_CONTENT)
@@ -90,7 +92,7 @@ async def check_invitation(body: InvitationCheckRequest, db: DbSession) -> Invit
     },
 )
 async def accept_invitation(
-    body: InvitationAcceptRequest, request: Request, response: Response, db: DbSession
+    access: Access, body: InvitationAcceptRequest, request: Request, response: Response, db: DbSession
 ) -> MeResponse:
     """Create the invited person's account from a valid link, log it in and return its profile."""
     settings = request.app.state.settings
@@ -105,7 +107,7 @@ async def accept_invitation(
     await db.commit()
     await db.refresh(user, ['services', 'grants'])
     set_session_cookie(response, token, settings)
-    return await build_me(db, user, settings)
+    return await build_me(db, user, settings, access)
 
 
 @router.post(

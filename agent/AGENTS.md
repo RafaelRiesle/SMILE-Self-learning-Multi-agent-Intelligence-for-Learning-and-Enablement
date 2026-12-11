@@ -51,8 +51,8 @@ uv run python -m agent_service.check_mcp jira   # check an MCP connection, no LL
    and the service's own container in `docker-compose.yaml` (ask first).
 3. Contract: the id in `SERVICE_IDS` in `agent_service/schemas.py` and `backend/app/schemas.py`; for work data also
    in `WORK_DATA_SERVICES` (backend) and `WORK_DATA_IDS` (`frontend/src/data/connectedServices.js`).
-4. Backend `SERVICE_LABELS` (`backend/app/access.py`) and frontend `CONNECTED_SERVICES`
-   (`frontend/src/data/connectedServices.js`).
+4. Frontend `CONNECTED_SERVICES` (`frontend/src/data/connectedServices.js`). The backend takes names and
+   categories from `GET /services` (AGALL-127).
 
 `make check-contracts` names every id list that is missing the id; the agent's `tests/test_catalog.py` names a
 missing `Settings` field. Compose is not checked.

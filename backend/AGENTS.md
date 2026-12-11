@@ -35,8 +35,12 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 - Security rules (`CurrentUser`, data from the DB, not the request): root `AGENTS.md`, "Boundaries".
 - Admin endpoints take `admin: CurrentAdmin` (403 „Nur für Admins.“). Change admin roles and grants only through
   `UserAdministration` in `app/admin.py`, which writes one `admin_audit_log` row per changed value.
-- Whether a person may use a data source is decided only by `ServiceAccess` in `app/access.py`;
-  `/api/services`, `/api/me` and `/api/chat` use it. Never pass `user.enabled_services` to the agent directly, only `ServiceAccess().usable(user)`.
+- Whether a person may use a data source is decided only by `ServiceAccess` in `app/access.py`; `/api/services`,
+  `/api/me` and `/api/chat` use it. Take it as `access: Access` before `CurrentUser` and `DbSession`, so the catalog
+  fetch holds no DB connection. Never pass `user.enabled_services` to the agent directly, only `access.usable(user)`.
+- Names, order and categories of data sources come from the agent's `GET /services`, cached by `ServiceCatalog`
+  (`app/catalog.py`: 5 minutes, 30 seconds after a failure). Public means the agent says `public` and the id is not
+  in `WORK_DATA_SERVICES`; a source missing from the catalog always needs a grant. Keep no label list of your own.
 - End the DB transaction with `await db.commit()` before calling the agent; LLM answers take time.
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.
 - IDs (`Position`, `ServiceCategory` …) are `Literal` aliases in `schemas.py` and must match

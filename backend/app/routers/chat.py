@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request
 
-from ..access import ServiceAccess
+from ..access import Access
 from ..agent_client import AgentClient, AgentError
 from ..db import DbSession
 from ..history import load_history
@@ -26,7 +26,7 @@ router = APIRouter(prefix='/api', tags=['chat'])
 
 
 @router.post('/chat', response_model=ChatResponse)
-async def chat(body: ChatRequest, request: Request, user: CurrentUser, db: DbSession) -> ChatResponse:
+async def chat(access: Access, body: ChatRequest, request: Request, user: CurrentUser, db: DbSession) -> ChatResponse:
     """Answer a chat message via the agent with the profile and usable data sources from the DB, then store it."""
     agent: AgentClient = request.app.state.agent
 
@@ -46,7 +46,7 @@ async def chat(body: ChatRequest, request: Request, user: CurrentUser, db: DbSes
         c = body.context
         prompt = f'Kontext ({c.source}): {c.title} – {c.detail}\n\nFrage: {body.message}'
 
-    services = ServiceAccess().usable(user)  # switched on AND (public OR granted by an admin)
+    services = access.usable(user)  # switched on AND (public OR granted by an admin)
 
     await db.commit()  # Lese-Transaktion beenden, Verbindung freigeben, bevor das LLM antwortet
     try:

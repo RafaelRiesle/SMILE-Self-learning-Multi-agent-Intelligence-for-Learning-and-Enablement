@@ -1541,6 +1541,7 @@
     },
     "/api/auth/login": {
       "post": {
+        "description": "Log the person in, set the session cookie and return the profile.",
         "operationId": "login_api_auth_login_post",
         "requestBody": {
           "content": {
