@@ -13,12 +13,14 @@
   --color-ink: #1c2430;
   --color-ink-muted: #5b6676;
   --color-akzent: #24477a;
-  --color-akzent-hover: #1b3760;
+  --color-akzent-hover: #1a3961; /* "akzent-strong" im Prototyp */
   --color-akzent-subtle: #e9eff7;
   --color-on-akzent: #ffffff;
   --color-smile-100: #fff9db;
   --color-smile-200: #eed77a;
-  --color-overlay: rgba(28, 36, 48, 0.45);
+  --color-smile-500: #ffd43b; /* kräftiges Gelb für Hervorhebungen */
+  --color-success: #1f7a4d; /* z. B. „Gespeichert“ */
+  --color-overlay: rgba(28, 36, 48, 0.48);
   --color-danger: #b42318; /* Fehlermeldungen (nicht im Figma, ergänzt) */
 
   /* Abstände */
@@ -30,7 +32,11 @@
   --space-32: 32px;
   --space-64: 64px;
 
+  /* Schatten */
+  --shadow-overlay: 0 16px 40px rgba(28, 36, 48, 0.14), 0 2px 8px rgba(28, 36, 48, 0.08);
+
   /* Radien */
+  --radius-4: 4px;
   --radius-6: 6px;
   --radius-8: 8px;
 

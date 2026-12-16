@@ -31,6 +31,8 @@ npx playwright test e2e/contract.spec.js  # mock API against backend/openapi.jso
   `src/styles/tokens.css`, text styles via the classes in `typography.css`.
 - Home page = list of modules: register a new one in `pages/Home/modules/registry.js` and
   `activeModules.js`, never in `HomePage.jsx`; steps in `README.md`, "Home modules".
+- Planned features that are not built yet: wrap them in `<ComingSoon feature="<id>">` (`components/ui/ComingSoon.jsx`)
+  with an entry in `src/data/upcomingFeatures.js`; no sample values or fake answers. When a feature ships, delete its entry.
 - Import from `src/` via the `@/` alias (e.g. `@/components/ui/Button`).
 - Change `nginx.conf` (proxy, security headers, SPA fallback) only after asking.
 
