@@ -21,6 +21,7 @@ async function invite(page, email) {
 }
 
 test('admin sees open invitations with their expiry date', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'));
   await openProfileAsAdmin(page);
 
   const item = invitations(page).getByRole('listitem').filter({ hasText: INVITATION.email });
