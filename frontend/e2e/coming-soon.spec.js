@@ -20,6 +20,14 @@ test('upcoming feature is announced as coming soon with its description', async 
   await expect(page.getByRole('button', { name: 'Gespräch archivieren' })).toBeDisabled();
 });
 
+test('controls of an upcoming feature cannot get keyboard focus', async ({ page }) => {
+  await mount(page, 'conversationActions');
+
+  const button = page.getByRole('button', { name: 'Gespräch archivieren' });
+  await button.evaluate((element) => element.focus());
+  await expect(button).not.toBeFocused();
+});
+
 test('feature missing from the upcoming list renders without coming-soon hint', async ({ page }) => {
   await mount(page, 'featureNotInList');
 

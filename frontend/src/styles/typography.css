@@ -1,4 +1,5 @@
-/* Textstile aus Figma (SMILE/…) als Utility-Klassen; Werte wie im Figma-Make-Prototyp */
+/* Textstile aus Figma (SMILE/…) als Utility-Klassen */
+/* Values as in the Figma Make prototype (src/index.css). */
 .t-display { font: 600 48px/52px var(--font-sans); letter-spacing: -0.02em; }
 .t-title   { font: 600 28px/34px var(--font-sans); letter-spacing: -0.015em; }
 .t-heading { font: 600 20px/28px var(--font-sans); letter-spacing: -0.01em; }

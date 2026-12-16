@@ -27,7 +27,8 @@ export default function ComingSoon({ feature, className = '', children }) {
       <span id={descriptionId} className="visually-hidden">
         {upcoming.description}
       </span>
-      {/* inert: the planned controls can be neither focused nor clicked. */}
+      {/* inert: the planned controls can be neither focused nor clicked. inert="" is a React 18 workaround; with
+          React 19 write `inert` (boolean), otherwise the attribute is dropped. e2e/coming-soon.spec.js checks focus. */}
       <div className={styles.content} inert="">
         {children}
       </div>
