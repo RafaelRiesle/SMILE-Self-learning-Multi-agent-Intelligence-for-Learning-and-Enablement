@@ -1,28 +1,39 @@
-# SMILE – Agent-Service (PydanticAI + MCP)
+# SMILE – Agent service (Pydantic AI + MCP)
 
-Interner Dienst: Nur das Backend ruft ihn auf, geschützt mit `X-Agent-Token`. Er ist zustandslos. Den Verlauf bekommt er pro Aufruf vom Backend und gibt die neuen Nachrichten zurück.
+Internal service: only the backend calls it, protected by `X-Agent-Token`. It is stateless. The backend sends the
+history with every call, and the service returns the new messages.
 
-| Endpunkt        | Zweck                                                                 |
-| --------------- | --------------------------------------------------------------------- |
-| `POST /run`     | `{prompt, profile, enabled_services, history}` → Antwort + `new_messages` |
-| `GET /services` | welche MCP-Dienste konfiguriert und erreichbar sind                    |
-| `GET /health`   | Healthcheck (ohne Token)                                               |
+| Endpoint        | Purpose                                                          |
+| --------------- | ---------------------------------------------------------------- |
+| `POST /run`     | `RunRequest` → `RunResponse`, see `agent_service/schemas.py`     |
+| `GET /services` | every service, whether it is reachable and its ADR 0003 category |
+| `GET /health`   | health check (no token)                                          |
 
-Der Vertrag steht in `agent_service/schemas.py`, sein Gegenstück im Backend ist `backend/app/agent_client.py`.
+The contract lives in `agent_service/schemas.py`; its counterpart in the backend is `backend/app/agent_client.py`.
 
-## Lokal starten (im Ordner `agent/`)
+## Run locally (in `agent/`)
+
+Commands and checks: `AGENTS.md` in this folder.
 
 ```bash
-cp .env.example .env     # DEEPSEEK_API_KEY eintragen
+cp .env.example .env     # set DEEPSEEK_API_KEY
 uv sync
 uv run uvicorn agent_service.main:app --reload --port 8001
-uv run pytest            # ohne API-Key: Fake-Modell + In-Process-MCP-Server
+uv run pytest            # no API key needed: fake model + in-process MCP server
 ```
 
-## Was wo passiert
+## What happens where
 
-- **`agents/`:** je Agent eine Klasse, die `BaseAgent` erweitert und `ask()` bereitstellt (`SmileAgent`, `InsightsAgent`). Dynamische Instructions aus dem Profil werden bei jedem Run neu gebaut.
-- **`instructions.py`:** Texte je Position, Antwortstil und Dienst. Das Profil kommt nur als IDs an, so landet kein Freitext in den Instructions.
-- **`mcp_registry.py`:** je Dienst ein `MCPToolset`, mit Präfix (`jira_…`) und Nur-lesen-Filter (`readOnlyHint`). Pro Run bekommt der Agent nur die eingeschalteten Dienste.
-- **`errors.py`:** verständliche Fehlermeldungen (API-Key, Guthaben, Verbindung …).
-- **Modell:** Wechsel über `SMILE_MODEL`, z. B. `deepseek:deepseek-v4-pro` oder `deepseek:deepseek-flash`. `SMILE_MODEL=test` nutzt das Test-Modell von PydanticAI, das ohne Key Platzhalter liefert und alle Tools einmal aufruft. Praktisch zum Prüfen der MCP-Anbindung.
+- **`agents/`:** one class per agent that extends `BaseAgent` and provides `ask()` (`SmileAgent`, `InsightsAgent`).
+  Dynamic instructions from the profile are rebuilt on every run.
+- **`instructions.py`:** texts per position, answer style and service. The profile arrives as IDs only, so no free
+  text ends up in the instructions.
+- **`catalog.py`:** the service catalog, one `ServiceSpec` per data source (ADR 0005).
+- **`providers.py`:** turns a catalog entry into a toolset; `McpProvider` adds the prefix (`jira_…`) and the
+  read-only filter (`readOnlyHint`).
+- **`mcp_registry.py`:** one toolset per catalog service whose URL is set. Per run the agent gets only the enabled
+  services.
+- **`errors.py`:** user-facing error messages in German (API key, credit, connection …).
+- **Model:** switch via `SMILE_MODEL` in the Pydantic AI format `<provider>:<model>`; the default is in
+  `agent_service/settings.py`. `SMILE_MODEL=test` uses Pydantic AI's test model, which returns placeholders without a
+  key and calls every tool once. Useful for checking the MCP connection.

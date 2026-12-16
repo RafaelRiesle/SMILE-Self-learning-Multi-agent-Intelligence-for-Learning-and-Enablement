@@ -41,22 +41,47 @@ function errorMessage(status, data) {
 }
 
 /* ---------- Konto ---------- */
-
-/** @returns {Promise<Me>} */
-export const register = ({ name, email, password }) =>
-  request('/auth/register', { method: 'POST', body: { name, email, password } });
-
 /** @returns {Promise<Me>} */
 export const login = ({ email, password }) => request('/auth/login', { method: 'POST', body: { email, password } });
 
+/**
+ * Prüft einen Einladungslink; 404 (ApiError), wenn er unbekannt, benutzt oder abgelaufen ist.
+ * @returns {Promise<{ email: string, expiresAt: string }>}
+ */
+export const checkInvitation = (token) => request('/auth/invitations/check', { method: 'POST', body: { token } });
+
+/** Legt das Konto aus der Einladung an und meldet an; 409, wenn es die Adresse schon gibt. @returns {Promise<Me>} */
+export const acceptInvitation = ({ token, name, password }) =>
+  request('/auth/invitations/accept', { method: 'POST', body: { token, name, password } });
+
 export const logout = () => request('/auth/logout', { method: 'POST' });
+
+
+/** Fordert eine Mail zum Zurücksetzen an; die Antwort ist für jede Adresse gleich, 429 bei zu vielen Anfragen. */
+export const requestPasswordReset = (email) => request('/auth/password-reset', { method: 'POST', body: { email } });
+
+/** Setzt das neue Passwort mit dem Token aus der Mail und meldet überall ab; 404 (ApiError) bei ungültigem Link. */
+export const confirmPasswordReset = ({ token, password }) =>
+  request('/auth/password-reset/confirm', { method: 'POST', body: { token, password } });
+/**
+ * Change the own password and log out every other device; this one stays logged in.
+ * 400 (ApiError) for a wrong current password, 429 after too many wrong tries.
+ */
+export const changePassword = ({ currentPassword, newPassword }) =>
+  request('/me/password', { method: 'POST', body: { currentPassword, newPassword } });
+
+/**
+ * Delete the own account and all its data at once and for good; the backend logs out and mails a confirmation.
+ * 400 (ApiError) for a wrong password, 409 for the last admin, 429 after too many wrong tries.
+ */
+export const deleteAccount = (password) => request('/me/delete', { method: 'POST', body: { password } });
 
 /**
  * Eigenes Profil inkl. Einstellungen – null, wenn nicht angemeldet.
  * @typedef {{ id: string, email: string, name: string, position: ?string, answerStyle: ?string,
  *             updateDay: ?string, onboarded: boolean,
  *             notifications: { allowed: boolean, rhythm: string, detail: string },
- *             enabledServices: string[], appliedMethodsThisWeek: number }} Me
+ *             enabledServices: string[], appliedMethodsThisWeek: number, isAdmin: boolean }} Me
  * @returns {Promise<Me|null>}
  */
 export async function getMe() {
@@ -95,8 +120,29 @@ export const getConversation = (id) => request(`/conversations/${id}`);
 
 export const deleteConversation = (id) => request(`/conversations/${id}`, { method: 'DELETE' });
 
-/** @returns {Promise<Array<{ id: string, label: string, available: boolean }>>} */
+/**
+ * `granted` is false for work data sources no admin has unlocked for the current user.
+ * @returns {Promise<Array<{ id: string, label: string, available: boolean, granted: boolean }>>}
+ */
 export const getServices = () => request('/services');
+
+/* ---------- Admin: user management ---------- */
+
+/**
+ * Every person with role and granted work data sources, sorted by email (admins only).
+ * @typedef {{ id: string, email: string, name: string, isAdmin: boolean, grantedServices: string[] }} AdminUser
+ * @returns {Promise<AdminUser[]>}
+ */
+export const listAdminUsers = () => request('/admin/users');
+
+/**
+ * Change role or grants of one person; send only changed fields, `grantedServices` replaces the whole list.
+ * @param {string} id
+ * @param {{ isAdmin?: boolean, grantedServices?: string[] }} changes
+ * @returns {Promise<AdminUser>}
+ */
+export const updateAdminUser = (id, changes) =>
+  request(`/admin/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: changes });
 
 /* ---------- Home: Überblick aus Artificial Analysis ---------- */
 
@@ -106,3 +152,29 @@ export const getServices = () => request('/services');
  *   news: Array<{ date: ?string, title, description, url }> }>}
  */
 export const getInsights = () => request('/insights');
+
+
+
+
+/* ---------- Admin: invitations ---------- */
+
+/**
+ * One invitation that is neither accepted nor revoked; expired ones are listed too, so they can be resent.
+ * @typedef {{ id: string, email: string, createdAt: string, expiresAt: string }} Invitation
+ * @returns {Promise<Invitation[]>} newest first
+ */
+export const listInvitations = () => request('/admin/invitations');
+
+/**
+ * Invite one email address of an allowed domain; the backend mails a personal link valid for 7 days.
+ * Errors: 400 domain not allowed, 409 account or open invitation exists, 503 mail failed.
+ * @returns {Promise<Invitation>}
+ */
+export const createInvitation = (email) => request('/admin/invitations', { method: 'POST', body: { email } });
+
+/** Mail a new link with a new 7-day validity; the old link stops working. @returns {Promise<Invitation>} */
+export const resendInvitation = (id) =>
+  request(`/admin/invitations/${encodeURIComponent(id)}/resend`, { method: 'POST' });
+
+/** Revoke an open invitation so its link can no longer create an account. */
+export const revokeInvitation = (id) => request(`/admin/invitations/${encodeURIComponent(id)}`, { method: 'DELETE' });

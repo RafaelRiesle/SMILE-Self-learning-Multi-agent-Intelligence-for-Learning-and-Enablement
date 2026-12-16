@@ -1,47 +1,48 @@
 # Contributing Guide
 
-This project follows established Python community standards and internal best practices to ensure readability, maintainability, and consistency across the codebase.
+This guide covers naming and file conventions. The binding rules for workflow, checks, Python style and security are
+in `AGENTS.md` (repo root) and the `AGENTS.md` of each service; if anything here disagrees with them, `AGENTS.md` wins.
 
 ---
 
 ## Python Conventions
 
-| Category       | Convention                        | Example                 |
-| -------------- | --------------------------------- | ----------------------- |
-| File Names     | lowercase with underscores        | `data_loader.py`      |
-| Variable Names | `snake_case`                    | `total_count`         |
-| Function Names | `snake_case`                    | `load_data()`         |
-| Class Names    | `PascalCase`                    | `DataLoader`          |
-| Constants      | `UPPER_CASE`                    | `MAX_RETRIES`         |
-| Indentation    | 4 spaces                          | –                      |
-| Line Length    | max 88 characters (Black)         | –                      |
-| Imports        | standard → third‑party → local | –                      |
-| Type Hints     | recommended / required            | `def load() -> list:` |
-| Docstrings     | module, class, function (PEP 257) | –                      |
-| Error Handling | specific exceptions only          | `except ValueError:`  |
+| Category       | Convention                                     | Example                 |
+| -------------- | ---------------------------------------------- | ----------------------- |
+| File Names     | lowercase with underscores                     | `data_loader.py`        |
+| Variable Names | `snake_case`                                   | `total_count`           |
+| Function Names | `snake_case`                                   | `load_data()`           |
+| Class Names    | `PascalCase`                                   | `DataLoader`            |
+| Constants      | `UPPER_CASE`                                   | `MAX_RETRIES`           |
+| Formatting     | ruff, configured in `pyproject.toml`           | `uv run ruff format .`  |
+| Imports        | standard → third-party → local (ruff rule `I`) | –                       |
+| Type Hints     | required on every parameter and return value   | `def load() -> list[str]:` |
+| Docstrings     | one-line, imperative, ends with a period       | `"""Load all tickets."""` |
+| Error Handling | specific exceptions only                       | `except ValueError:`    |
 
 Notes:
 
-- Code formatting is enforced using **Black**
-- Import order is enforced using **isort**
-- Linting may be enforced via **ruff** or **flake8**
+- Formatting, import order and linting are enforced by **ruff**. Line length, quote style and the selected lint rules
+  are set in `[tool.ruff]` of `agent/pyproject.toml` and `backend/pyproject.toml`; they are not repeated here.
+- Types are checked with **ty** (`uv run ty check`).
+- Run the checks of a service with `make check-agent` or `make check-backend` (see `AGENTS.md`, "Commands").
 
 ---
 
 ## Project Structure
 
-This project uses the **src layout** pattern.
+Each Python service is its own uv project with a flat package layout:
 
 ```
-project-root/
-├── src/
-│   └── project_name/
-│       ├── __init__.py
-│       └── module.py
-├── tests/
-├── pyproject.toml
-└── README.md
+agent/                   backend/
+├── agent_service/       ├── app/
+├── tests/               ├── alembic/
+├── pyproject.toml       ├── tests/
+└── uv.lock              ├── pyproject.toml
+                         └── uv.lock
 ```
+
+New test files mirror the source path, e.g. `agent_service/agents/smile.py` → `tests/agents/test_smile.py`.
 
 ---
 
@@ -51,7 +52,7 @@ JSON files used for configuration or data exchange should follow these rules:
 
 | Rule         | Convention                      |
 | ------------ | ------------------------------- |
-| Key Naming   | `lowerCamelCase`              |
+| Key Naming   | `lowerCamelCase`                |
 | Root Element | Prefer an object                |
 | Structure    | Predictable, avoid deep nesting |
 | Indentation  | 2 spaces                        |
@@ -74,13 +75,15 @@ JSON files used for configuration or data exchange should follow these rules:
 
 ## Dependency & Environment Management
 
-| Topic                | Convention                        |
-| -------------------- | --------------------------------- |
-| Tool                 | uv                            |
-| Virtual Environments | Managed by uv                 |
-| Lock File            | `uv.lock` must be committed |
-| Python Version       | Defined in`pyproject.toml`      |
+| Topic                | Convention                                                       |
+| -------------------- | ---------------------------------------------------------------- |
+| Tool                 | uv (Python), npm (frontend)                                      |
+| Virtual Environments | Managed by uv                                                    |
+| Adding Dependencies  | `uv add [--dev]` / `npm install [-D]`; ask the team first        |
+| Lock Files           | `uv.lock` and `package-lock.json` are committed, never hand-edited |
+| Python Version       | Defined in `pyproject.toml`                                      |
 
+---
 
 ## Commit Message Convention
 
@@ -104,14 +107,13 @@ type: short description
 Example:
 
 ```
-chore: initial python project template with uv and src layout
+docs: align READMEs and CONTRIBUTING with AGENTS.md
 ```
 
 ---
 
 ## Summary
 
-- Follow PEP‑based Python conventions
-- Use uv for dependency and environment management
-- Keep code formatted, typed, and lint-free
-- Ensure all contributions align with the defined structure and standards
+- Follow the rules in `AGENTS.md`; this file only adds naming and file conventions
+- Use uv for Python dependencies and environments, npm for the frontend
+- Keep code formatted, typed and lint-free (`make check`)

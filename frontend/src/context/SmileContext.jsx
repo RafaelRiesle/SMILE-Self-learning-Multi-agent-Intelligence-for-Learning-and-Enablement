@@ -13,6 +13,8 @@ const SmileContext = createContext(null);
 /** Server-Antwort (Me) -> Form, die die Seiten verwenden */
 function toState(me) {
   return {
+    id: me.id,
+    isAdmin: me.isAdmin,
     email: me.email,
     name: me.name,
     onboarded: me.onboarded,
@@ -32,6 +34,9 @@ export function SmileProvider({ children }) {
     setUser(me ? toState(me) : null);
     setStatus(me ? 'ready' : 'anonymous');
   }, []);
+
+  /** Reload the own profile, e.g. after an admin changed the own role or grants. */
+  const reloadMe = useCallback(async () => applyMe(await api.getMe()), [applyMe]);
 
   useEffect(() => {
     api
@@ -63,11 +68,22 @@ export function SmileProvider({ children }) {
   const actions = useMemo(
     () => ({
       login: async (credentials) => applyMe(await api.login(credentials)),
-      register: async (data) => applyMe(await api.register(data)),
+      acceptInvitation: async (data) => applyMe(await api.acceptInvitation(data)),
+      /** The backend ends every session of the account, this one included. */
+      resetPassword: async (data) => {
+        await api.confirmPasswordReset(data);
+        applyMe(null);
+      },
+      /** The backend deletes the account and ends its sessions; afterwards nobody is logged in. */
+      deleteAccount: async (password) => {
+        await api.deleteAccount(password);
+        applyMe(null);
+      },
       logout: async () => {
         await api.logout().catch(() => {});
         applyMe(null);
       },
+      reloadMe,
 
       /** changes: { name?, position?, answerStyle?, updateDay? } */
       updateProfile: (changes) => {
@@ -87,7 +103,7 @@ export function SmileProvider({ children }) {
         setUser((u) => ({ ...u, appliedMethods: appliedMethodsThisWeek }));
       },
     }),
-    [applyMe, patch, user],
+    [applyMe, patch, reloadMe, user],
   );
 
   const value = useMemo(
@@ -96,6 +112,8 @@ export function SmileProvider({ children }) {
       error,
       isLoggedIn: status === 'ready',
       // Defaults, damit Seiten auch kurz vor dem Laden nicht abstürzen
+      id: null,
+      isAdmin: false,
       name: '',
       onboarded: false,
       profile: {},

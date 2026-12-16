@@ -5,6 +5,7 @@ Nur feste, im Backend definierte Texte landen in den Instructions – die Profil
 werden als IDs übergeben und hier auf Formulierungen abgebildet.
 """
 
+from .catalog import SERVICE_CATALOG
 from .schemas import AnswerStyle, Position, ServiceId, UserProfile
 
 BASE_INSTRUCTIONS = """\
@@ -40,13 +41,8 @@ ANSWER_STYLE_INSTRUCTIONS: dict[AnswerStyle, str] = {
     'detailed': 'Antworte ausführlich: erkläre Hintergründe, Schritte und mögliche Stolpersteine.',
 }
 
-SERVICE_LABELS: dict[ServiceId, str] = {
-    'artificial_analysis': 'Artificial Analysis (Modellbewertungen)',
-    'outlook': 'Outlook (E-Mails, nur lesen)',
-    'calendar': 'Kalender (Termine, nur lesen)',
-    'jira': 'Jira (Tickets, nur lesen)',
-    'confluence': 'Confluence (Seiten, nur lesen)',
-}
+# Fixed texts from the service catalog (catalog.py); nothing from the request ends up here.
+SERVICE_LABELS: dict[ServiceId, str] = {spec.id: spec.llm_label for spec in SERVICE_CATALOG}
 
 
 def build_profile_instructions(profile: UserProfile) -> str:

@@ -1,0 +1,26 @@
+# AGALL-<n>: <Title>
+
+Ref: AGALL-<n> (goal, scope and acceptance criteria live in Jira; do not copy them here)
+
+## Goal
+One sentence.
+
+## Affected services and files
+- …
+
+## Contract changes (before → after)
+- backend/app/schemas.py: …
+- agent/agent_service/schemas.py: …
+- Counterparts to update: …
+
+## Migration and risk
+- DB migration and downgrade, data loss, security, rollout order: …
+
+## Technical checks
+- Contract tests / tests that prove the change: test_…
+
+## Tasks
+- [ ] …
+
+## Open questions
+- …

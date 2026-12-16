@@ -11,29 +11,304 @@ export const ME = {
   notifications: { allowed: false, rhythm: 'hourly', detail: 'short' },
   enabledServices: [],
   appliedMethodsThisWeek: 0,
+  isAdmin: false,
 };
+
+/** One person in the admin user management list (GET/PATCH /api/admin/users). */
+export const ADMIN_USER = {
+  id: '00000000-0000-0000-0000-000000000002',
+  email: 'kim@example.com',
+  name: 'Kim',
+  isAdmin: false,
+  grantedServices: [],
+};
+
+/** Work data sources an admin can grant (WORK_DATA_SERVICES in backend/app/schemas.py; contract.spec.js checks it). */
+export const WORK_DATA_SERVICES = ['outlook', 'calendar', 'jira', 'confluence'];
+
+/** Every data source in catalog order, as GET /api/services answers a user without grants. */
+export const SERVICES = [
+  { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true, category: 'public' },
+  { id: 'microsoft_learn', label: 'Microsoft Learn', available: true, granted: true, category: 'public' },
+  {
+    id: 'microsoft_roadmap',
+    label: 'Microsoft Roadmap & Azure Updates',
+    available: true,
+    granted: true,
+    category: 'public',
+  },
+  { id: 'openai_docs', label: 'OpenAI Docs', available: true, granted: true, category: 'public' },
+  { id: 'claude_docs', label: 'Claude Docs', available: true, granted: true, category: 'public' },
+  { id: 'outlook', label: 'Outlook', available: false, granted: false, category: 'work_data' },
+  { id: 'calendar', label: 'Kalender', available: false, granted: false, category: 'work_data' },
+  { id: 'jira', label: 'Jira', available: true, granted: false, category: 'work_data' },
+  { id: 'confluence', label: 'Confluence', available: true, granted: false, category: 'work_data' },
+];
+/** One open invitation as the admin list shows it (InvitationSummary in backend/app/schemas.py). */
+export const INVITATION = {
+  id: '00000000-0000-0000-0000-000000000010',
+  email: 'neu@example.com',
+  createdAt: '2026-12-09T10:00:00Z',
+  expiresAt: '2026-12-16T10:00:00Z',
+};
+
+/** Sample token from an invitation or reset link (20 to 128 characters, like Token in schemas.py). */
+export const VALID_TOKEN = 'gueltiger-token-0123456789abcdef';
+
+/** Invitation token whose address already has an account: check answers 200, accept 409 (AGALL-112). */
+export const TAKEN_TOKEN = 'konto-existiert-0123456789abcdef';
+
+/** The only tokens the mock knows; any other token counts as unknown, used, revoked or expired. */
+const INVITATION_TOKENS = [VALID_TOKEN, TAKEN_TOKEN];
+
+const INVALID_INVITATION = [
+  404,
+  { detail: 'Dieser Einladungslink ist ungültig oder abgelaufen. Bitte frag nach einer neuen Einladung.' },
+];
+
+/** Address whose reset requests the mock treats as over the limit (3 per hour in the backend): 429 (AGALL-113). */
+export const RATE_LIMITED_EMAIL = 'zu-oft@example.com';
+
+const INVALID_RESET = [
+  404,
+  { detail: 'Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an.' },
+];
+
+const NOT_LOGGED_IN = [401, { detail: 'Nicht angemeldet.' }];
+const WRONG_PASSWORD = [400, { detail: 'Dein aktuelles Passwort stimmt nicht.' }];
+const WRONG_DELETE_PASSWORD = [400, { detail: 'Dein Passwort stimmt nicht.' }];
+/** The mock's only admin is the logged-in one (ADMIN_USER is not an admin), so an admin is always the last one. */
+const LAST_ADMIN = [
+  409,
+  {
+    detail:
+      'Du bist der letzte Admin. Gib erst einer anderen Person die Admin-Rolle, dann kannst du dein Konto löschen.',
+  },
+];
+const NOT_ADMIN = [403, { detail: 'Nur für Admins.' }];
+
+/** The /api/me answer for the session: ME with the session's admin role and the account from an accepted link. */
+const meOf = (session) => ({ ...ME, ...session.account, isAdmin: session.isAdmin });
+
+/** Answer POST /api/auth/invitations/accept like the backend: log in a new, not onboarded account or 404/409. */
+function acceptInvitation(session, body) {
+  if (!INVITATION_TOKENS.includes(body?.token)) return INVALID_INVITATION;
+  if (body.token === TAKEN_TOKEN) return [409, { detail: 'Für diese Adresse gibt es schon ein Konto. Melde dich an.' }];
+  Object.assign(session, {
+    loggedIn: true,
+    isAdmin: false,
+    account: { email: INVITATION.email, name: body.name, onboarded: false },
+  });
+  return [201, meOf(session)];
+}
+
+/** 401 if logged out, 403 if not an admin, otherwise the result of `answer()`. */
+const asAdmin = (session, answer) => {
+  if (!session.loggedIn) return NOT_LOGGED_IN;
+  return session.isAdmin ? answer() : NOT_ADMIN;
+};
+
+/** A 422 answer in FastAPI's shape for a request body field at `field`. */
+const invalid = (field, msg) => [422, { detail: [{ loc: ['body', field], msg, type: 'value_error' }] }];
+
+/** Domain the mock lets admins invite, like INVITE_DOMAINS=example.com in the backend. */
+export const INVITE_DOMAIN = 'example.com';
+
+/** Answer POST /api/admin/invitations like the backend: 409 for an existing account, 400 for another domain. */
+const inviteByEmail = (email) => {
+  if (email === ME.email || email === ADMIN_USER.email) {
+    return [409, { detail: 'Für diese Adresse gibt es schon ein Konto.' }];
+  }
+  if (!email?.endsWith(`@${INVITE_DOMAIN}`)) {
+    return [400, { detail: 'Diese Adresse liegt nicht in einer erlaubten Domain.' }];
+  }
+  return [201, { ...INVITATION, email }];
+};
+
+/**
+ * Answer an AdminUserUpdate body like the backend: 422 if the body is not a JSON object, for an explicit null or a
+ * source that is not work data, otherwise ADMIN_USER with the set fields applied (grants de-duplicated and sorted;
+ * unknown keys ignored).
+ */
+function updateAdminUser(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    // jsonBody() returns null for a missing body as well as for JSON null; FastAPI says 'missing' for the first.
+    const type = body == null ? 'missing' : 'model_attributes_type';
+    return [422, { detail: [{ loc: ['body'], msg: 'Die Anfrage muss ein JSON-Objekt enthalten.', type }] }];
+  }
+  const user = { ...ADMIN_USER };
+  if (body?.isAdmin !== undefined) {
+    if (typeof body.isAdmin !== 'boolean') return invalid('isAdmin', 'isAdmin muss true oder false sein.');
+    user.isAdmin = body.isAdmin;
+  }
+  if (body?.grantedServices !== undefined) {
+    const services = body.grantedServices;
+    if (!Array.isArray(services) || !services.every((id) => WORK_DATA_SERVICES.includes(id))) {
+      return invalid('grantedServices', 'grantedServices darf nur Arbeitsdaten-Dienste enthalten.');
+    }
+    user.grantedServices = [...new Set(services)].sort();
+  }
+  return [200, user];
+}
 
 const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [], news: [] };
 
-/** Route all /api calls of `page` to fixed answers; `password` is the only accepted login password. */
-export async function mockApi(page, { password = 'sehr-geheim-123' } = {}) {
-  let loggedIn = false;
+/**
+ * Every mocked endpoint: method, path as in backend/openapi.json (templates like `{id}` allowed) and
+ * `handle({ session, body, password })`, which returns `[status, json]` and may change `session`
+ * (`{ loggedIn, isAdmin, account, password, deleted }`; `session.password` is set once the password was changed,
+ * `session.deleted` once the account was deleted).
+ * e2e/contract.spec.js validates every entry against backend/openapi.json.
+ */
+export const MOCK_ROUTES = [
+  {
+    method: 'GET',
+    path: '/api/me',
+    handle: ({ session }) => (session.loggedIn ? [200, meOf(session)] : NOT_LOGGED_IN),
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/login',
+    handle: ({ session, body, password }) => {
+      if (session.deleted || body?.password !== (session.password ?? password)) {
+        return [401, { detail: 'E-Mail oder Passwort ist falsch.' }];
+      }
+      session.loggedIn = true;
+      return [200, meOf(session)];
+    },
+  },
+  { method: 'GET', path: '/api/insights', handle: () => [200, INSIGHTS] },
+  {
+    method: 'GET',
+    path: '/api/services',
+    handle: ({ session }) => (session.loggedIn ? [200, SERVICES] : NOT_LOGGED_IN),
+  },
+  {
+    method: 'GET',
+    path: '/api/conversations',
+    handle: ({ session }) => (session.loggedIn ? [200, []] : NOT_LOGGED_IN),
+  },
+  {
+    method: 'GET',
+    path: '/api/admin/users',
+    handle: ({ session }) => asAdmin(session, () => [200, [ADMIN_USER]]),
+  },
+  {
+    method: 'PATCH',
+    path: '/api/admin/users/{user_id}',
+    handle: ({ session, body }) => asAdmin(session, () => updateAdminUser(body)),
+  },
+  // Invitations (AGALL-111), invitation links (AGALL-112) and password reset (AGALL-113) are live in the backend.
+  // The account endpoints (AGALL-109) answer 501 until AGALL-114 and AGALL-115; the mock already answers like them.
+  {
+    method: 'GET',
+    path: '/api/admin/invitations',
+    handle: ({ session }) => asAdmin(session, () => [200, [INVITATION]]),
+  },
+  {
+    method: 'POST',
+    path: '/api/admin/invitations',
+    handle: ({ session, body }) => asAdmin(session, () => inviteByEmail(body?.email)),
+  },
+  {
+    method: 'POST',
+    path: '/api/admin/invitations/{invitation_id}/resend',
+    handle: ({ session }) => asAdmin(session, () => [200, INVITATION]),
+  },
+  {
+    method: 'DELETE',
+    path: '/api/admin/invitations/{invitation_id}',
+    handle: ({ session }) => asAdmin(session, () => [204]),
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/invitations/check',
+    handle: ({ body }) =>
+      INVITATION_TOKENS.includes(body?.token)
+        ? [200, { email: INVITATION.email, expiresAt: INVITATION.expiresAt }]
+        : INVALID_INVITATION,
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/invitations/accept',
+    handle: ({ session, body }) => acceptInvitation(session, body),
+  },
+  // FastAPI sends the body null with 202 (the endpoint returns None).
+  {
+    method: 'POST',
+    path: '/api/auth/password-reset',
+    handle: ({ body }) =>
+      body?.email === RATE_LIMITED_EMAIL
+        ? [429, { detail: 'Zu viele Anfragen. Bitte versuch es später noch einmal.' }]
+        : [202, null],
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/password-reset/confirm',
+    handle: ({ session, body }) => {
+      if (body?.token !== VALID_TOKEN) return INVALID_RESET;
+      session.loggedIn = false; // the backend ends every session of the account
+      return [204];
+    },
+  },
+  {
+    method: 'POST',
+    path: '/api/me/password',
+    handle: ({ session, body, password }) => {
+      if (!session.loggedIn) return NOT_LOGGED_IN;
+      if (body?.currentPassword !== (session.password ?? password)) return WRONG_PASSWORD;
+      session.password = body.newPassword; // other devices end; this session stays logged in
+      return [204];
+    },
+  },
+  {
+    method: 'POST',
+    path: '/api/me/delete',
+    handle: ({ session, body, password }) => {
+      if (!session.loggedIn) return NOT_LOGGED_IN;
+      if (body?.password !== (session.password ?? password)) return WRONG_DELETE_PASSWORD;
+      if (session.isAdmin) return LAST_ADMIN;
+      Object.assign(session, { loggedIn: false, deleted: true });
+      return [204];
+    },
+  },
+];
+
+/** True if `path` fits the OpenAPI path `template` (each `{param}` matches one path segment). */
+export function matchesTemplate(template, path) {
+  const pattern = template.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{[^/}]+\}/g, '[^/]+');
+  return new RegExp(`^${pattern}$`).test(path);
+}
+
+/** The route table entry for `method` and `path`, or undefined if it is not mocked. */
+export const findRoute = (method, path) =>
+  MOCK_ROUTES.find((entry) => entry.method === method && matchesTemplate(entry.path, path));
+
+/** The JSON body of a request, or null if it has none or it is not JSON (multipart, plain text). */
+function jsonBody(request) {
+  try {
+    return request.postDataJSON();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Route all /api calls of `page` to the route table; `password` is the only accepted login password,
+ * `isAdmin` the role of the logged-in user. Returns the session, so a test can end it like another device would.
+ */
+export async function mockApi(page, { password = 'sehr-geheim-123', isAdmin = false } = {}) {
+  const session = { loggedIn: false, isAdmin };
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    const json = (status, body) => route.fulfill({ status, json: body });
-
-    if (path === '/api/me') return loggedIn ? json(200, ME) : json(401, { detail: 'Nicht angemeldet.' });
-    if (path === '/api/auth/login') {
-      if (request.postDataJSON().password !== password) {
-        return json(401, { detail: 'E-Mail oder Passwort ist falsch.' });
-      }
-      loggedIn = true;
-      return json(200, ME);
+    const entry = findRoute(request.method(), path);
+    if (!entry) {
+      return route.fulfill({ status: 404, json: { detail: `Not mocked: ${request.method()} ${path}` } });
     }
-    if (path === '/api/insights') return json(200, INSIGHTS);
-    if (path === '/api/services' || path === '/api/conversations') return json(200, []);
-    return json(404, { detail: `Not mocked: ${request.method()} ${path}` });
+    const [status, json] = entry.handle({ session, body: jsonBody(request), password });
+    return route.fulfill({ status, json });
   });
+  return session;
 }

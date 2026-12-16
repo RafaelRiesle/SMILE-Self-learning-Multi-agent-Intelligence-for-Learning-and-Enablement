@@ -1,41 +1,66 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { getInsights } from '@/services/smileApi';
 
 const POLL_MS = 5_000;
-const MAX_POLLS = 24; // höchstens 2 Minuten nachfragen, solange das Backend aktualisiert
+const MAX_POLLS = 24; // poll for at most 2 minutes while the backend is refreshing
 
 /**
- * Live-Überblick aus Artificial Analysis für die Home-Seite.
- * Liefert null, solange nichts da ist – die Abschnitte zeigen dann ihre Beispieldaten.
+ * One shared store for all Home modules that need insights: the first subscriber starts the request
+ * (and polling), later subscribers reuse it, so the page fetches /api/insights only once.
+ * When the last subscriber leaves, the store resets so the next visit loads fresh data.
+ */
+let insights = null;
+let generation = 0; // bumped on reset so responses of an earlier visit are ignored
+let running = false;
+let polls = 0;
+let pollTimer;
+let resetTimer;
+const listeners = new Set();
+
+async function load(gen) {
+  try {
+    const data = await getInsights();
+    if (gen !== generation) return;
+    insights = data;
+    listeners.forEach((listener) => listener());
+    if (data.status === 'refreshing' && polls < MAX_POLLS) {
+      polls += 1;
+      pollTimer = setTimeout(() => load(gen), POLL_MS);
+    }
+  } catch {
+    /* without live data the modules keep showing their sample data */
+  }
+}
+
+function reset() {
+  if (listeners.size > 0) return;
+  generation += 1;
+  running = false;
+  polls = 0;
+  insights = null;
+  clearTimeout(pollTimer);
+}
+
+function subscribe(listener) {
+  listeners.add(listener);
+  clearTimeout(resetTimer);
+  if (!running) {
+    running = true;
+    load(generation);
+  }
+  return () => {
+    listeners.delete(listener);
+    // Deferred so StrictMode's unmount/remount in dev (and modules mounting in one render) keep the request.
+    if (listeners.size === 0) resetTimer = setTimeout(reset, 0);
+  };
+}
+
+const getSnapshot = () => insights;
+
+/**
+ * Live overview from Artificial Analysis for the Home modules.
+ * Returns null while nothing is there; the modules then show their sample data.
  */
 export default function useInsights() {
-  const [insights, setInsights] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let timer;
-    let polls = 0;
-
-    const load = async () => {
-      try {
-        const data = await getInsights();
-        if (cancelled) return;
-        setInsights(data);
-        if (data.status === 'refreshing' && polls < MAX_POLLS) {
-          polls += 1;
-          timer = setTimeout(load, POLL_MS);
-        }
-      } catch {
-        /* ohne Live-Daten bleiben die Beispieldaten stehen */
-      }
-    };
-    load();
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, []);
-
-  return insights;
+  return useSyncExternalStore(subscribe, getSnapshot);
 }

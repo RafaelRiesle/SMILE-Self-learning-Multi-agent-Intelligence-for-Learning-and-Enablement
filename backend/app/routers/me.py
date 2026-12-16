@@ -2,27 +2,40 @@
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..access import Access, ServiceAccess
+from ..account_deletion import AccountDeletion
+from ..admin import LastAdminError
 from ..db import DbSession
+from ..mail import MailerDep, MailError
 from ..models import Conversation, MethodApplication, User, UserService
+from ..password_change import PasswordChange, WrongPasswordError
 from ..schemas import (
+    AccountDeleteRequest,
     MeResponse,
     MethodAppliedRequest,
     MethodAppliedResponse,
     MeUpdate,
     NotificationSettings,
+    PasswordChangeRequest,
 )
-from ..security import CurrentUser
+from ..security import CurrentUser, clear_session_cookie
 from ..settings import Settings
 from ..stats import applied_this_week
 
 router = APIRouter(prefix='/api', tags=['me'])
+WRONG_PASSWORD = 'Dein aktuelles Passwort stimmt nicht.'
+WRONG_DELETE_PASSWORD = 'Dein Passwort stimmt nicht.'
+LAST_ADMIN = (
+    'Du bist der letzte Admin. Gib erst einer anderen Person die Admin-Rolle, dann kannst du dein Konto löschen.'
+)
 
 
-async def build_me(db: AsyncSession, user: User, settings: Settings) -> MeResponse:
+async def build_me(db: AsyncSession, user: User, settings: Settings, access: ServiceAccess) -> MeResponse:
+    """Build the /api/me answer for `user` from the database."""
     return MeResponse(
         id=user.id,
         email=user.email,
@@ -36,18 +49,34 @@ async def build_me(db: AsyncSession, user: User, settings: Settings) -> MeRespon
             rhythm=user.notification_rhythm,
             detail=user.notification_detail,
         ),
-        enabled_services=user.enabled_services,
+        # Only usable sources, so the frontend never resends a source switched on before grants existed.
+        enabled_services=access.usable(user),
         applied_methods_this_week=await applied_this_week(db, user.id, settings.timezone),
+        is_admin=user.is_admin,
     )
 
 
 @router.get('/me', response_model=MeResponse)
-async def get_me(request: Request, user: CurrentUser, db: DbSession):
-    return await build_me(db, user, request.app.state.settings)
+async def get_me(access: Access, request: Request, user: CurrentUser, db: DbSession) -> MeResponse:
+    """Return the current user's profile, settings and usable data sources."""
+    return await build_me(db, user, request.app.state.settings, access)
 
 
-@router.patch('/me', response_model=MeResponse)
-async def update_me(body: MeUpdate, request: Request, user: CurrentUser, db: DbSession):
+@router.patch(
+    '/me',
+    response_model=MeResponse,
+    responses={403: {'description': 'A work data source in enabledServices has no admin grant; nothing was changed.'}},
+)
+async def update_me(access: Access, body: MeUpdate, request: Request, user: CurrentUser, db: DbSession) -> MeResponse:
+    """Change only the fields that are set; work data sources can only be switched on with an admin's grant."""
+    if body.enabled_services is not None:
+        # Lock the row like UserAdministration does and re-read both collections, so a grant revoked or a
+        # service saved meanwhile is seen: the replace below diffs against what is loaded.
+        await db.execute(select(User.id).where(User.id == user.id).with_for_update())
+        await db.refresh(user, ['services', 'grants'])
+        missing = access.ungranted(user, body.enabled_services)
+        if missing:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, access.missing_grant_message(missing))
     if body.name is not None:
         user.name = ' '.join(body.name.split()) or user.name
     for field in ('position', 'answer_style', 'update_day'):
@@ -71,8 +100,8 @@ async def update_me(body: MeUpdate, request: Request, user: CurrentUser, db: DbS
         user.services = [UserService(service_id=sid) for sid in dict.fromkeys(body.enabled_services)]
 
     await db.commit()
-    await db.refresh(user, ['services'])
-    return await build_me(db, user, request.app.state.settings)
+    await db.refresh(user, ['services', 'grants'])
+    return await build_me(db, user, request.app.state.settings, access)
 
 
 @router.post('/methods/applied', response_model=MethodAppliedResponse, status_code=status.HTTP_201_CREATED)
@@ -92,3 +121,64 @@ async def method_applied(body: MethodAppliedRequest, request: Request, user: Cur
     await db.commit()
     count = await applied_this_week(db, user.id, request.app.state.settings.timezone)
     return MethodAppliedResponse(applied_methods_this_week=count)
+
+
+@router.post(
+    '/me/password',
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        400: {'description': f'The current password is wrong; nothing was changed ("{WRONG_PASSWORD}").'},
+        429: {'description': 'Too many wrong passwords for this account; shares the lock with the login.'},
+    },
+)
+async def change_password(body: PasswordChangeRequest, request: Request, user: CurrentUser, db: DbSession) -> None:
+    """Change the password after checking the current one; log out all other sessions, keep this one."""
+    # Shares the login's lock, so an open session cannot be used to guess the password faster than the login.
+    limiter = request.app.state.login_limiter
+    limiter.check(user.email)
+    token = request.cookies[request.app.state.settings.cookie_name]
+    try:
+        await PasswordChange(db).change(user, token, body.current_password, body.new_password)
+    except WrongPasswordError:
+        limiter.fail(user.email)
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, WRONG_PASSWORD) from None
+    await db.commit()
+    limiter.reset(user.email)
+
+
+@router.post(
+    '/me/delete',
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        400: {'description': f'The password is wrong; nothing was deleted ("{WRONG_DELETE_PASSWORD}").'},
+        409: {'description': 'The account is the last admin; nothing was deleted.'},
+        429: {'description': 'Too many wrong passwords for this account; shares the lock with the login.'},
+    },
+)
+async def delete_account(
+    body: AccountDeleteRequest,
+    request: Request,
+    response: Response,
+    user: CurrentUser,
+    db: DbSession,
+    mailer: MailerDep,
+) -> None:
+    """Delete the own account and all its data after checking the password, log out and confirm by mail."""
+    # Shares the login's lock, so an open session cannot be used to guess the password faster than the login.
+    limiter = request.app.state.login_limiter
+    limiter.check(user.email)
+    deletion = AccountDeletion(db, mailer)
+    try:
+        deleted = await deletion.delete(user, body.password)
+    except WrongPasswordError:
+        limiter.fail(user.email)
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, WRONG_DELETE_PASSWORD) from None
+    except LastAdminError:
+        raise HTTPException(status.HTTP_409_CONFLICT, LAST_ADMIN) from None
+    await db.commit()
+    limiter.reset(deleted.email)
+    clear_session_cookie(response, request.app.state.settings)
+    try:
+        await deletion.confirm(deleted)
+    except MailError:
+        pass  # The account is gone either way; SmtpMailer has already logged the error type.

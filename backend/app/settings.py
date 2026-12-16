@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # .env liegt im Projektordner – unabhängig davon, aus welchem Ordner gestartet wird
@@ -39,6 +40,33 @@ class Settings(BaseSettings):
     insights_timeout: float = 300.0
     # Beim Start sofort im Hintergrund abrufen, wenn kein aktueller Stand gespeichert ist
     insights_refresh_on_startup: bool = True
+
+    # Public address of the app; links in mails (invitation, password reset) are built from it.
+    public_url: str = 'http://localhost:5173'
+
+    # Mail sending (ADR 0004): Brevo in production, Mailpit locally and on staging.
+    # Defaults point to a local Mailpit, so a missing configuration never sends a real mail.
+    smtp_host: str = 'localhost'
+    smtp_port: int = 1025
+    smtp_user: str = ''
+    # SecretStr keeps the password out of repr() and logs; read it only with get_secret_value().
+    smtp_password: SecretStr = SecretStr('')
+    smtp_starttls: bool = False
+    smtp_timeout: float = 10.0
+    mail_from: str = 'smile <noreply@smile-team.online>'
+    # Email domains admins may invite (comma-separated); empty means nobody can be invited.
+    invite_domains: str = ''
+
+    @field_validator('public_url')
+    @classmethod
+    def strip_trailing_slash(cls, v: str) -> str:
+        """Drop a trailing slash so links can be built as f'{public_url}/path'."""
+        return v.rstrip('/')
+
+    @property
+    def invite_domain_list(self) -> list[str]:
+        """Return the allowed invitation domains, lowercased and without blanks."""
+        return [d.strip().lower() for d in self.invite_domains.split(',') if d.strip()]
 
     @property
     def allowed_origins(self) -> list[str]:

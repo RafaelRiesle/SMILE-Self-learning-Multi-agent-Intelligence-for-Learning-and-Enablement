@@ -1,0 +1,13 @@
+/* Week cards side by side: AI compass and weekly update */
+
+.weekRow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-16);
+}
+
+@media (max-width: 1100px) {
+  .weekRow {
+    flex-direction: column;
+  }
+}

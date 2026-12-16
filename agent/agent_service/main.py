@@ -4,7 +4,7 @@ Agent-Service: führt PydanticAI-Runs aus und hält die MCP-Verbindungen.
 Nur intern erreichbar (Docker-Netz), Aufrufer ist ausschließlich das Backend:
   POST /run        Prompt + Profil + Dienste + Verlauf  ->  Antwort + neue Verlaufs-Nachrichten
   POST /insights   Home-Überblick aus Artificial Analysis (Modelle je Einsatzzweck + Meldungen)
-  GET  /services   welche MCP-Dienste konfiguriert und erreichbar sind
+  GET  /services   welche MCP-Dienste es gibt, ob sie erreichbar sind und ihre Kategorie (ADR 0003)
   GET  /health
 
 Der Service ist zustandslos: Verläufe speichert das Backend in PostgreSQL.
@@ -23,9 +23,10 @@ from pydantic_ai.messages import ModelMessagesTypeAdapter
 
 from .agents.insights import INSIGHTS_PROMPT, InsightsAgent
 from .agents.smile import SmileAgent, SmileDeps
+from .catalog import SERVICE_CATALOG
 from .errors import model_error_message
 from .insights import InsightsResult, sanitize
-from .mcp_registry import SERVICE_NAMES, McpRegistry, build_registry
+from .mcp_registry import McpRegistry, build_registry
 from .schemas import RunRequest, RunResponse, ServiceInfo
 from .settings import Settings, get_settings
 
@@ -72,7 +73,10 @@ def create_app(
     @app.get('/services', response_model=list[ServiceInfo], dependencies=authorized)
     async def services(request: Request) -> list[ServiceInfo]:
         available = set(request.app.state.registry.available)
-        return [ServiceInfo(id=sid, label=label, available=sid in available) for sid, label in SERVICE_NAMES.items()]
+        return [
+            ServiceInfo(id=spec.id, label=spec.name, available=spec.id in available, category=spec.category)
+            for spec in SERVICE_CATALOG
+        ]
 
     @app.post('/run', response_model=RunResponse, dependencies=authorized)
     async def run(body: RunRequest, request: Request):

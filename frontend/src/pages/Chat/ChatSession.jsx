@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { deleteConversation, getConversation, sendChatMessage } from '@/services/smileApi';
+import { deleteConversation, getConversation, getServices, sendChatMessage } from '@/services/smileApi';
 import { CHAT_SCENARIOS } from '@/data/chatScenarios';
 import Button from '@/components/ui/Button';
 import ChatWelcome from './parts/ChatWelcome';
@@ -33,7 +33,21 @@ export default function ChatSession({ scenario: scenarioProp, conversationId: in
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [appliedMethods, setAppliedMethods] = useState([]); // bereits markierte Methoden (aus der DB)
+  const [serviceLabels, setServiceLabels] = useState({}); // id -> name from GET /api/services, for „Verbundene Quellen"
   const historyRef = useRef(null);
+
+  // Only names; if the list cannot be loaded, an answer shows the source ids instead.
+  useEffect(() => {
+    let cancelled = false;
+    getServices()
+      .then((list) => {
+        if (!cancelled && list) setServiceLabels(Object.fromEntries(list.map((s) => [s.id, s.label])));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Gespeichertes Gespräch laden
   useEffect(() => {
@@ -125,7 +139,15 @@ export default function ChatSession({ scenario: scenarioProp, conversationId: in
                 case 'recommendation':
                   return <Recommendation key={msg.id} scenario={msg.scenario} conversationId={conversationId} appliedMethods={appliedMethods} />;
                 default:
-                  return <SmileReply key={msg.id} {...msg} conversationId={conversationId} appliedMethods={appliedMethods} />;
+                    return (
+                    <SmileReply
+                      key={msg.id}
+                      {...msg}
+                      conversationId={conversationId}
+                      appliedMethods={appliedMethods}
+                      serviceLabels={serviceLabels}
+                    />
+                  );
               }
             })}
             {pending && <PendingReply />}
