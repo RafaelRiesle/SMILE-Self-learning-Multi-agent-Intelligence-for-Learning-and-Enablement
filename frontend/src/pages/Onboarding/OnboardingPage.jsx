@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSmile } from '@/context/SmileContext';
-import { ROUTES } from '@/routes';
+import { ROUTES, settingsSection } from '@/routes';
 import { ANSWER_STYLES, POSITIONS, UPDATE_DAYS, labelOf } from '@/data/profileOptions';
 import PageHeader from '@/components/layout/PageHeader';
 import ChoiceButton from '@/components/ui/ChoiceButton';
@@ -70,7 +70,7 @@ export default function OnboardingPage() {
           steps={STEPS}
           profile={profile}
           onGoHome={() => finish(ROUTES.home)}
-          onShowProfile={() => finish(ROUTES.profile)}
+          onShowProfile={() => finish(settingsSection('ueber-dich'))}
           error={error}
         />
       </>

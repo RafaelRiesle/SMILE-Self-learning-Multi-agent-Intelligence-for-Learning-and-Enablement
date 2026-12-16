@@ -1,0 +1,40 @@
+/* Connected services */
+.services {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.servicesHeading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.serviceList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.serviceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 52px;
+  padding: var(--space-8) var(--space-16);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-6);
+}
+
+.serviceLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-12);
+}
+
+.servicesError {
+  min-height: 18px;
+}

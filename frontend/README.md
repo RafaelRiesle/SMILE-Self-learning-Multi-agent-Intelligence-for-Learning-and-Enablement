@@ -25,8 +25,10 @@ UI texts are German; labels in quotes are shown as they appear in the app.
    News (see "Home modules").
 4. **Chat** (`/chat`): starts with **"Deine letzten Gespräche"**. A new conversation gets the URL
    `/chat/verlauf/<id>`, so it can be linked and survives a reload. Conversations can be deleted.
-5. **Profile** (`/profil`): details, connected services, account and **"Abmelden"** (sign out).
-6. **Notifications** (`/benachrichtigungen`): settings are saved to the account.
+5. **Profil & Einstellungen** (`/einstellungen/<section>`): sections "Über dich", "Impulse & Benachrichtigungen",
+   "Datenquellen", "Konto" and, for admins, "Verwaltung". Every change is saved at once ("Gespeichert"); the context
+   help on the right explains the setting under the mouse or keyboard focus. Texts live in `src/data/settingsItems.js`.
+   The old addresses `/profil` and `/benachrichtigungen` redirect to the matching section.
 
 Everyone sees only their own conversations. A login lasts 30 days (httpOnly cookie).
 
@@ -58,17 +60,16 @@ frontend/
     │   └── smileApi.js       # the only place with network code (auth, profile, chat, history)
     ├── data/                 # static content and select options
     ├── components/
-    │   ├── ui/               # Button, ArrowLink, ChoiceButton, TextField, SelectField, ToggleSwitch, Modal
+    │   ├── ui/               # Button, ArrowLink, ChoiceButton, TextField, ToggleSwitch, Modal, ComingSoon
     │   ├── layout/           # AppLayout, Sidebar, PageHeader, RouteGuards
     │   ├── smile/            # SmileMessage (avatar + yellow speech bubble)
-    │   └── dialogs/          # SelectDialog, DataSourcesDialog, NotificationPermissionDialog
+    │   └── dialogs/          # DataSourcesDialog, NotificationPermissionDialog
     └── pages/
         ├── Login/
         ├── Onboarding/
         ├── Home/modules/     # module registry, active list and the modules (week, impulse, models, news)
         ├── Chat/parts/       # welcome, messages, input field
-        ├── Profile/
-        └── Notifications/
+        └── Settings/         # "Profil & Einstellungen": SettingsPage, one *Section.jsx per section, context help
 ```
 
 **Conventions**
@@ -112,11 +113,10 @@ Figma frame names are kept as they are in Figma.
 | Home                                                | `pages/Home/HomePage.jsx` + `modules/`                  |
 | Chat                                                | `pages/Chat/parts/ChatWelcome.jsx`                      |
 | Chat · Kontexttipps                                 | `pages/Chat/ChatSession.jsx` + `parts/ChatMessages.jsx` |
-| Profil (Group 1)                                    | `pages/Profile/ProfilePage.jsx`                         |
-| Verbundene Services                                 | `pages/Profile/ConnectedServices.jsx`                   |
-| Profilauswahl · Position/Antwortstil/Update-Tag     | `components/dialogs/SelectDialog.jsx`                   |
+| Profil & Einstellungen                              | `pages/Settings/SettingsPage.jsx` + `*Section.jsx`      |
+| Verbundene Services                                 | `pages/Settings/ConnectedServices.jsx`                  |
 | Datenquellen · Nur lesender Zugriff                 | `components/dialogs/DataSourcesDialog.jsx`              |
-| Benachrichtigungen                                  | `pages/Notifications/NotificationsPage.jsx`             |
+| Benachrichtigungen                                  | `pages/Settings/NotificationsSection.jsx`               |
 | Benachrichtigungen · Erlaubnis                      | `components/dialogs/NotificationPermissionDialog.jsx`   |
 | Seitenleiste                                        | `components/layout/Sidebar.jsx`                         |
 

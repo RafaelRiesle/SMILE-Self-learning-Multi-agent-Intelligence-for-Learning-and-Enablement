@@ -3,8 +3,6 @@
   flex-direction: column;
   gap: var(--space-12);
   max-width: 632px;
-  padding-bottom: var(--space-16);
-  border-bottom: 1px solid var(--color-line-strong);
 }
 
 .heading {
@@ -23,4 +21,19 @@
   flex-direction: column;
   gap: var(--space-16);
   width: 100%;
+}
+
+.confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  cursor: pointer;
+}
+
+.confirm input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--color-akzent);
 }

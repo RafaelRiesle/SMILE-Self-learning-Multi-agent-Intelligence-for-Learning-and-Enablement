@@ -2,15 +2,15 @@ import { useEffect, useId, useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
 import { getServices } from '@/services/smileApi';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
-import styles from './ProfilePage.module.css';
+import styles from './ConnectedServices.module.css';
 
 /**
  * Figma: „Verbundene Services".
  * The switches come from GET /api/services (the agent's service catalog), so a new data source needs no frontend
  * change. Work data sources stay locked until the service list confirms an admin granted them.
- * `reloadKey` reloads the service list when it changes (e.g. after an admin changed the own grants).
+ * `onSaved` runs after a switch change was saved.
  */
-export default function ConnectedServices({ reloadKey = 0 }) {
+export default function ConnectedServices({ onSaved }) {
   const { services, toggleService, reloadMe } = useSmile();
   const hintId = useId();
   const [serviceList, setServiceList] = useState(null); // last loaded GET /api/services answer; null = none yet
@@ -18,11 +18,6 @@ export default function ConnectedServices({ reloadKey = 0 }) {
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
   const [pending, setPending] = useState(false); // a toggle is in flight; each PATCH sends the whole list
-
-  // Own grants changed elsewhere (e.g. the user management): an earlier toggle error no longer applies.
-  useEffect(() => {
-    setError('');
-  }, [reloadKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,13 +34,14 @@ export default function ConnectedServices({ reloadKey = 0 }) {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, ownReload]);
+  }, [ownReload]);
 
   const handleToggle = async (id) => {
     setError('');
     setPending(true);
     try {
       await toggleService(id);
+      onSaved?.();
     } catch (err) {
       setError(err.message);
       // 403: a grant was revoked meanwhile; reload so the switch locks.

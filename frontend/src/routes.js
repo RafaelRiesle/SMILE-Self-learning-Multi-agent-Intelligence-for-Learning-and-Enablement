@@ -7,9 +7,14 @@ export const ROUTES = {
   onboarding: '/einrichtung',
   home: '/',
   chat: '/chat',
-  profile: '/profil',
-  notifications: '/benachrichtigungen',
+  settings: '/einstellungen',
+  // Old addresses from before AGALL-136; they redirect to the matching settings section.
+  legacyProfile: '/profil',
+  legacyNotifications: '/benachrichtigungen',
 };
+
+/** Section of the page "Profil & Einstellungen" (IDs in src/data/settingsItems.js). */
+export const settingsSection = (sectionId) => `${ROUTES.settings}/${sectionId}`;
 
 /** Neues Gespräch zu einem Beispiel-Anlass (mail | termin) */
 export const chatWithScenario = (scenarioId) => `${ROUTES.chat}/${scenarioId}`;

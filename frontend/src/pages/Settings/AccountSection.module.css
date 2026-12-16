@@ -1,0 +1,11 @@
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.logout {
+  align-self: flex-start;
+  width: 140px;
+  margin-top: var(--space-12);
+}

@@ -1,5 +1,5 @@
 import { useSmile } from '@/context/SmileContext';
-import { ROUTES } from '@/routes';
+import { settingsSection } from '@/routes';
 import { updateDayLabel } from '@/data/profileOptions';
 import ArrowLink from '@/components/ui/ArrowLink';
 import styles from '../HomePage.module.css';
@@ -16,7 +16,7 @@ export default function WeeklyUpdateCard() {
         <span className="t-heading c-ink">{updateDayLabel(profile.updateDay) || 'Montag'}</span>
       </div>
       <p className="t-small c-muted">Aktuelle KI-Tipps, passend zu deinem Profil.</p>
-      <ArrowLink to={ROUTES.profile}>Im Profil anpassen</ArrowLink>
+      <ArrowLink to={settingsSection('benachrichtigungen')}>In den Einstellungen anpassen</ArrowLink>
     </section>
   );
 }

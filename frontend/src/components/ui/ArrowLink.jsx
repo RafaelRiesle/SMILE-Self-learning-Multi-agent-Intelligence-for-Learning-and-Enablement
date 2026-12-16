@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import styles from './ArrowLink.module.css';
 
 /**
- * Textlink mit Pfeil, z. B. „Im Profil anpassen  →" oder „Modelldaten ansehen  ↗".
+ * Textlink mit Pfeil, z. B. „In den Einstellungen anpassen  →" oder „Modelldaten ansehen  ↗".
  * spread: Pfeil rechtsbündig (große Variante, z. B. „Tipp im Chat ansehen … →").
  * tone: "ink" | "akzent" | "muted"
  */

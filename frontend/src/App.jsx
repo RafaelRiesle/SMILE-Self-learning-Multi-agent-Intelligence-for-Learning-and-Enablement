@@ -9,9 +9,8 @@ import ResetPasswordPage from '@/pages/PasswordReset/ResetPasswordPage';
 import OnboardingPage from '@/pages/Onboarding/OnboardingPage';
 import HomePage from '@/pages/Home/HomePage';
 import ChatPage from '@/pages/Chat/ChatPage';
-import ProfilePage from '@/pages/Profile/ProfilePage';
-import NotificationsPage from '@/pages/Notifications/NotificationsPage';
-import { ROUTES } from '@/routes';
+import SettingsPage from '@/pages/Settings/SettingsPage';
+import { ROUTES, settingsSection } from '@/routes';
 
 export default function App() {
   return (
@@ -32,8 +31,13 @@ export default function App() {
             <Route path={ROUTES.chat} element={<ChatPage />} />
             <Route path={`${ROUTES.chat}/:scenarioId`} element={<ChatPage />} />
             <Route path={`${ROUTES.chat}/verlauf/:conversationId`} element={<ChatPage />} />
-            <Route path={ROUTES.profile} element={<ProfilePage />} />
-            <Route path={ROUTES.notifications} element={<NotificationsPage />} />
+            <Route path={ROUTES.settings} element={<Navigate to={settingsSection('ueber-dich')} replace />} />
+            <Route path={`${ROUTES.settings}/:sectionId`} element={<SettingsPage />} />
+            <Route path={ROUTES.legacyProfile} element={<Navigate to={settingsSection('ueber-dich')} replace />} />
+            <Route
+              path={ROUTES.legacyNotifications}
+              element={<Navigate to={settingsSection('benachrichtigungen')} replace />}
+            />
           </Route>
         </Route>
       </Route>

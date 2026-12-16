@@ -16,7 +16,7 @@ async function login(page, password) {
 async function openPasswordSection(page) {
   await login(page, OLD_PASSWORD);
   await expect(page).toHaveURL(/\/$/);
-  await page.goto('/profil');
+  await page.goto('/einstellungen/konto');
   const section = page.getByRole('region', { name: 'Passwort ändern' });
   await expect(section).toBeVisible();
   return section;

@@ -15,7 +15,7 @@ async function login(page) {
 async function openDeleteDialog(page) {
   await login(page);
   await expect(page).toHaveURL(/\/$/);
-  await page.goto('/profil');
+  await page.goto('/einstellungen/konto');
   const section = page.getByRole('region', { name: 'Konto löschen' });
   await section.getByRole('button', { name: 'Konto löschen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Konto wirklich löschen?' });
@@ -23,9 +23,10 @@ async function openDeleteDialog(page) {
   return dialog;
 }
 
-/** Enter `password` in the dialog and confirm. */
+/** Enter `password` in the dialog, confirm the warning and delete. */
 async function confirmDelete(dialog, password) {
   await dialog.getByLabel('Dein Passwort').fill(password);
+  await dialog.getByRole('checkbox', { name: /Ich habe verstanden/ }).check();
   await dialog.getByRole('button', { name: 'Endgültig löschen' }).click();
 }
 
@@ -47,7 +48,7 @@ test('delete account with wrong password shows hint and keeps the account', asyn
   await confirmDelete(dialog, 'falsch-falsch-1');
 
   await expect(dialog.getByRole('alert')).toHaveText('Dein Passwort stimmt nicht.');
-  await expect(page).toHaveURL(/\/profil$/);
+  await expect(page).toHaveURL(/\/einstellungen\/konto$/);
   expect(session.loggedIn).toBe(true);
 });
 
@@ -69,4 +70,16 @@ test('cancel closes the delete dialog without deleting', async ({ page }) => {
 
   await expect(dialog).toBeHidden();
   expect(session.deleted).toBeUndefined();
+});
+
+test('delete stays disabled until the warning is confirmed', async ({ page }) => {
+  await mockApi(page, { password: PASSWORD });
+  const dialog = await openDeleteDialog(page);
+  const confirm = dialog.getByRole('button', { name: 'Endgültig löschen' });
+
+  await dialog.getByLabel('Dein Passwort').fill(PASSWORD);
+  await expect(confirm).toBeDisabled();
+
+  await dialog.getByRole('checkbox', { name: /Ich habe verstanden/ }).check();
+  await expect(confirm).toBeEnabled();
 });

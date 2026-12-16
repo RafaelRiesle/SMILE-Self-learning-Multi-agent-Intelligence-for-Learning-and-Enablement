@@ -1,6 +1,6 @@
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSmile } from '@/context/SmileContext';
-import { ROUTES } from '@/routes';
+import { ROUTES, settingsSection } from '@/routes';
 
 import logoUrl from '@/assets/brand/smile-logo.svg';
 import logoCompactUrl from '@/assets/brand/smile-logo-compact.svg';
@@ -18,12 +18,18 @@ const MAIN_NAV = [
 
 const Icon = ({ src }) => <img src={src} alt="" width={20} height={20} className={styles.icon} />;
 
+const NOTIFICATIONS_SECTION = settingsSection('benachrichtigungen');
+
 /**
- * Seitenleiste mit Logo, Einklappen, Hauptnavigation, Benachrichtigungen und Profil.
+ * Seitenleiste mit Logo, Einklappen, Hauptnavigation, Benachrichtigungen und „Profil & Einstellungen".
+ * Beide unteren Einträge führen auf die Einstellungsseite; markiert ist der, dessen Bereich offen ist.
  * Während des Onboardings (variant="onboarding") ist sie nicht navigierbar.
  */
 export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
   const { name } = useSmile();
+  const { pathname } = useLocation();
+  const inNotifications = pathname === NOTIFICATIONS_SECTION;
+  const inSettings = pathname.startsWith(`${ROUTES.settings}/`) && !inNotifications;
   const onboarding = variant === 'onboarding';
   const navClass = ({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`;
 
@@ -72,14 +78,15 @@ export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
         <div className={styles.divider} />
 
         {!onboarding && (
-          <NavLink
-            to={ROUTES.notifications}
-            className={({ isActive }) => `${styles.bellItem} ${isActive ? styles.active : ''}`}
+          <Link
+            to={NOTIFICATIONS_SECTION}
+            className={`${styles.bellItem} ${inNotifications ? styles.active : ''}`}
+            aria-current={inNotifications ? 'page' : undefined}
             title="Benachrichtigungen"
           >
             <Icon src={bellIcon} />
             <span className={styles.text}>Benachrichtigungen</span>
-          </NavLink>
+          </Link>
         )}
 
         {onboarding ? (
@@ -88,14 +95,15 @@ export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
             <ProfileText name={name} subtitle="Einrichtung läuft" />
           </div>
         ) : (
-          <NavLink
-            to={ROUTES.profile}
-            className={({ isActive }) => `${styles.profileItem} ${isActive ? styles.activeProfile : ''}`}
-            title="Profil bearbeiten"
+          <Link
+            to={ROUTES.settings}
+            className={`${styles.profileItem} ${inSettings ? styles.activeProfile : ''}`}
+            aria-current={inSettings ? 'page' : undefined}
+            title="Profil & Einstellungen"
           >
             <Icon src={profileIcon} />
-            <ProfileText name={name} subtitle="Profil bearbeiten" />
-          </NavLink>
+            <ProfileText name={name} subtitle="Profil & Einstellungen" />
+          </Link>
         )}
       </div>
     </aside>

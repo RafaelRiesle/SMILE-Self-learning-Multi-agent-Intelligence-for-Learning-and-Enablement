@@ -9,7 +9,8 @@ import dialogStyles from '@/components/dialogs/Dialogs.module.css';
 import styles from './DeleteAccount.module.css';
 
 /**
- * Delete the own account at once and for good after a confirmation dialog with the password (AGALL-115).
+ * Delete the own account at once and for good after a confirmation dialog with the password (AGALL-115) and the
+ * confirmed warning (AGALL-136).
  * The backend deletes all data, ends every session and mails a confirmation; then the login page opens.
  */
 export default function DeleteAccount() {
@@ -19,6 +20,7 @@ export default function DeleteAccount() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
+  const [understood, setUnderstood] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
 
@@ -26,12 +28,13 @@ export default function DeleteAccount() {
     if (deleting) return;
     setOpen(false);
     setPassword('');
+    setUnderstood(false);
     setError('');
   }, [deleting]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!password || deleting) return;
+    if (!password || !understood || deleting) return;
     setDeleting(true);
     setError('');
     try {
@@ -80,6 +83,11 @@ export default function DeleteAccount() {
             }}
           />
 
+          <label className={`t-small c-ink ${styles.confirm}`}>
+            <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
+            Ich habe verstanden, dass mein Konto und alle Daten endgültig gelöscht werden.
+          </label>
+
           {error && (
             <p className="t-small c-danger" role="alert">
               {error}
@@ -87,7 +95,7 @@ export default function DeleteAccount() {
           )}
 
           <div className={dialogStyles.actions}>
-            <Button type="submit" className={dialogStyles.w228} disabled={!password || deleting}>
+            <Button type="submit" className={dialogStyles.w228} disabled={!password || !understood || deleting}>
               {deleting ? 'Wird gelöscht …' : 'Endgültig löschen'}
             </Button>
             <Button variant="secondary" className={dialogStyles.w180} onClick={close} disabled={deleting}>

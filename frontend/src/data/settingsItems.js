@@ -1,0 +1,115 @@
+/**
+ * Texts of the page "Profil & Einstellungen": sections (left navigation) and one entry per setting.
+ * `label` names the setting, `plain` (optional) explains it in one line below it, `why` and `effect` fill the context help
+ * ("Warum fragt SMILE das?" / "Was ändert sich?"). Option IDs and labels stay in profileOptions.js and
+ * notificationOptions.js.
+ */
+
+export const SETTINGS_SECTIONS = [
+  {
+    id: 'ueber-dich',
+    label: 'Über dich',
+    intro: 'Deine Angaben, damit Antworten und Beispiele zu deinem Arbeitsalltag passen.',
+    items: ['name', 'position', 'answerStyle'],
+  },
+  {
+    id: 'benachrichtigungen',
+    label: 'Impulse & Benachrichtigungen',
+    intro: 'Du steuerst, wann und wie ausführlich SMILE dir neue Möglichkeiten zeigt.',
+    items: ['notificationsAllowed', 'rhythm', 'detail', 'updateDay'],
+  },
+  {
+    id: 'datenquellen',
+    label: 'Datenquellen',
+    intro: 'Welche Dienste SMILE lesend als Kontext nutzen darf.',
+    items: ['dataSources'],
+  },
+  {
+    id: 'konto',
+    label: 'Konto',
+    intro: 'Anmeldung, Passwort und dein Konto bei SMILE.',
+    items: ['account', 'password', 'deleteAccount'],
+  },
+  {
+    id: 'verwaltung',
+    label: 'Verwaltung',
+    intro: 'Personen einladen und Arbeitsdaten pro Person freigeben.',
+    items: ['userManagement'],
+    adminOnly: true,
+  },
+];
+
+export const SETTINGS_ITEMS = {
+  name: {
+    label: 'Dein Name',
+    plain: 'So spricht SMILE dich an.',
+    why: 'Mit deinem Namen wirken Antworten und Hinweise persönlicher.',
+    effect: 'SMILE begrüßt dich im Chat und auf der Startseite mit diesem Namen.',
+  },
+  position: {
+    label: 'Rolle',
+    plain: 'Damit Beispiele zu deinen Aufgaben passen.',
+    why: 'Eine Projektleitung braucht andere Beispiele als das Marketing. Deine Rolle hilft SMILE, passende Methoden auszuwählen.',
+    effect: 'Beispiele, Methoden und Tipps orientieren sich an dieser Rolle.',
+  },
+  answerStyle: {
+    label: 'Antwortstil',
+    plain: 'So ausführlich antwortet dein KI-Begleiter.',
+    why: 'Manche wollen schnell die Kernaussage, andere lieber Beispiele oder Hintergründe.',
+    effect: 'Neue Antworten im Chat werden kürzer, enthalten Beispiele oder gehen mehr in die Tiefe.',
+  },
+  notificationsAllowed: {
+    label: 'Benachrichtigungen erlauben',
+    plain: 'Hinweise zu neuen Terminen und relevanten E-Mails.',
+    why: 'SMILE zeigt dir nur dann von sich aus Ideen, wenn du das ausdrücklich erlaubst.',
+    effect: 'Mit Erlaubnis gelten Rhythmus und Detailgrad unten. Ohne Erlaubnis meldet sich SMILE nicht von selbst.',
+  },
+  rhythm: {
+    label: 'Wie oft möchtest du einen Hinweis?',
+    plain: 'Lege den Rhythmus vorab fest. Aktiv wird er erst mit deiner Erlaubnis.',
+    why: 'Zu viele Hinweise stören, zu wenige verpassen gute Gelegenheiten. Du entscheidest, was zu deinem Tag passt.',
+    effect: 'Hinweise kommen einzeln, stündlich gebündelt oder einmal täglich als Überblick.',
+  },
+  detail: {
+    label: 'Wie viel Detail soll ein Hinweis enthalten?',
+    plain: 'Kurz: Anlass, Modell und Tipp. Mit Begründung: zusätzlich, warum der Vorschlag passt.',
+    why: 'Eine kurze Meldung ist schnell gelesen, eine Begründung hilft beim Einschätzen.',
+    effect: 'Hinweise enthalten nur den Tipp oder zusätzlich, warum er zu deinem Anlass passt.',
+  },
+  updateDay: {
+    label: 'Wöchentliches KI-Update',
+    plain: 'An diesem Wochentag erhältst du neue Tipps.',
+    why: 'Ein fester Tag macht das Update planbar, statt dass es zwischendurch auftaucht.',
+    effect: 'Dein Wochen-Update auf der Startseite erscheint an diesem Tag.',
+  },
+  dataSources: {
+    label: 'Verbundene Services',
+    why: 'Mit Zugriff auf deine Arbeitsdaten kann SMILE Fragen zu deinen Tickets oder Seiten beantworten.',
+    effect:
+      'Eingeschaltete Dienste darf SMILE im Chat lesen, nie ändern. Jira und Confluence sind aus, bis ein Admin sie für dich freigibt.',
+  },
+  account: {
+    label: 'Anmeldung',
+    plain: 'Mit dieser E-Mail-Adresse meldest du dich an.',
+    why: 'Dein Konto hält Profil, Gespräche und Einstellungen zusammen.',
+    effect: 'Abmelden beendet die Sitzung auf diesem Gerät. Deine Daten bleiben gespeichert.',
+  },
+  password: {
+    label: 'Passwort ändern',
+    why: 'Ein eigenes, sicheres Passwort schützt deine Gespräche und Angaben.',
+    effect: 'Danach meldest du dich mit dem neuen Passwort an.',
+  },
+  deleteAccount: {
+    label: 'Konto löschen',
+    why: 'Du entscheidest selbst, ob SMILE deine Daten weiter speichert.',
+    effect: 'Alles wird sofort gelöscht und lässt sich nicht wiederherstellen.',
+  },
+  userManagement: {
+    label: 'Nutzerverwaltung',
+    why: 'Arbeitsdaten wie Jira und Confluence sind standardmäßig aus. Nur Admins geben sie pro Person frei.',
+    effect: 'Freigegebene Personen können den Dienst selbst einschalten. Neue Personen bekommen einen Einladungslink.',
+  },
+};
+
+/** Return the section with this ID, or undefined. */
+export const getSettingsSection = (id) => SETTINGS_SECTIONS.find((section) => section.id === id);
