@@ -8,9 +8,10 @@ import styles from './ConnectedServices.module.css';
  * Figma: „Verbundene Services".
  * The switches come from GET /api/services (the agent's service catalog), so a new data source needs no frontend
  * change. Work data sources stay locked until the service list confirms an admin granted them.
- * `onSaved` runs after a switch change was saved.
+ * `onSaveStatus(status)` reports each switch change to the page: 'saving', then 'saved' or, on an error (shown here),
+ * 'idle'.
  */
-export default function ConnectedServices({ onSaved }) {
+export default function ConnectedServices({ onSaveStatus }) {
   const { services, toggleService, reloadMe } = useSmile();
   const hintId = useId();
   const [serviceList, setServiceList] = useState(null); // last loaded GET /api/services answer; null = none yet
@@ -39,10 +40,12 @@ export default function ConnectedServices({ onSaved }) {
   const handleToggle = async (id) => {
     setError('');
     setPending(true);
+    onSaveStatus?.('saving');
     try {
       await toggleService(id);
-      onSaved?.();
+      onSaveStatus?.('saved');
     } catch (err) {
+      onSaveStatus?.('idle');
       setError(err.message);
       // 403: a grant was revoked meanwhile; reload so the switch locks.
       if (err.status === 403) {

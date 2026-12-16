@@ -29,7 +29,7 @@ export default function OptionGroup({ label, hint, options, value, onChange }) {
               type="button"
               role="radio"
               aria-checked={selected}
-              className={`${styles.option} ${selected ? styles.selected : ''}`}
+              className={`t-label ${styles.option} ${selected ? styles.selected : ''}`}
               onClick={() => {
                 if (!selected) onChange(option.id);
               }}

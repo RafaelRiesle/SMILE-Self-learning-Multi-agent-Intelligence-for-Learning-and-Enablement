@@ -160,3 +160,32 @@ test('notification rhythm saves at once and planned schedule is coming soon', as
     'Fokuszeiten, Meldungen pro Tag und die Uhrzeit für dein Wochen-Update festlegen.',
   );
 });
+
+test('failed data source switch replaces an earlier saved notice', async ({ page }) => {
+  await mockApi(page);
+  await login(page);
+  await page.route('**/api/services', (route) =>
+    route.fulfill({
+      json: [
+        { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true, category: 'public' },
+        { id: 'jira', label: 'Jira', available: true, granted: true, category: 'work_data' },
+      ],
+    }),
+  );
+  await page.route('**/api/me', (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    const { enabledServices } = route.request().postDataJSON();
+    if (enabledServices.includes('jira')) {
+      return route.fulfill({ status: 403, json: { detail: 'Für Jira fehlt dir die Freigabe. Frag einen Admin.' } });
+    }
+    return route.fulfill({ json: { ...ME, enabledServices } });
+  });
+  await page.goto('/einstellungen/datenquellen');
+
+  await page.getByRole('switch', { name: 'Artificial Analysis verbinden' }).click();
+  await expect(saveStatus(page)).toHaveText('Gespeichert');
+  await page.getByRole('switch', { name: 'Jira verbinden' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText('Für Jira fehlt dir die Freigabe. Frag einen Admin.');
+  await expect(saveStatus(page)).toHaveCount(0);
+});

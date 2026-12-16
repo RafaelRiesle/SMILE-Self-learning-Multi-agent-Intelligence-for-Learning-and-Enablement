@@ -76,7 +76,7 @@ function SectionView({ section }) {
     }
   }, []);
 
-  const markSaved = useCallback(() => setSaveState({ status: 'saved', message: '' }), []);
+  const setSaveStatus = useCallback((status) => setSaveState({ status, message: '' }), []);
   const reloadOwnAccess = useCallback(() => reloadMe().catch(() => {}), [reloadMe]);
   const context = useMemo(() => ({ showHelp: setHelpItem, save }), [save]);
 
@@ -96,7 +96,7 @@ function SectionView({ section }) {
           {section.id === 'benachrichtigungen' && <NotificationsSection />}
           {section.id === 'datenquellen' && (
             <SettingItem itemId="dataSources">
-              <ConnectedServices onSaved={markSaved} />
+              <ConnectedServices onSaveStatus={setSaveStatus} />
             </SettingItem>
           )}
           {section.id === 'konto' && <AccountSection />}
