@@ -4,7 +4,7 @@ import { updateDayLabel } from '@/data/profileOptions';
 import ArrowLink from '@/components/ui/ArrowLink';
 import styles from '../HomePage.module.css';
 
-/** Persönliches Wochen-Update (Tag aus dem Profil). */
+/** Show the personal weekly update (day from the settings). */
 export default function WeeklyUpdateCard() {
   const { profile } = useSmile();
 

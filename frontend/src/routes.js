@@ -1,4 +1,4 @@
-/** Alle URL-Pfade an einer Stelle. */
+/** All URL paths in one place. */
 export const ROUTES = {
   login: '/login',
   invitation: '/einladung',
@@ -13,11 +13,11 @@ export const ROUTES = {
   legacyNotifications: '/benachrichtigungen',
 };
 
-/** Section of the page "Profil & Einstellungen" (IDs in src/data/settingsItems.js). */
+/** Return the path of a section of the page "Profil & Einstellungen" (IDs in src/data/settingsItems.js). */
 export const settingsSection = (sectionId) => `${ROUTES.settings}/${sectionId}`;
 
-/** Neues Gespräch zu einem Beispiel-Anlass (mail | termin) */
+/** Return the path of a new conversation about a sample occasion (mail | termin). */
 export const chatWithScenario = (scenarioId) => `${ROUTES.chat}/${scenarioId}`;
 
-/** Gespeichertes Gespräch aus dem Verlauf */
+/** Return the path of a saved conversation from the history. */
 export const chatConversation = (conversationId) => `${ROUTES.chat}/verlauf/${conversationId}`;

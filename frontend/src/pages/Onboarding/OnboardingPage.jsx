@@ -9,7 +9,7 @@ import SmileMessage, { SmileMessageHeader } from '@/components/smile/SmileMessag
 import OnboardingDone from './OnboardingDone';
 import styles from './OnboardingPage.module.css';
 
-/** Die drei Fragen der Einrichtung (Figma: Onboarding · Position / Antwortstil / Wochen-Update). */
+/** The three onboarding questions (Figma: Onboarding · Position / Antwortstil / Wochen-Update). */
 const STEPS = [
   {
     key: 'position',
@@ -42,7 +42,7 @@ export default function OnboardingPage() {
   const total = STEPS.length;
   const isDone = stepIndex >= total;
 
-  // Jede Antwort wird sofort im Profil (PostgreSQL) gespeichert
+  // Every answer is saved to the profile (PostgreSQL) at once.
   const handleAnswer = async (value) => {
     try {
       await updateProfile({ [STEPS[stepIndex].key]: value });

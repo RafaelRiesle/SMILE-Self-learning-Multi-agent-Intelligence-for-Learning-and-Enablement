@@ -21,9 +21,9 @@ const Icon = ({ src }) => <img src={src} alt="" width={20} height={20} className
 const NOTIFICATIONS_SECTION = settingsSection('benachrichtigungen');
 
 /**
- * Seitenleiste mit Logo, Einklappen, Hauptnavigation, Benachrichtigungen und „Profil & Einstellungen".
- * Beide unteren Einträge führen auf die Einstellungsseite; markiert ist der, dessen Bereich offen ist.
- * Während des Onboardings (variant="onboarding") ist sie nicht navigierbar.
+ * Sidebar with logo, collapse button, main navigation, notifications and "Profil & Einstellungen".
+ * Both bottom entries open the settings page; the one whose section is open is highlighted.
+ * During onboarding (variant="onboarding") it cannot be used for navigation.
  */
 export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
   const { name } = useSmile();
