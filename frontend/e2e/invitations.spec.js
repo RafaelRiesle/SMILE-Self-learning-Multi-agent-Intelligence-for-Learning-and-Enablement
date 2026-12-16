@@ -9,7 +9,7 @@ async function openProfileAsAdmin(page) {
   await page.getByLabel('Passwort').fill('sehr-geheim-123');
   await page.getByRole('button', { name: 'Anmelden' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await page.goto('/profil');
+  await page.goto('/einstellungen/verwaltung');
 }
 
 const invitations = (page) => page.getByRole('region', { name: 'Einladungen' });

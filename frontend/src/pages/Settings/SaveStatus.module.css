@@ -1,0 +1,16 @@
+.saveStatus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-height: 20px;
+  text-align: right;
+}
+
+.saved {
+  color: var(--color-success);
+}
+
+/* The check mark is decoration; screen readers hear only "Gespeichert". */
+.saved::before {
+  content: '✓ ';
+}

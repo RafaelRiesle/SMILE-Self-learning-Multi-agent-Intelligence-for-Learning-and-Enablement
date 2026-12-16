@@ -10,16 +10,24 @@ async function login(page) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-/** Open the profile page of the logged-in user. */
-async function openProfile(page) {
-  await page.goto('/profil');
-  await expect(page.getByRole('heading', { name: 'Dein Profil' })).toBeVisible();
+const SECTION_TITLES = { datenquellen: 'Datenquellen', verwaltung: 'Verwaltung' };
+
+/** Open a section of the settings page (`datenquellen` or `verwaltung`) of the logged-in user. */
+async function openProfile(page, section = 'datenquellen') {
+  await page.goto(`/einstellungen/${section}`);
+  await expect(page.getByRole('heading', { name: SECTION_TITLES[section], level: 2 })).toBeVisible();
 }
 
-/** Log in, then open the profile page. */
-async function loginToProfile(page) {
+/** Switch to another settings section through the section navigation, keeping the app state. */
+async function switchSection(page, name) {
+  await page.getByRole('navigation', { name: 'Einstellungsbereiche' }).getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
+}
+
+/** Log in, then open a section of the settings page. */
+async function loginToProfile(page, section) {
   await login(page);
-  await openProfile(page);
+  await openProfile(page, section);
 }
 
 /** A GET /api/services answer with Jira granted or not. */
@@ -107,7 +115,7 @@ test('admin granting and revoking for a person sends the full list and shows it'
   await page.route('**/api/admin/users', (route) =>
     route.fulfill({ json: [{ ...ADMIN_USER, grantedServices: ['outlook'] }] }),
   );
-  await openProfile(page);
+  await openProfile(page, 'verwaltung');
 
   const outlook = userManagement(page).getByRole('switch', { name: 'Outlook für Kim freigeben' });
   const jira = userManagement(page).getByRole('switch', { name: 'Jira für Kim freigeben' });
@@ -136,7 +144,7 @@ test('admin grant switches are exactly the work data services from the API', asy
   await login(page);
   const wiki = { id: 'wiki', label: 'Wiki', available: true, granted: false, category: 'work_data' };
   await page.route('**/api/services', (route) => route.fulfill({ json: [...servicesWithJira(false), wiki] }));
-  await openProfile(page);
+  await openProfile(page, 'verwaltung');
 
   const card = userManagement(page).getByRole('listitem').filter({ hasText: ADMIN_USER.email });
   await expect(card.getByRole('switch')).toHaveCount(3);
@@ -154,7 +162,7 @@ test('failed grant change shows the error and keeps the switch', async ({ page }
       ? route.fulfill({ status: 409, json: { detail: 'Es muss mindestens einen Admin geben.' } })
       : route.fallback(),
   );
-  await loginToProfile(page);
+  await loginToProfile(page, 'verwaltung');
 
   const admin = userManagement(page).getByRole('switch', { name: 'Admin-Rolle für Kim' });
   await admin.click();
@@ -177,7 +185,9 @@ test('admin granting jira to themselves unlocks their own jira switch', async ({
 
   const ownJira = page.getByRole('switch', { name: 'Jira verbinden' });
   await expect(ownJira).toHaveAccessibleDescription(LOCK_HINT);
+  await switchSection(page, 'Verwaltung');
   await userManagement(page).getByRole('switch', { name: `Jira für ${ME.name} freigeben` }).click();
+  await switchSection(page, 'Datenquellen');
 
   await expect(ownJira).toBeEnabled();
   await expect(ownJira).toHaveAttribute('aria-checked', 'false');
@@ -195,7 +205,7 @@ test('admin removing own admin role hides user management', async ({ page }) => 
     demoted = true;
     return route.fulfill({ json: { ...SELF, isAdmin: false } });
   });
-  await openProfile(page);
+  await openProfile(page, 'verwaltung');
 
   await userManagement(page).getByRole('switch', { name: `Admin-Rolle für ${ME.name}` }).click();
 
@@ -214,7 +224,7 @@ test('admin demoted by someone else loses user management on the next 403', asyn
     rejected = true;
     return route.fulfill({ status: 403, json: { detail: 'Nur für Admins.' } });
   });
-  await openProfile(page);
+  await page.goto('/einstellungen/verwaltung');
 
   await expect.poll(() => rejected).toBe(true);
   await expect(userManagement(page)).toHaveCount(0);
@@ -287,7 +297,9 @@ test('own grant change clears an earlier switch error', async ({ page }) => {
   const jira = page.getByRole('switch', { name: 'Jira verbinden' });
   await jira.click();
   await expect(page.getByText(denied)).toBeVisible();
+  await switchSection(page, 'Verwaltung');
   await userManagement(page).getByRole('switch', { name: `Jira für ${ME.name} freigeben` }).click();
+  await switchSection(page, 'Datenquellen');
 
   await expect(jira).toBeEnabled();
   await expect(page.getByText(denied)).toHaveCount(0);
@@ -305,7 +317,7 @@ test('admin demoted by someone else loses user management when a change is rejec
     rejected = true;
     return route.fulfill({ status: 403, json: { detail: 'Nur für Admins.' } });
   });
-  await openProfile(page);
+  await openProfile(page, 'verwaltung');
 
   await userManagement(page).getByRole('switch', { name: 'Admin-Rolle für Kim' }).click();
 

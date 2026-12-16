@@ -1,0 +1,35 @@
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 44px;
+  padding: 0 var(--space-16);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-6);
+  color: var(--color-ink);
+}
+
+.option:hover {
+  background: var(--color-surface-subtle);
+}
+
+.selected,
+.selected:hover {
+  background: var(--color-akzent-subtle);
+  border-color: var(--color-akzent);
+  color: var(--color-akzent);
+}

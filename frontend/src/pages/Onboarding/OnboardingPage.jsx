@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSmile } from '@/context/SmileContext';
-import { ROUTES } from '@/routes';
+import { ROUTES, settingsSection } from '@/routes';
 import { ANSWER_STYLES, POSITIONS, UPDATE_DAYS, labelOf } from '@/data/profileOptions';
 import PageHeader from '@/components/layout/PageHeader';
 import ChoiceButton from '@/components/ui/ChoiceButton';
@@ -9,7 +9,7 @@ import SmileMessage, { SmileMessageHeader } from '@/components/smile/SmileMessag
 import OnboardingDone from './OnboardingDone';
 import styles from './OnboardingPage.module.css';
 
-/** Die drei Fragen der Einrichtung (Figma: Onboarding · Position / Antwortstil / Wochen-Update). */
+/** The three onboarding questions (Figma: Onboarding · Position / Antwortstil / Wochen-Update). */
 const STEPS = [
   {
     key: 'position',
@@ -42,7 +42,7 @@ export default function OnboardingPage() {
   const total = STEPS.length;
   const isDone = stepIndex >= total;
 
-  // Jede Antwort wird sofort im Profil (PostgreSQL) gespeichert
+  // Every answer is saved to the profile (PostgreSQL) at once.
   const handleAnswer = async (value) => {
     try {
       await updateProfile({ [STEPS[stepIndex].key]: value });
@@ -70,7 +70,7 @@ export default function OnboardingPage() {
           steps={STEPS}
           profile={profile}
           onGoHome={() => finish(ROUTES.home)}
-          onShowProfile={() => finish(ROUTES.profile)}
+          onShowProfile={() => finish(settingsSection('ueber-dich'))}
           error={error}
         />
       </>
