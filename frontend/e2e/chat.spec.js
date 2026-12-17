@@ -273,3 +273,40 @@ test('reopening a just created conversation from the history shows it again', as
   await expect(page.getByText('Wie schreibe ich die Status-Mail?')).toBeVisible();
   await expect(page.getByText('Wie plane ich den Workshop?')).toHaveCount(0);
 });
+
+test('a first answer that arrives after opening another conversation keeps that conversation open', async ({ page }) => {
+  await mockApi(page);
+  const other = CONVERSATIONS[1];
+  await routeConversations(page, [other]);
+  let release;
+  const answerHeld = new Promise((resolve) => {
+    release = resolve;
+  });
+  let answered = false;
+  await page.route('**/api/chat', async (route) => {
+    await answerHeld;
+    await route.fulfill({ json: ANSWER });
+    answered = true;
+  });
+  await page.route(`**/api/conversations/${other.id}`, (route) =>
+    route.fulfill({
+      json: {
+        ...other,
+        appliedMethods: [],
+        messages: [{ role: 'user', text: 'Wie plane ich den Workshop?', createdAt: other.updatedAt }],
+      },
+    }),
+  );
+  await loginToChat(page);
+
+  await send(page, 'Wie schreibe ich die Status-Mail?');
+  await expect(page.getByText('SMILE denkt nach …')).toBeVisible();
+  await historyRow(page, other.title).click();
+  await expect(page.getByText('Wie plane ich den Workshop?')).toBeVisible();
+  release();
+  await expect.poll(() => answered).toBe(true);
+  await page.waitForTimeout(300);
+
+  await expect(page).toHaveURL(new RegExp(`/chat/verlauf/${other.id}$`));
+  await expect(page.getByText('Wie plane ich den Workshop?')).toBeVisible();
+});

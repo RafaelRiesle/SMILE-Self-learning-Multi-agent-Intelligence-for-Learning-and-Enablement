@@ -38,6 +38,14 @@ export default function ChatSession({ scenario: scenarioProp, conversationId: id
   const [serviceLabels, setServiceLabels] = useState({}); // id -> name from GET /api/services, for „Verbundene Quellen"
   const scrollRef = useRef(null);
   const lastCount = useRef(null);
+  const mountedRef = useRef(false); // false once the person has left this session (other conversation, new chat)
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Only names; if the list cannot be loaded, an answer shows the source ids instead.
   useEffect(() => {
@@ -89,6 +97,11 @@ export default function ChatSession({ scenario: scenarioProp, conversationId: id
         scenario: scenario?.id,
         context: scenario ? { source: scenario.source, title: scenario.title, detail: scenario.detail } : undefined,
       });
+      // Left while waiting: the answer is saved, so only refresh the history; never navigate back to it.
+      if (!mountedRef.current) {
+        onAnswered?.();
+        return;
+      }
       setMessages((m) => [...m, { id: localId(), type: 'smile', ...reply }]);
       if (!conversationId) {
         setConversationId(reply.conversationId);
