@@ -21,7 +21,6 @@ const PATHS = {
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
   calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
   lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
-  thumbUp: 'M7 11v10H3V11zM7 11l4-8a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7',
 };
 
 /** Draw one chat icon; decorative unless a label is given. */

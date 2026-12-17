@@ -1,13 +1,18 @@
 /** Date groups of the conversation history, in display order (Figma: „Heute“, „Diese Woche“, „Älter“). */
 export const HISTORY_GROUPS = ['Heute', 'Diese Woche', 'Älter'];
 
-const DAY = 24 * 60 * 60 * 1000;
+/** Return local midnight of the Monday that starts the calendar week of `date`. */
+function startOfWeek(date) {
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7)); // getDay(): Sunday 0 … Saturday 6
+  return monday;
+}
 
-/** Return the history group of a conversation that was last changed at `updatedAt`. */
+/** Return the history group of a conversation that was last changed at `updatedAt`; weeks start on Monday. */
 export function groupOf(updatedAt, now = new Date()) {
   const date = new Date(updatedAt);
   if (date.toDateString() === now.toDateString()) return 'Heute';
-  return now.getTime() - date.getTime() <= 7 * DAY ? 'Diese Woche' : 'Älter';
+  return date >= startOfWeek(now) ? 'Diese Woche' : 'Älter';
 }
 
 const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });

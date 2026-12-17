@@ -8,7 +8,6 @@ export const CHAT_SCENARIOS = {
   mail: {
     id: 'mail',
     source: 'E-Mail',
-    entryLabel: 'KI-Tipp zu meiner Beispiel-Mail',
     topic: 'KI-Tipp zu deiner E-Mail',
     title: 'Projektstatus für Freitag',
     detail: 'Team Nord · Bitte fasse den aktuellen Stand zusammen.',
@@ -29,7 +28,6 @@ export const CHAT_SCENARIOS = {
   termin: {
     id: 'termin',
     source: 'Kalender',
-    entryLabel: 'KI-Tipp zu meinem Beispiel-Termin',
     topic: 'KI-Tipp zu deinem Termin',
     title: 'Projekt-Kick-off',
     detail: 'Montag · 10:00–10:30 Uhr · Neues Projekt abstimmen.',

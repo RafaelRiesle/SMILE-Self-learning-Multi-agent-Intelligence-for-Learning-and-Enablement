@@ -71,9 +71,15 @@ test('answer names its sources with the labels from the API', async ({ page }) =
   await expect(page.getByText('Verbundene Quellen: Jira Cloud')).toBeVisible();
 });
 
-test('history groups conversations by date, filters by title and collapses', async ({ page }) => {
+test('history groups conversations by calendar day and week, filters by title and collapses', async ({ page }) => {
+  // Wednesday noon: Monday belongs to this week, the Sunday before to „Älter“, although it is only three days ago.
+  await page.clock.setFixedTime(new Date('2026-12-16T12:00:00'));
   await mockApi(page);
-  await routeConversations(page, CONVERSATIONS);
+  await routeConversations(page, [
+    { id: '00000000-0000-0000-0000-000000000101', title: 'Statusbericht kürzen', scenario: null, updatedAt: '2026-12-16T09:00:00' },
+    { id: '00000000-0000-0000-0000-000000000102', title: 'Agenda für den Workshop', scenario: null, updatedAt: '2026-12-14T10:00:00' },
+    { id: '00000000-0000-0000-0000-000000000103', title: 'Risikoliste mit KI', scenario: null, updatedAt: '2026-12-13T18:00:00' },
+  ]);
   await loginToChat(page);
 
   const history = page.getByRole('complementary', { name: 'Gesprächsverlauf' });
