@@ -23,8 +23,10 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 2. **Onboarding** (`/einrichtung`): three questions; every answer is saved to the account immediately.
 3. **Home** (`/`): a list of modules: KI-Kompass (this week, from the DB) with Wochen-Update, Impulse, Modelle,
    News (see "Home modules").
-4. **Chat** (`/chat`): starts with **"Deine letzten Gespräche"**. A new conversation gets the URL
-   `/chat/verlauf/<id>`, so it can be linked and survives a reload. Conversations can be deleted.
+4. **Chat** (`/chat`): the history on the left (search over the titles, groups "Heute", "Diese Woche", "Älter",
+   collapsible) and the conversation on the right. A new conversation gets the URL `/chat/verlauf/<id>`, so it can
+   be linked and survives a reload. Conversations can be deleted after a confirmation. Answers with a method show
+   the card "Empfehlung". Modes, archive and the command library are "Bald verfügbar".
 5. **Profil & Einstellungen** (`/einstellungen/<section>`): sections "Über dich", "Impulse & Benachrichtigungen",
    "Datenquellen", "Konto" and, for admins, "Verwaltung". Every change is saved at once ("Gespeichert"); the context
    help on the right explains the setting under the mouse or keyboard focus. Texts live in `src/data/settingsItems.js`.
@@ -68,7 +70,7 @@ frontend/
         ├── Login/
         ├── Onboarding/
         ├── Home/modules/     # module registry, active list and the modules (week, impulse, models, news)
-        ├── Chat/parts/       # welcome, messages, input field
+        ├── Chat/parts/       # history, empty state, context bar, messages, input field, delete dialog
         └── Settings/         # "Profil & Einstellungen": SettingsPage, one *Section.jsx per section, context help
 ```
 
@@ -111,8 +113,10 @@ Figma frame names are kept as they are in Figma.
 | Onboarding · Position / Antwortstil / Wochen-Update | `pages/Onboarding/OnboardingPage.jsx`                   |
 | Onboarding · Profil erstellt                        | `pages/Onboarding/OnboardingDone.jsx`                   |
 | Home                                                | `pages/Home/HomePage.jsx` + `modules/`                  |
-| Chat                                                | `pages/Chat/parts/ChatWelcome.jsx`                      |
-| Chat · Kontexttipps                                 | `pages/Chat/ChatSession.jsx` + `parts/ChatMessages.jsx` |
+| Chat (prototype `src/chat/ChatPage.tsx`)            | `pages/Chat/ChatPage.jsx` + `ChatSession.jsx`           |
+| Chat · Verlauf (`History.tsx`)                      | `pages/Chat/parts/ChatHistory.jsx`                      |
+| Chat · Nachrichten (`Messages.tsx`)                 | `pages/Chat/parts/ChatMessages.jsx`                     |
+| Chat · Eingabe (`Composer.tsx`)                     | `pages/Chat/parts/ChatComposer.jsx`                     |
 | Profil & Einstellungen                              | `pages/Settings/SettingsPage.jsx` + `*Section.jsx`      |
 | Verbundene Services                                 | `pages/Settings/ConnectedServices.jsx`                  |
 | Datenquellen · Nur lesender Zugriff                 | `components/dialogs/DataSourcesDialog.jsx`              |

@@ -1,40 +1,51 @@
 import { useEffect, useRef, useState } from 'react';
-import { deleteConversation, getConversation, getServices, sendChatMessage } from '@/services/smileApi';
+import { getConversation, getServices, sendChatMessage } from '@/services/smileApi';
 import { CHAT_SCENARIOS } from '@/data/chatScenarios';
-import Button from '@/components/ui/Button';
-import ChatWelcome from './parts/ChatWelcome';
 import ChatComposer from './parts/ChatComposer';
-import { ContextNote, UserMessage, Recommendation, SmileReply, PendingReply } from './parts/ChatMessages';
-import styles from './ChatPage.module.css';
+import ChatEmpty from './parts/ChatEmpty';
+import ContextBar from './parts/ContextBar';
+import { ErrorReply, ScenarioReply, SmileReply, ThinkingReply, UserMessage } from './parts/ChatMessages';
+import styles from './ChatSession.module.css';
 
 let nextId = 0;
 const localId = () => `m${(nextId += 1)}`;
 
-/** Einstieg eines Beispiel-Anlasses (statische Inhalte aus chatScenarios.js) */
+/** Opening of a sample occasion (static content from chatScenarios.js). */
 const scenarioIntro = (scenario) => [
-  { id: localId(), type: 'context', scenario },
   { id: localId(), type: 'user', text: scenario.question },
-  { id: localId(), type: 'recommendation', scenario },
+  { id: localId(), type: 'scenario', scenario },
 ];
 
-/** Gespeicherte Nachricht aus der DB -> Anzeige */
+/** Stored message from the DB -> display item. */
 const fromServer = (m) =>
   m.role === 'user' ? { id: localId(), type: 'user', text: m.text } : { id: localId(), type: 'smile', ...m };
 
 /**
- * Ein Gesprächsverlauf. Wird über `key` neu gestartet („Neuer Chat").
- * Profil und Dienst-Schalter liest das Backend selbst aus der Datenbank.
+ * One conversation, restarted via `key` („Neuer Chat“). The backend reads profile and data sources from the DB.
+ * `onCreated(id)` runs when the first answer gives a new conversation its id, `onAnswered()` after every answer.
  */
-export default function ChatSession({ scenario: scenarioProp, conversationId: initialId, onCreated, onNewChat }) {
+export default function ChatSession({ scenario: scenarioProp, conversationId: idProp, onCreated, onAnswered }) {
+  // Only the id at mount counts: when the first answer creates the conversation, the URL (and this prop) changes,
+  // but the running session must not reload it from the server.
+  const [initialId] = useState(idProp);
   const [scenario, setScenario] = useState(scenarioProp);
   const [conversationId, setConversationId] = useState(initialId ?? null);
   const [messages, setMessages] = useState(() => (scenarioProp ? scenarioIntro(scenarioProp) : []));
   const [loading, setLoading] = useState(Boolean(initialId));
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const [appliedMethods, setAppliedMethods] = useState([]); // bereits markierte Methoden (aus der DB)
+  const [loadError, setLoadError] = useState('');
+  const [appliedMethods, setAppliedMethods] = useState([]); // methods already marked as applied (from the DB)
   const [serviceLabels, setServiceLabels] = useState({}); // id -> name from GET /api/services, for „Verbundene Quellen"
-  const historyRef = useRef(null);
+  const scrollRef = useRef(null);
+  const lastCount = useRef(null);
+  const mountedRef = useRef(false); // false once the person has left this session (other conversation, new chat)
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Only names; if the list cannot be loaded, an answer shows the source ids instead.
   useEffect(() => {
@@ -49,7 +60,7 @@ export default function ChatSession({ scenario: scenarioProp, conversationId: in
     };
   }, []);
 
-  // Gespeichertes Gespräch laden
+  // Load a saved conversation.
   useEffect(() => {
     if (!initialId) return undefined;
     let cancelled = false;
@@ -61,22 +72,24 @@ export default function ChatSession({ scenario: scenarioProp, conversationId: in
         setAppliedMethods(conv.appliedMethods ?? []);
         setMessages([...(loadedScenario ? scenarioIntro(loadedScenario) : []), ...conv.messages.map(fromServer)]);
       })
-      .catch((e) => !cancelled && setError(e.status === 404 ? 'Dieses Gespräch gibt es nicht (mehr).' : e.message))
+      .catch((e) => !cancelled && setLoadError(e.status === 404 ? 'Dieses Gespräch gibt es nicht (mehr).' : e.message))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
   }, [initialId]);
 
+  // Scroll to the end only for new messages, not when a conversation opens.
   useEffect(() => {
-    const el = historyRef.current;
-    if (el && messages.length > 3) el.scrollTop = el.scrollHeight;
-  }, [messages, pending]);
+    const count = messages.length + (pending ? 1 : 0);
+    const el = scrollRef.current;
+    if (el && lastCount.current !== null && count > lastCount.current) el.scrollTop = el.scrollHeight;
+    if (!loading) lastCount.current = count;
+  }, [messages, pending, loading]);
 
-  const handleSend = async (text) => {
-    setMessages((m) => [...m, { id: localId(), type: 'user', text }]);
+  /** Ask the backend for an answer to `text`; a failure becomes an error item that can send it again. */
+  const requestAnswer = async (text) => {
     setPending(true);
-    setError('');
     try {
       const reply = await sendChatMessage({
         message: text,
@@ -84,62 +97,75 @@ export default function ChatSession({ scenario: scenarioProp, conversationId: in
         scenario: scenario?.id,
         context: scenario ? { source: scenario.source, title: scenario.title, detail: scenario.detail } : undefined,
       });
+      // Left while waiting: the answer is saved, so only refresh the history; never navigate back to it.
+      if (!mountedRef.current) {
+        onAnswered?.();
+        return;
+      }
       setMessages((m) => [...m, { id: localId(), type: 'smile', ...reply }]);
       if (!conversationId) {
         setConversationId(reply.conversationId);
         onCreated?.(reply.conversationId);
       }
+      onAnswered?.();
     } catch (e) {
-      setError(e.message);
+      setMessages((m) => [...m, { id: localId(), type: 'error', text, detail: e.message }]);
     } finally {
       setPending(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!window.confirm('Dieses Gespräch endgültig löschen?')) return;
-    try {
-      await deleteConversation(conversationId);
-      onNewChat();
-    } catch (e) {
-      setError(e.message);
-    }
+  const handleSend = (text) => {
+    setMessages((m) => [...m.filter((msg) => msg.type !== 'error'), { id: localId(), type: 'user', text }]);
+    requestAnswer(text);
+  };
+
+  const handleRetry = (text) => {
+    setMessages((m) => m.filter((msg) => msg.type !== 'error'));
+    requestAnswer(text);
   };
 
   const isEmpty = messages.length === 0 && !loading && !initialId;
 
   return (
-    <div className={`${styles.chat} ${isEmpty ? styles.chatEmpty : ''}`}>
-      {isEmpty ? (
-        <ChatWelcome />
-      ) : (
-        <>
-          <div className={styles.actions}>
-            <p className="t-label c-muted">{scenario?.topic ?? 'Dein Gespräch mit SMILE'}</p>
-            <div className={styles.actionButtons}>
-              {conversationId && (
-                <button type="button" className={`t-small c-muted ${styles.deleteButton}`} onClick={handleDelete}>
-                  Löschen
-                </button>
-              )}
-              <Button variant="outline" className={styles.newChat} onClick={onNewChat}>
-                Neuer Chat
-              </Button>
-            </div>
-          </div>
+    <section aria-label="Gespräch" className={styles.session}>
+      {scenario && <ContextBar scenario={scenario} />}
 
-          <div ref={historyRef} className={styles.history} aria-live="polite" aria-busy={loading}>
+      <div ref={scrollRef} className={styles.scroll}>
+        {isEmpty ? (
+          <ChatEmpty />
+        ) : (
+          <div className={styles.messages} aria-live="polite" aria-busy={loading}>
             {loading && <p className="t-small c-muted">Gespräch wird geladen …</p>}
+            {loadError && (
+              <p className="t-small c-danger" role="alert">
+                {loadError}
+              </p>
+            )}
             {messages.map((msg) => {
               switch (msg.type) {
-                case 'context':
-                  return <ContextNote key={msg.id} scenario={msg.scenario} />;
                 case 'user':
                   return <UserMessage key={msg.id} text={msg.text} />;
-                case 'recommendation':
-                  return <Recommendation key={msg.id} scenario={msg.scenario} conversationId={conversationId} appliedMethods={appliedMethods} />;
+                case 'scenario':
+                  return (
+                    <ScenarioReply
+                      key={msg.id}
+                      scenario={msg.scenario}
+                      conversationId={conversationId}
+                      appliedMethods={appliedMethods}
+                    />
+                  );
+                case 'error':
+                  return (
+                    <ErrorReply
+                      key={msg.id}
+                      detail={msg.detail}
+                      onRetry={() => handleRetry(msg.text)}
+                      retryDisabled={pending}
+                    />
+                  );
                 default:
-                    return (
+                  return (
                     <SmileReply
                       key={msg.id}
                       {...msg}
@@ -150,17 +176,12 @@ export default function ChatSession({ scenario: scenarioProp, conversationId: in
                   );
               }
             })}
-            {pending && <PendingReply />}
+            {pending && <ThinkingReply />}
           </div>
-        </>
-      )}
+        )}
+      </div>
 
-      {error && (
-        <p className={`t-small c-danger ${styles.error}`} role="alert">
-          {error}
-        </p>
-      )}
-      <ChatComposer onSend={handleSend} disabled={pending || loading} />
-    </div>
+      <ChatComposer onSend={handleSend} busy={pending} disabled={loading || Boolean(loadError)} />
+    </section>
   );
 }
