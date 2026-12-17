@@ -1,0 +1,121 @@
+.composer {
+  flex-shrink: 0;
+  padding: var(--space-16) var(--space-32);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.modes {
+  align-items: flex-end;
+}
+
+.modeButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.mode {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 var(--space-8);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-4);
+  color: var(--color-ink-muted);
+}
+
+.field {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-6);
+  background: var(--color-surface-subtle);
+  transition: border-color 0.15s ease;
+}
+
+.field:hover {
+  border-color: var(--color-ink);
+}
+
+.field:focus-within {
+  border-color: var(--color-akzent);
+  box-shadow: var(--focus-ring);
+}
+
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 46px;
+  padding: 11px var(--space-8);
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  resize: none;
+}
+
+.input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.input::placeholder {
+  color: var(--color-ink-muted);
+  opacity: 1;
+}
+
+.input:disabled {
+  cursor: not-allowed;
+}
+
+.send {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-6);
+  background: var(--color-akzent);
+  color: var(--color-on-akzent);
+}
+
+.send:hover:not(:disabled) {
+  background: var(--color-akzent-hover);
+}
+
+.send:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-16);
+}
+
+@media (max-width: 900px) {
+  .composer {
+    padding: var(--space-16);
+  }
+}

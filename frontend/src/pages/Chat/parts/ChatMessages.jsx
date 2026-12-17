@@ -1,38 +1,26 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
 import Button from '@/components/ui/Button';
+import ComingSoon from '@/components/ui/ComingSoon';
 import SmileMessage from '@/components/smile/SmileMessage';
-import styles from '../ChatPage.module.css';
+import Icon from './icons';
+import styles from './ChatMessages.module.css';
 
-/** Kontextbox „Kontext · Beispieldaten" */
-export function ContextNote({ scenario }) {
+const SMILE_HEADER = <p className="t-label c-ink">SMILE</p>;
+
+/** Message of the person (right, grey bubble). */
+export function UserMessage({ text }) {
   return (
-    <div className={styles.contextNote}>
-      <p className="t-label">Kontext · Beispieldaten</p>
-      <p className="t-small">
-        {scenario.source} · Beispiel
-        <br />
-        {scenario.title}
-        <br />
-        {scenario.detail}
+    <div className={styles.userRow}>
+      <p className={`t-body c-ink ${styles.userBubble}`}>
+        <span className="visually-hidden">Du: </span>
+        {text}
       </p>
     </div>
   );
 }
 
-/** Nachricht der Nutzer:in (rechts) */
-export function UserMessage({ text }) {
-  return (
-    <div className={styles.userRow}>
-      <div className={styles.userBubble}>
-        <p className="t-label c-muted">Du</p>
-        <p className="t-body c-ink">{text}</p>
-      </div>
-    </div>
-  );
-}
-
-/** Methode + „Als angewendet markieren" (zählt im KI-Kompass) */
+/** „Als angewendet markieren“: counts the method in the KI-Kompass. */
 function ApplyMethod({ method, model, conversationId, alreadyApplied = false }) {
   const { markMethodApplied } = useSmile();
   const [state, setState] = useState(alreadyApplied ? 'done' : 'idle'); // idle | saving | done | error
@@ -47,26 +35,80 @@ function ApplyMethod({ method, model, conversationId, alreadyApplied = false }) 
     }
   };
 
+  if (state === 'done') {
+    return (
+      <p className={`t-label c-akzent ${styles.applied}`} role="status">
+        <Icon name="check" size={18} />
+        Als angewendet markiert
+      </p>
+    );
+  }
   return (
-    <div className={styles.applyMethod}>
-      <p className="t-label c-ink">Methode: {[method, model].filter(Boolean).join(' · ')}</p>
-      <Button variant="outline" className={styles.applyButton} onClick={markApplied} disabled={state === 'saving' || state === 'done'}>
-        {state === 'done' ? '✓ Als angewendet markiert' : 'Als angewendet markieren'}
+    <div className={styles.apply}>
+      <Button variant="outline" onClick={markApplied} disabled={state === 'saving'}>
+        <Icon name="check" size={18} />
+        Als angewendet markieren
       </Button>
       {state === 'error' && <p className="t-small c-danger">Konnte nicht gespeichert werden.</p>}
     </div>
   );
 }
 
-/** Empfehlung von SMILE zu einem Beispiel-Anlass inkl. Schritte/Prompt */
-export function Recommendation({ scenario, conversationId, appliedMethods = [] }) {
-  const { name } = useSmile();
-  const [showDetails, setShowDetails] = useState(false);
+/** Card „Empfehlung“: method, model and „Warum?“, then marking as applied and the planned rating. */
+function RecommendationCard({ method, model, why, conversationId, appliedMethods = [] }) {
+  const alreadyApplied = appliedMethods.includes(method);
+  return (
+    <section aria-label="Empfehlung" className={styles.card}>
+      <p className="t-mono c-muted">EMPFEHLUNG</p>
+      <dl className={styles.facts}>
+        <div>
+          <dt className="t-small c-muted">Methode</dt>
+          <dd className="t-heading c-ink">{method}</dd>
+        </div>
+        <div>
+          <dt className="t-small c-muted">Modell</dt>
+          <dd className="t-heading c-ink">{model || '–'}</dd>
+        </div>
+      </dl>
+      {why && (
+        <div className={styles.why}>
+          <p className="t-label c-ink">Warum?</p>
+          <p className="t-body c-ink">{why}</p>
+        </div>
+      )}
+      <div className={styles.cardFooter}>
+        <ComingSoon feature="answerFeedback">
+          <div className={styles.feedback}>
+            <span className="t-label c-ink">War das hilfreich?</span>
+            <Button variant="outline" disabled>
+              Ja
+            </Button>
+            <Button variant="outline" disabled>
+              Nein
+            </Button>
+          </div>
+        </ComingSoon>
+        <ApplyMethod
+          key={String(alreadyApplied)}
+          method={method}
+          model={model}
+          conversationId={conversationId}
+          alreadyApplied={alreadyApplied}
+        />
+      </div>
+    </section>
+  );
+}
+
+/** Fold-out „Schritte und Prompt ansehen“ for the fixed steps of a sample occasion. */
+function StepsAndPrompt({ steps, prompt }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const copyPrompt = async () => {
     try {
-      await navigator.clipboard.writeText(scenario.prompt);
+      await navigator.clipboard.writeText(prompt);
       setCopied(true);
     } catch {
       setCopied(false);
@@ -74,54 +116,67 @@ export function Recommendation({ scenario, conversationId, appliedMethods = [] }
   };
 
   return (
-    <div className={styles.recommendation}>
-      <SmileMessage header={<p className="t-label c-ink">SMILE · Beratender Modus</p>}>
-        <p className="t-bubble">{scenario.tip(name)}</p>
-      </SmileMessage>
-
-      <p className={`t-small c-muted ${styles.col640}`}>{scenario.chatWhy}</p>
-
+    <section className={styles.steps}>
       <button
         type="button"
-        className={`t-label c-akzent ${styles.detailsToggle}`}
-        aria-expanded={showDetails}
-        onClick={() => setShowDetails((v) => !v)}
+        aria-expanded={open}
+        aria-controls={id}
+        className={`t-label c-akzent ${styles.stepsToggle}`}
+        onClick={() => setOpen((o) => !o)}
       >
-        Schritte und Prompt {showDetails ? 'ausblenden' : 'ansehen'}&nbsp;&nbsp;{showDetails ? '↑' : '↓'}
+        Schritte und Prompt ansehen
+        <Icon name="chevronDown" className={open ? styles.flipped : ''} />
       </button>
-
-      {showDetails && (
-        <div className={styles.details}>
-          <ol className={styles.steps}>
-            {scenario.steps.map((step, i) => (
-              <li key={step} className="t-small c-ink">
-                <span className="t-label">{i + 1}.</span> {step}
-              </li>
-            ))}
-          </ol>
-          <div className={styles.promptBox}>
-            <p className="t-label c-muted">Beispiel-Prompt</p>
-            <p className="t-small c-ink">{scenario.prompt}</p>
-            <button type="button" className="t-label c-akzent" onClick={copyPrompt}>
-              {copied ? '✓ Kopiert' : 'Prompt kopieren'}
-            </button>
-          </div>
+      <div id={id} hidden={!open} className={styles.stepsBody}>
+        <ol className={styles.stepList}>
+          {steps.map((step, i) => (
+            <li key={step} className="t-body c-ink">
+              <span className={`t-mono c-muted ${styles.stepNumber}`}>{i + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+        <div className={styles.promptHead}>
+          <p className="t-label c-ink">Prompt-Vorlage</p>
+          <Button variant="outline" onClick={copyPrompt}>
+            <span aria-live="polite">{copied ? 'Kopiert' : 'Kopieren'}</span>
+          </Button>
         </div>
-      )}
+        <pre className={`t-small c-ink ${styles.prompt}`}>{prompt}</pre>
+        <p className="t-small c-muted">Kopieren ist erlaubt. Ausprobieren und entscheiden bleibt bei dir.</p>
+      </div>
+    </section>
+  );
+}
 
-      <ApplyMethod
-        key={String(appliedMethods.includes(scenario.method))}
-        method={scenario.method}
-        model={scenario.model}
-        conversationId={conversationId}
-        alreadyApplied={appliedMethods.includes(scenario.method)}
-      />
+/** SMILE's tip for a sample occasion (static content from chatScenarios.js). */
+export function ScenarioReply({ scenario, conversationId, appliedMethods }) {
+  const { name } = useSmile();
+  return (
+    <div className={styles.reply}>
+      <SmileMessage
+        header={SMILE_HEADER}
+        footer={
+          <div className={styles.blocks}>
+            <RecommendationCard
+              method={scenario.method}
+              model={scenario.model}
+              why={scenario.chatWhy.replace(/^Warum\?\s*/, '')}
+              conversationId={conversationId}
+              appliedMethods={appliedMethods}
+            />
+            <StepsAndPrompt steps={scenario.steps} prompt={scenario.prompt} />
+          </div>
+        }
+      >
+        <p className="t-bubble">{scenario.tip(name)}</p>
+      </SmileMessage>
     </div>
   );
 }
 
 /**
- * Antwort von SMILE aus dem Backend (text, why, method, recommendedModel, activeServices).
+ * Answer of SMILE from the backend (text, why, method, recommendedModel, activeServices).
  * `serviceLabels` maps source ids to names from GET /api/services; unknown ids are shown as they are.
  */
 export function SmileReply({
@@ -134,35 +189,70 @@ export function SmileReply({
   appliedMethods = [],
   serviceLabels = {},
 }) {
+  const sources =
+    activeServices.length > 0 ? (
+      <p className="t-small c-muted">
+        Verbundene Quellen: {activeServices.map((id) => serviceLabels[id] ?? id).join(', ')}
+      </p>
+    ) : null;
+
   return (
-    <div className={styles.recommendation}>
-      <SmileMessage header={<p className="t-label c-ink">SMILE</p>}>
-        <p className="t-bubble">{text}</p>
+    <div className={styles.reply}>
+      <SmileMessage
+        header={SMILE_HEADER}
+        footer={
+          method || why || sources ? (
+            <div className={styles.blocks}>
+              {method ? (
+                <RecommendationCard
+                  method={method}
+                  model={recommendedModel}
+                  why={why}
+                  conversationId={conversationId}
+                  appliedMethods={appliedMethods}
+                />
+              ) : (
+                why && <p className="t-small c-muted">{why}</p>
+              )}
+              {sources}
+            </div>
+          ) : null
+        }
+      >
+        <p className={`t-bubble ${styles.text}`}>{text}</p>
       </SmileMessage>
-      {why && <p className={`t-small c-muted ${styles.col640}`}>{why}</p>}
-      {activeServices.length > 0 && (
-        <p className="t-small c-muted">
-          Verbundene Quellen:{' '}
-          {activeServices.map((id) => serviceLabels[id] ?? id).join(', ')}
-        </p>
-      )}
-      {method && (
-        <ApplyMethod
-          key={String(appliedMethods.includes(method))}
-          method={method}
-          model={recommendedModel}
-          conversationId={conversationId}
-          alreadyApplied={appliedMethods.includes(method)}
-        />
-      )}
     </div>
   );
 }
 
-export function PendingReply() {
+/** „SMILE denkt nach …“ while the answer loads. */
+export function ThinkingReply() {
   return (
-    <SmileMessage header={<p className="t-label c-ink">SMILE</p>}>
-      <p className="t-bubble c-muted">SMILE denkt nach …</p>
-    </SmileMessage>
+    <div className={styles.reply} role="status">
+      <SmileMessage header={SMILE_HEADER} bubble={false}>
+        <p className="t-small c-muted">SMILE denkt nach …</p>
+      </SmileMessage>
+    </div>
+  );
+}
+
+/** Failed answer with „Erneut versuchen“; `onRetry` sends the same message again. */
+export function ErrorReply({ detail, onRetry, retryDisabled }) {
+  return (
+    <div className={styles.reply}>
+      <SmileMessage header={SMILE_HEADER} bubble={false}>
+        <div role="alert" className={styles.errorCard}>
+          <p className={`t-label ${styles.errorTitle}`}>
+            <Icon name="alert" />
+            Antwort konnte nicht geladen werden
+          </p>
+          <p className="t-small c-muted">{detail ? `${detail} ` : ''}Versuch es gleich noch einmal.</p>
+          <Button variant="outline" onClick={onRetry} disabled={retryDisabled}>
+            <Icon name="refresh" size={18} />
+            Erneut versuchen
+          </Button>
+        </div>
+      </SmileMessage>
+    </div>
   );
 }

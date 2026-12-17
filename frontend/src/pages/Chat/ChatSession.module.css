@@ -1,0 +1,29 @@
+.session {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 var(--space-32);
+  overflow-y: auto;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-32) 0;
+}
+
+@media (max-width: 900px) {
+  .scroll {
+    padding: 0 var(--space-16);
+  }
+}

@@ -5,6 +5,8 @@
 export const UPCOMING_FEATURES = [
   { id: 'conversationActions', description: 'Gespräche archivieren, anheften und umbenennen.' },
   { id: 'chatModes', description: 'Chat-Modi: Tool finden, Prompt verbessern und Erklären.' },
+  { id: 'commandLibrary', description: 'Befehlsbibliothek mit geführten Dialogen, z. B. „Modell finden“.' },
+  { id: 'historyFilter', description: 'Gespräche nach Methode, Modell und Zeitraum filtern.' },
   {
     id: 'structuredAnswers',
     description: 'Strukturierte Antworten mit Schritten, Prompt-Vorlagen, Vorher/Nachher und Prüfhinweisen.',
