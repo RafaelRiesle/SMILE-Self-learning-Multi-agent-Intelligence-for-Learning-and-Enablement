@@ -234,3 +234,36 @@ test('sample occasion shows its context bar and a recommendation with steps', as
   await page.getByRole('button', { name: 'Schritte und Prompt ansehen' }).click();
   await expect(page.getByText('Prompt-Vorlage')).toBeVisible();
 });
+
+test('reopening a just created conversation from the history shows it again', async ({ page }) => {
+  await mockApi(page);
+  const created = { id: ANSWER.conversationId, title: 'Status-Mail schreiben', scenario: null, updatedAt: ago(0) };
+  const other = CONVERSATIONS[1];
+  await routeConversations(page, [created, other]);
+  await page.route('**/api/chat', (route) => route.fulfill({ json: ANSWER }));
+  const stored = {
+    [created.id]: [
+      { role: 'user', text: 'Wie schreibe ich die Status-Mail?', createdAt: created.updatedAt },
+      { role: 'assistant', text: ANSWER.text, createdAt: created.updatedAt },
+    ],
+    [other.id]: [{ role: 'user', text: 'Wie plane ich den Workshop?', createdAt: other.updatedAt }],
+  };
+  await page.route('**/api/conversations/*', (route) => {
+    const id = route.request().url().split('/').pop();
+    if (route.request().method() !== 'GET' || !stored[id]) return route.fallback();
+    const summary = id === created.id ? created : other;
+    return route.fulfill({ json: { ...summary, appliedMethods: [], messages: stored[id] } });
+  });
+  await loginToChat(page);
+
+  await send(page, 'Wie schreibe ich die Status-Mail?');
+  await expect(page).toHaveURL(new RegExp(`/chat/verlauf/${created.id}$`));
+  await historyRow(page, other.title).click();
+  await expect(page.getByText('Wie plane ich den Workshop?')).toBeVisible();
+
+  await historyRow(page, created.title).click();
+
+  await expect(page).toHaveURL(new RegExp(`/chat/verlauf/${created.id}$`));
+  await expect(page.getByText('Wie schreibe ich die Status-Mail?')).toBeVisible();
+  await expect(page.getByText('Wie plane ich den Workshop?')).toHaveCount(0);
+});

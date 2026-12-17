@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ROUTES, chatConversation } from '@/routes';
 import { CHAT_SCENARIOS } from '@/data/chatScenarios';
@@ -31,11 +31,17 @@ export default function ChatPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
-  // When a new conversation gets its id, the URL changes but the running session stays.
-  const createdIdRef = useRef(null);
-  const keyRef = useRef(null);
+  // When a new conversation gets its id, the URL changes but the running session keeps its key and stays.
+  // `created` = { id, key, reached }: `reached` once the URL shows the id. When the URL then leaves it, the reset
+  // gives every route a fresh key, so opening the conversation again loads it like any saved one.
+  const [created, setCreated] = useState(null);
+  if (created && !created.reached && conversationId === created.id) setCreated({ ...created, reached: true });
+  if (created?.reached && conversationId !== created.id) {
+    setCreated(null);
+    setResetCount((c) => c + 1);
+  }
   const routeKey = `${scenarioId ?? conversationId ?? 'neu'}-${resetCount}`;
-  if (!(conversationId && conversationId === createdIdRef.current)) keyRef.current = routeKey;
+  const sessionKey = created && (conversationId ?? created.id) === created.id ? created.key : routeKey;
 
   const loadHistory = useCallback(() => {
     listConversations(HISTORY_LIMIT)
@@ -54,13 +60,13 @@ export default function ChatPage() {
   if (scenarioId && !scenario) return <Navigate to={ROUTES.chat} replace />;
 
   const startNewChat = () => {
-    createdIdRef.current = null;
+    setCreated(null);
     setResetCount((c) => c + 1);
     navigate(ROUTES.chat);
   };
 
   const handleCreated = (id) => {
-    createdIdRef.current = id;
+    setCreated({ id, key: sessionKey, reached: false });
     navigate(chatConversation(id), { replace: true });
   };
 
@@ -108,7 +114,7 @@ export default function ChatPage() {
           onRequestDelete={setToDelete}
         />
         <ChatSession
-          key={keyRef.current}
+          key={sessionKey}
           scenario={scenario}
           conversationId={conversationId}
           onCreated={handleCreated}
