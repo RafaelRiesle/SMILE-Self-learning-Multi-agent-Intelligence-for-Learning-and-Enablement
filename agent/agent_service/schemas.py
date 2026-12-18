@@ -4,6 +4,7 @@ Interner Vertrag Backend <-> Agent (JSON in snake_case).
 Gegenstück im Backend: backend/app/agent_client.py – Änderungen hier dort nachziehen.
 """
 
+from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
@@ -80,3 +81,44 @@ class ServiceInfo(BaseModel):
     label: str
     available: bool
     category: ServiceCategory
+
+
+# --- Briefings on new mails and appointments (AGALL-144, ADR 0006) ------------------------------
+# Must list the same ids as BriefingSource in backend/app/schemas.py (checked by the contract tests).
+BriefingSource = Literal['outlook', 'calendar']
+
+
+class BriefingItem(BaseModel):
+    """Describe one new mail or appointment; every text field is untrusted text from outside smile."""
+
+    # Graph id: the agent copies it into the answer but never puts it into the prompt.
+    item_id: str = Field(min_length=1, max_length=512)
+    source: BriefingSource
+    subject: str = Field(default='', max_length=255)
+    sender: str | None = Field(default=None, max_length=320)  # mail: sender; appointment: organizer
+    occurred_at: datetime | None = None  # mail: received; appointment: start
+    ends_at: datetime | None = None  # appointment only
+    preview: str = Field(default='', max_length=255)  # Graph bodyPreview, cut by the backend
+
+
+class BriefingRequest(BaseModel):
+    """Ask for one briefing per new item; the profile only shapes wording and examples."""
+
+    profile: UserProfile
+    items: list[BriefingItem] = Field(min_length=1, max_length=20)
+
+
+class Briefing(BaseModel):
+    """Summarize one item and recommend how AI can help with it."""
+
+    item_id: str = Field(min_length=1, max_length=512)  # copied by agent code from the request, not by the LLM
+    summary: str = Field(min_length=1, max_length=300)
+    recommendation: str = Field(min_length=1, max_length=400)
+    method: str | None = Field(default=None, max_length=200)
+    recommended_model: str | None = Field(default=None, max_length=200)
+
+
+class BriefingResponse(BaseModel):
+    """Return the briefings in the order of the request; an item the model dropped is missing."""
+
+    briefings: list[Briefing]
