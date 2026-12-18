@@ -13,6 +13,8 @@ FastAPI-App für das SMILE-Frontend (Login, Profil, Verläufe). Die KI-Arbeit ma
   POST   /api/auth/password-reset | /api/auth/password-reset/confirm
   POST   /api/me/password   POST /api/me/delete
   GET/POST /api/admin/invitations   POST /api/admin/invitations/{id}/resend   DELETE /api/admin/invitations/{id}
+  GET/DELETE /api/microsoft   POST /api/microsoft/connect   GET /api/microsoft/callback   (ADR 0006)
+  GET    /api/briefings     cards on new mails and appointments (ADR 0006)
 
 Start lokal:  uv run alembic upgrade head && uv run uvicorn app.main:app --reload --port 8000
 """
@@ -31,7 +33,7 @@ from .insights import InsightsService
 from .mail import Mailer, MailError, SmtpMailer
 from .notifications import NotificationService, WeeklySchedule
 from .password_reset import RESET_REQUESTS_PER_HOUR, TOO_MANY_RESETS
-from .routers import admin, auth, chat, conversations, insights, invitations, me, notifications
+from .routers import admin, auth, briefings, chat, conversations, insights, invitations, me, microsoft, notifications
 from .schemas import ServiceInfo
 from .security import CurrentUser, LoginRateLimiter, OriginCheckMiddleware
 from .settings import Settings, get_settings
@@ -87,6 +89,8 @@ def create_app(
     app.include_router(notifications.router)
     app.include_router(invitations.router)
     app.include_router(admin.router)
+    app.include_router(microsoft.router)
+    app.include_router(briefings.router)
 
     @app.get('/api/health')
     async def health() -> dict:
