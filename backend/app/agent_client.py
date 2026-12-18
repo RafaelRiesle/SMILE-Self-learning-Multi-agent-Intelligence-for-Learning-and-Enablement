@@ -62,3 +62,7 @@ class AgentClient:
         """Home-Überblick aus Artificial Analysis -> { models: [...], news: [...] } (snake_case)."""
         kwargs = {'timeout': httpx.Timeout(timeout, connect=5.0)} if timeout else {}
         return await self._request('POST', '/insights', **kwargs)
+
+    async def briefings(self, *, profile: dict, items: list[dict]) -> dict[str, Any]:
+        """Ask for one summary and AI recommendation per new mail or appointment (POST /briefings, ADR 0006)."""
+        return await self._request('POST', '/briefings', json={'profile': profile, 'items': items})

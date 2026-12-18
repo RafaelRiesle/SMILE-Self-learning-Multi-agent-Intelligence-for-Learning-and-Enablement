@@ -33,6 +33,8 @@ class AgentContract:
     user_profile: type[BaseModel]
     service_info: type[BaseModel]
     insights_result: type[BaseModel]
+    briefing_request: type[BaseModel]
+    briefing_response: type[BaseModel]
 
 
 @pytest.fixture(scope='module')
@@ -46,6 +48,8 @@ def contract() -> AgentContract:
         user_profile=loader.model(schemas, 'UserProfile'),
         service_info=loader.model(schemas, 'ServiceInfo'),
         insights_result=loader.model(insights, 'InsightsResult'),
+        briefing_request=loader.model(schemas, 'BriefingRequest'),
+        briefing_response=loader.model(schemas, 'BriefingResponse'),
     )
 
 
@@ -101,6 +105,34 @@ def test_catalog_entry_fields_match_service_info(contract: AgentContract) -> Non
 def test_fake_agent_insights_match_insights_result(contract: AgentContract) -> None:
     result = _through_client(FakeAgent(), lambda c: c.insights())
     assert ShapeChecker().problems(contract.insights_result, result) == []
+
+
+SAMPLE_BRIEFING_ITEMS = [
+    {
+        'item_id': 'AAMkAGI2THVSAAA=',
+        'source': 'outlook',
+        'subject': 'Angebot bis Freitag',
+        'sender': 'Kim Muster',
+        'occurred_at': '2026-12-18T09:30:00Z',
+        'ends_at': None,
+        'preview': 'Kannst du mir das Angebot bis Freitag schicken?',
+    }
+]
+
+
+def _briefings(fake: FakeAgent) -> Any:  # Any: agent JSON
+    """Ask for briefings through the real AgentClient, like the briefing watcher will (AGALL-146)."""
+    return _through_client(fake, lambda c: c.briefings(profile=SAMPLE_PROFILE, items=SAMPLE_BRIEFING_ITEMS))
+
+
+def test_fake_agent_briefings_match_briefing_response(contract: AgentContract) -> None:
+    assert ShapeChecker().problems(contract.briefing_response, _briefings(FakeAgent())) == []
+
+
+def test_agent_client_briefings_body_matches_briefing_request(contract: AgentContract) -> None:
+    fake = FakeAgent()
+    _briefings(fake)
+    assert ShapeChecker().problems(contract.briefing_request, fake.last) == []
 
 
 # Where the backend reads agent JSON: file in backend/app/, variable holding the answer, agent model.

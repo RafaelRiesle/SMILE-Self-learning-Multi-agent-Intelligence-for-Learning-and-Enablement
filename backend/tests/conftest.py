@@ -96,6 +96,8 @@ class FakeAgent:
         if self.fail_with:
             status, detail = self.fail_with
             return httpx.Response(status, json={'detail': detail})
+        if request.url.path == '/briefings':
+            return httpx.Response(200, json={'briefings': [self._briefing(item) for item in body['items']]})
         n = len(self.requests)
         return httpx.Response(
             200,
@@ -108,6 +110,17 @@ class FakeAgent:
                 'new_messages': [{'kind': 'request', 'n': n}, {'kind': 'response', 'n': n}],
             },
         )
+
+    @staticmethod
+    def _briefing(item: dict) -> dict:
+        """Answer one briefing item like the agent's Briefing model (agent/agent_service/schemas.py)."""
+        return {
+            'item_id': item['item_id'],
+            'summary': f'Zusammenfassung: {item["subject"]}',
+            'recommendation': 'Lass dir von KI eine Antwort entwerfen.',
+            'method': 'Rollen-Prompt',
+            'recommended_model': None,
+        }
 
     @property
     def last(self) -> dict:

@@ -83,6 +83,8 @@ MAPPINGS = [
     IdMapping('Scenario', (frontend_ids('chatScenarios.js', 'CHAT_SCENARIOS'),)),
     IdMapping('AuditAction', ()),
     IdMapping('NotificationKind', ()),
+    IdMapping('BriefingSource', (agent_alias('BriefingSource'),)),
+    IdMapping('MicrosoftConnectionState', ()),
     IdMapping(
         'UseCase',
         (
@@ -111,3 +113,10 @@ def test_work_data_service_ids_are_a_subset_of_service_ids() -> None:
     service_ids = {v.value for v in reader.read('SERVICE_IDS').values}
     unknown = [f'{v.value} ({v.where})' for v in reader.read('WORK_DATA_SERVICES').values if v.value not in service_ids]
     assert not unknown, f'WORK_DATA_SERVICES values missing from SERVICE_IDS: {unknown}'
+
+
+def test_briefing_sources_are_work_data_services() -> None:
+    work_data = {v.value for v in FrozensetReader(BACKEND_SCHEMAS).read('WORK_DATA_SERVICES').values}
+    sources = LiteralAliasReader(BACKEND_SCHEMAS).read('BriefingSource').values
+    unknown = [f'{v.value} ({v.where})' for v in sources if v.value not in work_data]
+    assert not unknown, f'BriefingSource values missing from WORK_DATA_SERVICES (ADR 0003): {unknown}'
