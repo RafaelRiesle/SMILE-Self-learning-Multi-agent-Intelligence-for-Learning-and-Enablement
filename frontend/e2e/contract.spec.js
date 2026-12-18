@@ -19,6 +19,7 @@ import {
   SERVICES,
   TAKEN_TOKEN,
   VALID_TOKEN,
+  WEEKLY_UPDATE,
   WORK_DATA_SERVICES,
   findRoute,
   matchesTemplate,
@@ -76,11 +77,13 @@ const SAMPLE_BODIES = {
   'POST /api/me/delete': [{ password: PASSWORD }, { password: 'falsch-falsch-1' }],
 };
 
-// Every route entry is called as: logged out, logged in as a normal user, logged in as an admin.
+// Every route entry is called as: logged out, logged in as a normal user, logged in as an admin,
+// and logged in with an unread weekly update (so GET /api/notifications is checked with a filled list).
 const SESSIONS = [
   { loggedIn: false, isAdmin: false },
   { loggedIn: true, isAdmin: false },
   { loggedIn: true, isAdmin: true },
+  { loggedIn: true, isAdmin: false, notifications: [WEEKLY_UPDATE] },
 ];
 
 const escapePointer = (part) => String(part).replaceAll('~', '~0').replaceAll('/', '~1');
@@ -121,7 +124,7 @@ for (const entry of MOCK_ROUTES) {
 
     for (const session of SESSIONS) {
       for (const body of bodies) {
-        const [status, answer] = entry.handle({ session: { ...session }, body, password: PASSWORD });
+        const [status, answer] = entry.handle({ session: structuredClone(session), body, password: PASSWORD });
         const where = `${name} (session=${JSON.stringify(session)}, body=${JSON.stringify(body)}) answered ${status}`;
 
         if (status >= 200 && status < 300) {
@@ -292,4 +295,15 @@ test('mock answers password reset like the backend: 429 when limited, 404 for an
     204,
   ]);
   expect(session.loggedIn).toBe(false);
+});
+
+test('mock marks only known notifications read, like the backend (AGALL-141)', () => {
+  const session = { loggedIn: true, isAdmin: false, notifications: [{ ...WEEKLY_UPDATE }] };
+  const read = findRoute('POST', `/api/notifications/${WEEKLY_UPDATE.id}/read`);
+  const list = findRoute('GET', '/api/notifications');
+
+  expect(read.handle({ session, path: '/api/notifications/unbekannt/read' })[0]).toBe(404);
+  expect(list.handle({ session })[1].unreadCount).toBe(1);
+  expect(read.handle({ session, path: `/api/notifications/${WEEKLY_UPDATE.id}/read` })).toEqual([204]);
+  expect(list.handle({ session })[1].unreadCount).toBe(0);
 });
