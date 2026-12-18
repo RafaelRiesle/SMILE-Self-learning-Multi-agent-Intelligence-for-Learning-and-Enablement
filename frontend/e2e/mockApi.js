@@ -65,7 +65,7 @@ export const BRIEFING = {
   createdAt: '2026-12-18T09:31:00Z',
 };
 
-/** The Microsoft connection of a person who has not connected yet (MicrosoftConnection in backend/app/schemas.py). */
+/** Microsoft connection of a person who has not connected yet (MicrosoftConnectionOut in backend/app/schemas.py). */
 export const MICROSOFT_CONNECTION = { state: 'not_connected', accountEmail: null, lastCheckedAt: null };
 
 /** Sample Microsoft sign-in address the backend returns from POST /api/microsoft/connect. */

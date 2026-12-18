@@ -12,7 +12,7 @@ from app.schemas import (
     InvitationAcceptRequest,
     InvitationCreate,
     MeUpdate,
-    MicrosoftConnection,
+    MicrosoftConnectionOut,
     PasswordChangeRequest,
     PasswordResetConfirm,
     PasswordResetRequest,
@@ -153,4 +153,4 @@ def test_briefing_out_unknown_source_raises() -> None:
 
 def test_microsoft_connection_unknown_state_raises() -> None:
     with pytest.raises(ValidationError):
-        MicrosoftConnection.model_validate({'state': 'pending'})
+        MicrosoftConnectionOut.model_validate({'state': 'pending'})

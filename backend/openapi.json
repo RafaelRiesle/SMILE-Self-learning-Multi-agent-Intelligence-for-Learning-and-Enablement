@@ -1043,7 +1043,7 @@
         "title": "MicrosoftConnectStart",
         "type": "object"
       },
-      "MicrosoftConnection": {
+      "MicrosoftConnectionOut": {
         "description": "Tell the profile whether the person's Microsoft account is connected; never contains a token.",
         "properties": {
           "accountEmail": {
@@ -1082,7 +1082,7 @@
         "required": [
           "state"
         ],
-        "title": "MicrosoftConnection",
+        "title": "MicrosoftConnectionOut",
         "type": "object"
       },
       "NotificationItem": {
@@ -2362,7 +2362,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MicrosoftConnection"
+                  "$ref": "#/components/schemas/MicrosoftConnectionOut"
                 }
               }
             },
@@ -2434,7 +2434,7 @@
         ],
         "responses": {
           "302": {
-            "description": "Back to /profile?microsoft=connected or /profile?microsoft=error."
+            "description": "Back to /einstellungen/datenquellen?microsoft=connected or /einstellungen/datenquellen?microsoft=error."
           },
           "422": {
             "content": {
