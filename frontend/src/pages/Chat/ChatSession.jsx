@@ -26,7 +26,7 @@ const fromServer = (m) =>
  */
 export default function ChatSession({
   scenario: scenarioProp,
-  context = null,
+  context: contextProp = null,
   conversationId: idProp,
   onCreated,
   onAnswered,
@@ -35,6 +35,9 @@ export default function ChatSession({
   // but the running session must not reload it from the server.
   const [initialId] = useState(idProp);
   const [scenario, setScenario] = useState(scenarioProp);
+  // Like the scenario, the occasion (e.g. the weekly update) is kept for the whole session: after the first answer
+  // the URL changes and the page no longer passes it, but follow-up questions still need it.
+  const [context] = useState(contextProp);
   const [conversationId, setConversationId] = useState(initialId ?? null);
   const [messages, setMessages] = useState(() => (scenarioProp ? scenarioIntro(scenarioProp) : []));
   const [loading, setLoading] = useState(Boolean(initialId));
