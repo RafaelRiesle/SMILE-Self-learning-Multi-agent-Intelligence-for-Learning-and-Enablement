@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSmile } from '@/context/SmileContext';
-import { ROUTES, settingsSection } from '@/routes';
+import { useNotifications } from '@/context/notificationsContext';
+import { ROUTES } from '@/routes';
 
 import logoUrl from '@/assets/brand/smile-logo.svg';
 import logoCompactUrl from '@/assets/brand/smile-logo-compact.svg';
@@ -18,18 +19,15 @@ const MAIN_NAV = [
 
 const Icon = ({ src }) => <img src={src} alt="" width={20} height={20} className={styles.icon} />;
 
-const NOTIFICATIONS_SECTION = settingsSection('benachrichtigungen');
-
 /**
  * Sidebar with logo, collapse button, main navigation, notifications and "Profil & Einstellungen".
- * Both bottom entries open the settings page; the one whose section is open is highlighted.
- * During onboarding (variant="onboarding") it cannot be used for navigation.
+ * The bell opens the weekly update panel and shows the number of unread notifications (AGALL-143).
+ * During onboarding (variant="onboarding") it cannot be used for navigation and shows no bell.
  */
 export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
   const { name } = useSmile();
   const { pathname } = useLocation();
-  const inNotifications = pathname === NOTIFICATIONS_SECTION;
-  const inSettings = pathname.startsWith(`${ROUTES.settings}/`) && !inNotifications;
+  const inSettings = pathname.startsWith(`${ROUTES.settings}/`);
   const onboarding = variant === 'onboarding';
   const navClass = ({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`;
 
@@ -77,17 +75,7 @@ export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
       <div className={styles.account}>
         <div className={styles.divider} />
 
-        {!onboarding && (
-          <Link
-            to={NOTIFICATIONS_SECTION}
-            className={`${styles.bellItem} ${inNotifications ? styles.active : ''}`}
-            aria-current={inNotifications ? 'page' : undefined}
-            title="Benachrichtigungen"
-          >
-            <Icon src={bellIcon} />
-            <span className={styles.text}>Benachrichtigungen</span>
-          </Link>
-        )}
+        {!onboarding && <NotificationBell />}
 
         {onboarding ? (
           <div className={styles.profileItem}>
@@ -107,6 +95,24 @@ export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
         )}
       </div>
     </aside>
+  );
+}
+
+/** Bell that opens the weekly update panel; the badge shows the unread count, the name says it too. */
+function NotificationBell() {
+  const { unreadCount, openPanel } = useNotifications();
+  const label = unreadCount > 0 ? `Benachrichtigungen, ${unreadCount} neu` : 'Benachrichtigungen';
+
+  return (
+    <button type="button" className={styles.bellItem} onClick={openPanel} aria-label={label} title={label}>
+      <Icon src={bellIcon} />
+      <span className={`${styles.text} ${styles.bellText}`}>Benachrichtigungen</span>
+      {unreadCount > 0 && (
+        <span aria-hidden="true" className={`t-label ${styles.badge}`}>
+          {unreadCount}
+        </span>
+      )}
+    </button>
   );
 }
 
