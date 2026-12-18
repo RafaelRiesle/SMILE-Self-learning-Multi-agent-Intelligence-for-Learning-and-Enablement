@@ -1,13 +1,17 @@
-"""Notifications of the logged-in person (only their own): list, mark one read, mark all read (AGALL-141)."""
+"""Notifications of the logged-in person (only their own): list, mark one read, mark all read (AGALL-141).
+
+Listing first creates this week's weekly update if it is due (AGALL-142, see app/notifications.py).
+"""
 
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import func, select, update
 
 from ..db import DbSession
 from ..models import Notification
+from ..notifications import NotificationService
 from ..schemas import NotificationItem, NotificationList, NotificationOut
 from ..security import CurrentUser
 
@@ -30,8 +34,10 @@ def to_out(notification: Notification) -> NotificationOut:
 
 
 @router.get('', response_model=NotificationList)
-async def list_notifications(user: CurrentUser, db: DbSession) -> NotificationList:
-    """Return the newest notifications of the current user and how many of all of them are unread."""
+async def list_notifications(request: Request, user: CurrentUser, db: DbSession) -> NotificationList:
+    """Create this week's update if due, then return the newest notifications and how many are unread."""
+    service: NotificationService = request.app.state.notifications
+    await service.ensure_weekly_update(db, user)
     rows = await db.scalars(
         select(Notification)
         .where(Notification.user_id == user.id)

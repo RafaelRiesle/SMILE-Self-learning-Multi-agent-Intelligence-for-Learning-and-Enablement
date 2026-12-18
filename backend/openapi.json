@@ -2181,7 +2181,7 @@
     },
     "/api/notifications": {
       "get": {
-        "description": "Return the newest notifications of the current user and how many of all of them are unread.",
+        "description": "Create this week's update if due, then return the newest notifications and how many are unread.",
         "operationId": "list_notifications_api_notifications_get",
         "responses": {
           "200": {
