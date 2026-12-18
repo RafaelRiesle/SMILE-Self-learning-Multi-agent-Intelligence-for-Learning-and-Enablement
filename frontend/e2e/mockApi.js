@@ -153,11 +153,39 @@ function updateAdminUser(body) {
 
 const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [], news: [] };
 
+/** A sample unread weekly update; pass it to mockApi(page, { notifications: [WEEKLY_UPDATE] }) (AGALL-141). */
+export const WEEKLY_UPDATE = {
+  id: '00000000-0000-0000-0000-0000000000a1',
+  kind: 'weekly_update',
+  periodStart: '2026-12-14',
+  items: [
+    { text: 'GPT-6.3 Astra von OpenAI: stark, aber langsam.', why: null },
+    { text: 'MAI Code 2.1 ist neu in den Daten.', why: null },
+  ],
+  sources: ['Artificial Analysis'],
+  createdAt: '2026-12-17T08:00:00Z',
+  read: false,
+};
+
+/** Answer GET /api/notifications from the session's notifications (newest first, as stored). */
+const notificationListOf = (session) => {
+  const notifications = session.notifications ?? [];
+  return { unreadCount: notifications.filter((n) => !n.read).length, notifications };
+};
+
+/** Mark the session's notification with `id` read, or 404 like the backend for unknown or foreign ids. */
+function markNotificationRead(session, id) {
+  const notification = (session.notifications ?? []).find((n) => n.id === id);
+  if (!notification) return [404, { detail: 'Benachrichtigung nicht gefunden.' }];
+  notification.read = true;
+  return [204];
+}
+
 /**
  * Every mocked endpoint: method, path as in backend/openapi.json (templates like `{id}` allowed) and
- * `handle({ session, body, password })`, which returns `[status, json]` and may change `session`
- * (`{ loggedIn, isAdmin, account, password, deleted }`; `session.password` is set once the password was changed,
- * `session.deleted` once the account was deleted).
+ * `handle({ session, body, password, path })`, which returns `[status, json]` and may change `session`
+ * (`{ loggedIn, isAdmin, account, password, deleted, notifications }`; `session.password` is set once the password
+ * was changed, `session.deleted` once the account was deleted).
  * e2e/contract.spec.js validates every entry against backend/openapi.json.
  */
 export const MOCK_ROUTES = [
@@ -178,6 +206,27 @@ export const MOCK_ROUTES = [
     },
   },
   { method: 'GET', path: '/api/insights', handle: () => [200, INSIGHTS] },
+  // Notifications (AGALL-141); `session.notifications` holds the person's notifications, empty by default.
+  {
+    method: 'GET',
+    path: '/api/notifications',
+    handle: ({ session }) => (session.loggedIn ? [200, notificationListOf(session)] : NOT_LOGGED_IN),
+  },
+  {
+    method: 'POST',
+    path: '/api/notifications/{notification_id}/read',
+    handle: ({ session, path }) =>
+      session.loggedIn ? markNotificationRead(session, path?.split('/')[3]) : NOT_LOGGED_IN,
+  },
+  {
+    method: 'POST',
+    path: '/api/notifications/read-all',
+    handle: ({ session }) => {
+      if (!session.loggedIn) return NOT_LOGGED_IN;
+      for (const notification of session.notifications ?? []) notification.read = true;
+      return [204];
+    },
+  },
   {
     method: 'GET',
     path: '/api/services',
@@ -295,10 +344,11 @@ function jsonBody(request) {
 
 /**
  * Route all /api calls of `page` to the route table; `password` is the only accepted login password,
- * `isAdmin` the role of the logged-in user. Returns the session, so a test can end it like another device would.
+ * `isAdmin` the role of the logged-in user, `notifications` the person's notifications (copied, so tests stay
+ * independent). Returns the session, so a test can end it like another device would.
  */
-export async function mockApi(page, { password = 'sehr-geheim-123', isAdmin = false } = {}) {
-  const session = { loggedIn: false, isAdmin };
+export async function mockApi(page, { password = 'sehr-geheim-123', isAdmin = false, notifications = [] } = {}) {
+  const session = { loggedIn: false, isAdmin, notifications: notifications.map((n) => ({ ...n })) };
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
@@ -307,7 +357,7 @@ export async function mockApi(page, { password = 'sehr-geheim-123', isAdmin = fa
     if (!entry) {
       return route.fulfill({ status: 404, json: { detail: `Not mocked: ${request.method()} ${path}` } });
     }
-    const [status, json] = entry.handle({ session, body: jsonBody(request), password });
+    const [status, json] = entry.handle({ session, body: jsonBody(request), password, path });
     return route.fulfill({ status, json });
   });
   return session;

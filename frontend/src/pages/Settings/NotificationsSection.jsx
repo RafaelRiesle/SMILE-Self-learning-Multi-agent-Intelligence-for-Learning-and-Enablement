@@ -43,7 +43,7 @@ export default function NotificationsSection() {
             <p className="t-small c-muted">{allowed.plain} Kontozugriffe benötigen eine eigene Freigabe.</p>
           </div>
           <div className={styles.permissionAction}>
-            <p className="t-small c-muted">{notifications.allowed ? 'Erlaubt (Demo)' : 'Nicht erlaubt'}</p>
+            <p className="t-small c-muted">{notifications.allowed ? 'Erlaubt' : 'Nicht erlaubt'}</p>
             {notifications.allowed ? (
               <Button
                 variant="secondary"
@@ -148,7 +148,6 @@ export default function NotificationsSection() {
       <div className={styles.footerRow}>
         <div className={styles.footerText}>
           <p className="t-small c-muted">SMILE schlägt nur vor: keine E-Mails senden, keine Termine ändern.</p>
-          <p className="t-small c-muted">Prototyp: keine echte Systemfreigabe und keine Benachrichtigungszustellung.</p>
         </div>
         <Button variant="secondary" className={styles.readRights} onClick={() => setDataSourcesOpen(true)}>
           Leserechte ansehen

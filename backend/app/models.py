@@ -13,12 +13,25 @@ method_applications   „Als angewendet markieren" -> KI-Kompass
 insights_snapshots    Home-Überblick aus Artificial Analysis (JSONB, der neueste gilt)
 invitations           personal invitation links (only the SHA-256 hash of the token is stored)
 password_reset_tokens single-use password reset links (only the hash is stored)
+notifications         notifications per user, e.g. the weekly update (at most one per kind and week)
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, String, Text, false, func
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    false,
+    func,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -27,6 +40,7 @@ from .schemas import (
     AnswerStyle,
     AuditAction,
     DetailLevel,
+    NotificationKind,
     Position,
     Rhythm,
     Scenario,
@@ -219,3 +233,22 @@ class InsightsSnapshot(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     data: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = _now_column()
+
+
+class Notification(Base):
+    """Store one notification for one person, e.g. the weekly update; deleted together with the account."""
+
+    __tablename__ = 'notifications'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'kind', 'period_start', name='uq_notifications_user_kind_period'),
+        Index('ix_notifications_user_created', 'user_id', 'created_at'),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    kind: Mapped[NotificationKind] = mapped_column(String(32))
+    period_start: Mapped[date] = mapped_column(Date)  # Monday of the week
+    items: Mapped[list[dict]] = mapped_column(JSONB)  # [{'text': ..., 'why': ...}], see NotificationItem
+    sources: Mapped[list[str]] = mapped_column(ARRAY(String(64)))
+    created_at: Mapped[datetime] = _now_column()
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

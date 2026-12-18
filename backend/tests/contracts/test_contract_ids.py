@@ -82,6 +82,7 @@ MAPPINGS = [
     IdMapping('DetailLevel', (frontend_ids('notificationOptions.js', 'DETAIL_LEVELS'),)),
     IdMapping('Scenario', (frontend_ids('chatScenarios.js', 'CHAT_SCENARIOS'),)),
     IdMapping('AuditAction', ()),
+    IdMapping('NotificationKind', ()),
     IdMapping(
         'UseCase',
         (

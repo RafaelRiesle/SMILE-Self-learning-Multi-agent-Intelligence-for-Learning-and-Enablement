@@ -55,13 +55,15 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 ## If-then
 
 **New endpoint**
+
 1. Test with `TestClient` (fixture `client`, helper `register()` from `tests/conftest.py`).
 2. Request/response model in `schemas.py` (`CamelModel`), route in the matching `routers/*.py`.
 3. Include a new router in `create_app` via `app.include_router(...)`.
 
 **Change the DB schema** (ask first)
+
 1. Update `models.py`.
-2. Generate a migration: `uv run alembic revision --autogenerate --rev-id 0004 -m "<topic>"`
+2. Generate a migration: `uv run alembic revision --autogenerate --rev-id 0007 -m "<topic>"`
    (sequential numbers like `0001_…`, `0002_…`) and review the generated file.
 3. `uv run alembic upgrade head` and `uv run alembic check` must pass.
    In Docker the `migrate` service runs migrations before the backend starts.
