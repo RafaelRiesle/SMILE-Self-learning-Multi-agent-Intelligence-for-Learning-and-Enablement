@@ -189,6 +189,16 @@ test('mock answers protected routes like the backend: 401 logged out, 403 for ad
   expect(statusOf('GET', '/api/admin/users', admin)).toBe(200);
 });
 
+test('mock answers POST /api/microsoft/connect with 403 without a grant and 200 with one (ADR 0003)', () => {
+  const route = findRoute('POST', '/api/microsoft/connect');
+  const statusOf = (session) => route.handle({ session, password: PASSWORD })[0];
+
+  expect(statusOf({ loggedIn: false, isAdmin: false })).toBe(401);
+  expect(statusOf({ loggedIn: true, isAdmin: false })).toBe(403);
+  expect(statusOf({ loggedIn: true, isAdmin: false, grantedServices: ['jira'] })).toBe(403);
+  expect(statusOf({ loggedIn: true, isAdmin: false, grantedServices: ['calendar'] })).toBe(200);
+});
+
 test('mock answers GET /api/conversations with 401 when logged out', () => {
   const [status] = findRoute('GET', '/api/conversations').handle({ session: { loggedIn: false, isAdmin: false } });
   expect(status).toBe(401);

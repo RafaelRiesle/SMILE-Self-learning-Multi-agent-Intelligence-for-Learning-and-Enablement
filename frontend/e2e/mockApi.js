@@ -52,6 +52,26 @@ export const INVITATION = {
   expiresAt: '2026-12-16T10:00:00Z',
 };
 
+/** One briefing card on a new mail (BriefingOut in backend/app/schemas.py; AGALL-145, ADR 0006). */
+export const BRIEFING = {
+  id: '00000000-0000-0000-0000-000000000020',
+  source: 'outlook',
+  title: 'Angebot bis Freitag',
+  occurredAt: '2026-12-18T09:30:00Z',
+  summary: 'Kim bittet dich, das Angebot für das Kundenprojekt bis Freitag zu schicken.',
+  recommendation: 'Lass dir von KI einen ersten Antwortentwurf schreiben und prüfe ihn vor dem Senden.',
+  method: 'Rollen-Prompt',
+  recommendedModel: null,
+  createdAt: '2026-12-18T09:31:00Z',
+};
+
+/** The Microsoft connection of a person who has not connected yet (MicrosoftConnection in backend/app/schemas.py). */
+export const MICROSOFT_CONNECTION = { state: 'not_connected', accountEmail: null, lastCheckedAt: null };
+
+/** Sample Microsoft sign-in address the backend returns from POST /api/microsoft/connect. */
+export const MICROSOFT_AUTHORIZATION_URL =
+  'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize?client_id=test&state=test';
+
 /** Sample token from an invitation or reset link (20 to 128 characters, like Token in schemas.py). */
 export const VALID_TOKEN = 'gueltiger-token-0123456789abcdef';
 
@@ -153,6 +173,15 @@ function updateAdminUser(body) {
 
 const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [], news: [] };
 
+const NO_MICROSOFT_GRANT = [403, { detail: 'Für Outlook und Kalender fehlt dir die Freigabe. Frag einen Admin.' }];
+
+/** 401 if logged out, 403 without a grant for Outlook or calendar, otherwise the result of `answer()`. */
+const withMicrosoftGrant = (session, answer) => {
+  if (!session.loggedIn) return NOT_LOGGED_IN;
+  const granted = (session.grantedServices ?? []).some((id) => id === 'outlook' || id === 'calendar');
+  return granted ? answer() : NO_MICROSOFT_GRANT;
+};
+
 /** A sample unread weekly update; pass it to mockApi(page, { notifications: [WEEKLY_UPDATE] }) (AGALL-141). */
 export const WEEKLY_UPDATE = {
   id: '00000000-0000-0000-0000-0000000000a1',
@@ -184,8 +213,9 @@ function markNotificationRead(session, id) {
 /**
  * Every mocked endpoint: method, path as in backend/openapi.json (templates like `{id}` allowed) and
  * `handle({ session, body, password, path })`, which returns `[status, json]` and may change `session`
- * (`{ loggedIn, isAdmin, account, password, deleted, notifications }`; `session.password` is set once the password
- * was changed, `session.deleted` once the account was deleted).
+ * (`{ loggedIn, isAdmin, account, password, deleted, notifications, grantedServices, microsoft }`;
+ * `session.password` is set once the password was changed, `session.deleted` once the account was deleted,
+ * `session.microsoft` once the Microsoft connection changed).
  * e2e/contract.spec.js validates every entry against backend/openapi.json.
  */
 export const MOCK_ROUTES = [
@@ -246,6 +276,33 @@ export const MOCK_ROUTES = [
     method: 'PATCH',
     path: '/api/admin/users/{user_id}',
     handle: ({ session, body }) => asAdmin(session, () => updateAdminUser(body)),
+  },
+  // Microsoft connection and briefings (AGALL-145): stubs answer 501 until AGALL-146; the mock answers like the
+  // finished backend. GET /api/microsoft/callback is a browser navigation with a 302, so it is not mocked.
+  {
+    method: 'GET',
+    path: '/api/microsoft',
+    handle: ({ session }) => (session.loggedIn ? [200, session.microsoft ?? MICROSOFT_CONNECTION] : NOT_LOGGED_IN),
+  },
+  {
+    method: 'POST',
+    path: '/api/microsoft/connect',
+    handle: ({ session }) =>
+      withMicrosoftGrant(session, () => [200, { authorizationUrl: MICROSOFT_AUTHORIZATION_URL }]),
+  },
+  {
+    method: 'DELETE',
+    path: '/api/microsoft',
+    handle: ({ session }) => {
+      if (!session.loggedIn) return NOT_LOGGED_IN;
+      session.microsoft = MICROSOFT_CONNECTION;
+      return [204];
+    },
+  },
+  {
+    method: 'GET',
+    path: '/api/briefings',
+    handle: ({ session }) => (session.loggedIn ? [200, [BRIEFING]] : NOT_LOGGED_IN),
   },
   // Invitations (AGALL-111), invitation links (AGALL-112) and password reset (AGALL-113) are live in the backend.
   // The account endpoints (AGALL-109) answer 501 until AGALL-114 and AGALL-115; the mock already answers like them.
@@ -345,10 +402,14 @@ function jsonBody(request) {
 /**
  * Route all /api calls of `page` to the route table; `password` is the only accepted login password,
  * `isAdmin` the role of the logged-in user, `notifications` the person's notifications (copied, so tests stay
- * independent). Returns the session, so a test can end it like another device would.
+ * independent), `grantedServices` the work data sources an admin granted. Returns the session, so a test can end it
+ * like another device would.
  */
-export async function mockApi(page, { password = 'sehr-geheim-123', isAdmin = false, notifications = [] } = {}) {
-  const session = { loggedIn: false, isAdmin, notifications: notifications.map((n) => ({ ...n })) };
+export async function mockApi(
+  page,
+  { password = 'sehr-geheim-123', isAdmin = false, notifications = [], grantedServices = [] } = {},
+) {
+  const session = { loggedIn: false, isAdmin, notifications: notifications.map((n) => ({ ...n })), grantedServices };
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
