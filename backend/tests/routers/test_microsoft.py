@@ -25,3 +25,8 @@ def test_microsoft_route_stub_with_login_returns_501(client: TestClient, method:
     res = client.request(method, path, follow_redirects=False)
     assert res.status_code == 501
     assert res.json() == {'detail': 'Noch nicht verfügbar.'}
+
+
+def test_microsoft_callback_documents_settings_return_path(client: TestClient) -> None:
+    responses = client.app.openapi()['paths']['/api/microsoft/callback']['get']['responses']
+    assert '/einstellungen/datenquellen?microsoft=connected' in responses['302']['description']

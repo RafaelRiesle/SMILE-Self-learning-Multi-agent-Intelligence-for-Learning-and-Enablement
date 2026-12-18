@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from app.routers.microsoft import SETTINGS_RETURN_PATH
 from tests.contracts.readers import (
     REPO_ROOT,
     CatalogReader,
@@ -120,3 +121,13 @@ def test_briefing_sources_are_work_data_services() -> None:
     sources = LiteralAliasReader(BACKEND_SCHEMAS).read('BriefingSource').values
     unknown = [f'{v.value} ({v.where})' for v in sources if v.value not in work_data]
     assert not unknown, f'BriefingSource values missing from WORK_DATA_SERVICES (ADR 0003): {unknown}'
+
+
+def test_microsoft_callback_returns_to_existing_settings_section() -> None:
+    # After the Microsoft sign-in the backend redirects to /einstellungen/<section>; the section must exist.
+    prefix = '/einstellungen/'
+    assert SETTINGS_RETURN_PATH.startswith(prefix)
+    sections = {
+        v.value for v in FrontendIdReader(FRONTEND_DATA / 'settingsItems.js').read_ids('SETTINGS_SECTIONS').values
+    }
+    assert SETTINGS_RETURN_PATH.removeprefix(prefix) in sections

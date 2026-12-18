@@ -67,7 +67,7 @@ class BriefingResponse(BaseModel):
 BriefingSource = Literal['outlook', 'calendar']
 MicrosoftConnectionState = Literal['not_connected', 'connected', 'reconnect_required']
 
-class MicrosoftConnection(CamelModel):  # GET /api/microsoft
+class MicrosoftConnectionOut(CamelModel):  # GET /api/microsoft
     state: MicrosoftConnectionState
     account_email: str | None
     last_checked_at: datetime | None
@@ -91,9 +91,9 @@ New endpoints, all with `CurrentUser`; stubs answer `501` „Noch nicht verfügb
 
 | Endpoint | Body | Answer | AGALL-146 adds |
 |---|---|---|---|
-| `GET /api/microsoft` | – | `MicrosoftConnection` | – |
+| `GET /api/microsoft` | – | `MicrosoftConnectionOut` | – |
 | `POST /api/microsoft/connect` | – | `MicrosoftConnectStart` | `403` without a grant for Outlook or calendar |
-| `GET /api/microsoft/callback?code&state` | – | `302` to `/profile?microsoft=connected\|error` | token exchange |
+| `GET /api/microsoft/callback?code&state` | – | `302` to `/einstellungen/datenquellen?microsoft=connected\|error` | token exchange |
 | `DELETE /api/microsoft` | – | `204` | deletes connection, tokens and briefings |
 | `GET /api/briefings` | – | `list[BriefingOut]`, newest first, at most 20 | only sources the user may use |
 

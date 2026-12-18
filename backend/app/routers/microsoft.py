@@ -8,17 +8,19 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import RedirectResponse
 
-from ..schemas import MicrosoftConnection, MicrosoftConnectStart
+from ..schemas import MicrosoftConnectionOut, MicrosoftConnectStart
 from ..security import CurrentUser
 
 router = APIRouter(prefix='/api/microsoft', tags=['microsoft'])
 NOT_IMPLEMENTED = 'Noch nicht verfügbar.'
+# Frontend page the callback returns to: settings section "Datenquellen" (frontend/src/data/settingsItems.js).
+SETTINGS_RETURN_PATH = '/einstellungen/datenquellen'
 # Microsoft sends either code and state, or error and error_description (OAuth 2.0 authorization response).
 OAuthParam = Annotated[str | None, Query(max_length=2048)]
 
 
-@router.get('', response_model=MicrosoftConnection)
-async def get_connection(user: CurrentUser) -> MicrosoftConnection:
+@router.get('', response_model=MicrosoftConnectionOut)
+async def get_connection(user: CurrentUser) -> MicrosoftConnectionOut:
     """Return whether the person's Microsoft account is connected (stub until AGALL-146)."""
     raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, NOT_IMPLEMENTED)
 
@@ -37,7 +39,12 @@ async def start_connect(user: CurrentUser) -> MicrosoftConnectStart:
     '/callback',
     response_class=RedirectResponse,
     status_code=status.HTTP_302_FOUND,
-    responses={302: {'description': 'Back to /profile?microsoft=connected or /profile?microsoft=error.'}},
+    responses={
+        302: {
+            'description': f'Back to {SETTINGS_RETURN_PATH}?microsoft=connected '
+            f'or {SETTINGS_RETURN_PATH}?microsoft=error.'
+        }
+    },
 )
 async def finish_connect(
     user: CurrentUser,

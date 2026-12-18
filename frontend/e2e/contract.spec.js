@@ -12,6 +12,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import {
   ADMIN_USER,
+  BRIEFING,
   INVITATION,
   ME,
   MOCK_ROUTES,
@@ -187,6 +188,13 @@ test('mock answers protected routes like the backend: 401 logged out, 403 for ad
   expect(statusOf('GET', '/api/admin/users', user)).toBe(403);
   expect(statusOf('PATCH', '/api/admin/users/abc', user, { isAdmin: true })).toBe(403);
   expect(statusOf('GET', '/api/admin/users', admin)).toBe(200);
+});
+
+test('mock answers GET /api/briefings with at least one sample card when logged in (AGALL-145)', () => {
+  const route = findRoute('GET', '/api/briefings');
+
+  expect(route.handle({ session: { loggedIn: true, isAdmin: false } })).toEqual([200, [BRIEFING]]);
+  expect(route.handle({ session: { loggedIn: false, isAdmin: false } })[0]).toBe(401);
 });
 
 test('mock answers POST /api/microsoft/connect with 403 without a grant and 200 with one (ADR 0003)', () => {

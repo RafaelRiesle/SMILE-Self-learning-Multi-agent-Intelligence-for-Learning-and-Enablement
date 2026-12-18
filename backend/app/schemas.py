@@ -386,7 +386,7 @@ BriefingSource = Literal['outlook', 'calendar']
 MicrosoftConnectionState = Literal['not_connected', 'connected', 'reconnect_required']
 
 
-class MicrosoftConnection(CamelModel):
+class MicrosoftConnectionOut(CamelModel):
     """Tell the profile whether the person's Microsoft account is connected; never contains a token."""
 
     state: MicrosoftConnectionState
