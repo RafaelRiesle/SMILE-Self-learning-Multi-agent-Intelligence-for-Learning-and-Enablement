@@ -376,3 +376,39 @@ class NotificationList(CamelModel):
 
     unread_count: int
     notifications: list[NotificationOut]
+
+
+# --- Briefings on new mails and appointments (AGALL-144, ADR 0006) ------------------------------
+
+# Must list the same ids as BriefingSource in agent/agent_service/schemas.py (checked by the contract tests).
+BriefingSource = Literal['outlook', 'calendar']
+# reconnect_required: the refresh token was rejected; the person has to connect again.
+MicrosoftConnectionState = Literal['not_connected', 'connected', 'reconnect_required']
+
+
+class MicrosoftConnection(CamelModel):
+    """Tell the profile whether the person's Microsoft account is connected; never contains a token."""
+
+    state: MicrosoftConnectionState
+    account_email: str | None = None
+    last_checked_at: datetime | None = None
+
+
+class MicrosoftConnectStart(CamelModel):
+    """Give the frontend the Microsoft sign-in address to navigate to."""
+
+    authorization_url: str
+
+
+class BriefingOut(CamelModel):
+    """Describe one card on the home page: what a new mail or appointment is about and how AI can help."""
+
+    id: uuid.UUID
+    source: BriefingSource
+    title: str  # mail subject or appointment title
+    occurred_at: datetime | None = None  # mail: received; appointment: start
+    summary: str
+    recommendation: str
+    method: str | None = None
+    recommended_model: str | None = None
+    created_at: datetime

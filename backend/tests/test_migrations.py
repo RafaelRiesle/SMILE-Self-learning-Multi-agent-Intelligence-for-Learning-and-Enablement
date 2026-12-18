@@ -194,3 +194,55 @@ def test_downgrade_from_0006_removes_notifications(migrations: MigrationRunner) 
     assert execute("SELECT to_regclass('public.ix_notifications_user_created') IS NULL") == [(True,)]
     columns = execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'admin_audit_log'")
     assert ('invitation_id',) in columns  # 0005 is untouched
+
+
+def test_upgrade_to_0007_creates_empty_briefing_tables(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0006')
+    execute(f"INSERT INTO users (id, email, password_hash, name) VALUES ('{ALEX}', 'alex@example.com', 'x', 'Alex')")
+
+    migrations.run('upgrade', '0007')
+
+    for table in ('microsoft_connections', 'microsoft_oauth_states', 'work_briefings'):
+        assert execute(f'SELECT count(*) FROM {table}') == [(0,)]
+    assert execute('SELECT email FROM users') == [('alex@example.com',)]
+
+
+def test_downgrade_from_0007_removes_briefing_tables(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0007')
+
+    migrations.run('downgrade', '-1')
+
+    for table in ('microsoft_connections', 'microsoft_oauth_states', 'work_briefings'):
+        assert not table_exists(table)
+    assert table_exists('notifications')  # 0006 is untouched
+
+
+def test_same_graph_item_twice_rejected(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0007')
+    execute(f"INSERT INTO users (id, email, password_hash, name) VALUES ('{ALEX}', 'alex@example.com', 'x', 'Alex')")
+    insert_briefing = (
+        'INSERT INTO work_briefings (id, user_id, source, graph_item_id, title, summary, recommendation) '
+        f"VALUES (gen_random_uuid(), '{ALEX}', 'outlook', 'AAMk1', 'Angebot', 'Kim fragt.', 'Entwurf.')"
+    )
+    execute(insert_briefing)
+
+    with pytest.raises(Exception, match='uq_work_briefings_user_source_item'):
+        execute(insert_briefing)
+
+
+def test_deleting_user_removes_connection_and_briefings(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0007')
+    execute(f"INSERT INTO users (id, email, password_hash, name) VALUES ('{ALEX}', 'alex@example.com', 'x', 'Alex')")
+    execute(
+        'INSERT INTO microsoft_connections (user_id, refresh_token_encrypted, state) '
+        f"VALUES ('{ALEX}', 'encrypted', 'connected')"
+    )
+    execute(
+        'INSERT INTO work_briefings (id, user_id, source, graph_item_id, title, summary, recommendation) '
+        f"VALUES (gen_random_uuid(), '{ALEX}', 'calendar', 'AAMk2', 'Kick-off', 'Termin.', 'Agenda.')"
+    )
+
+    execute(f"DELETE FROM users WHERE id = '{ALEX}'")
+
+    assert execute('SELECT count(*) FROM microsoft_connections') == [(0,)]
+    assert execute('SELECT count(*) FROM work_briefings') == [(0,)]
