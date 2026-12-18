@@ -42,6 +42,9 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
   (`app/catalog.py`: 5 minutes, 30 seconds after a failure). Public means the agent says `public` and the id is not
   in `WORK_DATA_SERVICES`; a source missing from the catalog always needs a grant. Keep no label list of your own.
 - End the DB transaction with `await db.commit()` before calling the agent; LLM answers take time.
+- Microsoft (ADR 0006): store refresh tokens only encrypted through `TokenCipher` (`app/microsoft.py`); never log a
+  token, a Graph answer or Microsoft's error text, only the user id. Graph is read only by `BriefingWatcher`
+  (`app/briefings.py`) and only for sources `ServiceAccess.usable` returns.
 - Catch agent failures as `AgentError` and re-raise them as `HTTPException`.
 - IDs (`Position`, `ServiceCategory` …) are `Literal` aliases in `schemas.py` and must match
   `agent/agent_service/schemas.py` and `frontend/src/data/` (checked by `tests/contracts/test_contract_ids.py`).
@@ -77,4 +80,6 @@ and `agent/agent_service/schemas.py` together; `tests/contracts/test_agent_contr
   `make check-backend` empties it with `scripts/reset_test_db.py` before alembic runs.
 - The agent service is replaced by `FakeAgent` (`httpx.MockTransport`), which records requests
   (`agent.last`) and can simulate failures (`fail_with`, `down`).
-- Build the app in tests only via `create_app(settings=..., agent_transport=...)`.
+- Microsoft sign-in and Graph are replaced by `FakeMicrosoft` (`microsoft_transport`); `connect_microsoft()` runs
+  the sign-in, `client.portal.call(client.app.state.briefings.check_all)` runs one check.
+- Build the app in tests only via `create_app(settings=..., agent_transport=..., microsoft_transport=...)`.

@@ -27,10 +27,12 @@ from fastapi.responses import JSONResponse
 
 from .access import ServiceAccess
 from .agent_client import AgentClient
+from .briefings import BriefingWatcher
 from .catalog import ServiceCatalog
 from .db import DbSession, make_engine, make_sessionmaker
 from .insights import InsightsService
 from .mail import Mailer, MailError, SmtpMailer
+from .microsoft import GraphClient, MicrosoftConnections, MicrosoftOAuth, TokenCipher
 from .notifications import NotificationService, WeeklySchedule
 from .password_reset import RESET_REQUESTS_PER_HOUR, TOO_MANY_RESETS
 from .routers import admin, auth, briefings, chat, conversations, insights, invitations, me, microsoft, notifications
@@ -43,8 +45,9 @@ def create_app(
     settings: Settings | None = None,
     agent_transport: httpx.AsyncBaseTransport | None = None,
     mailer: Mailer | None = None,
+    microsoft_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
-    """Build the app; agent_transport and mailer are only passed by tests (fakes instead of network)."""
+    """Build the app; agent_transport, mailer and microsoft_transport are only passed by tests (fakes, no network)."""
     settings = settings or get_settings()
     mailer = mailer or SmtpMailer.from_settings(settings)
 
@@ -68,12 +71,39 @@ def create_app(
             timeout=settings.insights_timeout,
         )
         app.state.notifications = NotificationService(app.state.insights, WeeklySchedule(settings.timezone))
+        microsoft_http = httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=5.0), transport=microsoft_transport)
+        # Both stay None without the MS_* variables: connecting answers 503 and nothing is checked.
+        app.state.microsoft = app.state.briefings = None
+        if settings.microsoft_configured:
+            oauth = MicrosoftOAuth(
+                settings.ms_authority,
+                settings.ms_client_id,
+                settings.ms_client_secret,
+                f'{settings.public_url}/api/microsoft/callback',
+                microsoft_http,
+            )
+            graph, cipher = GraphClient(settings.graph_url, microsoft_http), TokenCipher(settings.ms_token_key)
+            app.state.microsoft = MicrosoftConnections(oauth, graph, cipher)
+            app.state.briefings = BriefingWatcher(
+                app.state.sessionmaker,
+                app.state.catalog,
+                app.state.agent,
+                oauth,
+                graph,
+                cipher,
+                interval_minutes=settings.briefing_interval_minutes,
+            )
+            if settings.briefing_watch_on_startup:
+                app.state.briefings.start()
         if settings.insights_refresh_on_startup:
             await app.state.insights.refresh_if_stale()
         try:
             yield
         finally:
             await app.state.insights.aclose()
+            if app.state.briefings is not None:
+                await app.state.briefings.aclose()
+            await microsoft_http.aclose()
             await app.state.agent.aclose()
             await engine.dispose()
 

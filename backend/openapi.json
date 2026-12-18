@@ -1916,7 +1916,7 @@
     },
     "/api/briefings": {
       "get": {
-        "description": "Return the person's newest 20 cards from sources they may use, newest first (stub until AGALL-146).",
+        "description": "Return the person's newest 20 cards from sources they may use, newest first.",
         "operationId": "list_briefings_api_briefings_get",
         "responses": {
           "200": {
@@ -2342,7 +2342,7 @@
     },
     "/api/microsoft": {
       "delete": {
-        "description": "Disconnect the account and delete its tokens and briefings (stub until AGALL-146).",
+        "description": "Disconnect the account and delete its tokens, pending sign-ins and briefings.",
         "operationId": "disconnect_api_microsoft_delete",
         "responses": {
           "204": {
@@ -2355,7 +2355,7 @@
         ]
       },
       "get": {
-        "description": "Return whether the person's Microsoft account is connected (stub until AGALL-146).",
+        "description": "Return whether the person's Microsoft account is connected; never a token.",
         "operationId": "get_connection_api_microsoft_get",
         "responses": {
           "200": {
@@ -2377,7 +2377,7 @@
     },
     "/api/microsoft/callback": {
       "get": {
-        "description": "Finish the Microsoft sign-in and redirect back to the profile (stub until AGALL-146).",
+        "description": "Finish the Microsoft sign-in and redirect back to the data sources settings.",
         "operationId": "finish_connect_api_microsoft_callback_get",
         "parameters": [
           {
@@ -2455,7 +2455,7 @@
     },
     "/api/microsoft/connect": {
       "post": {
-        "description": "Start the Microsoft sign-in and return the address to navigate to (stub until AGALL-146).",
+        "description": "Start the Microsoft sign-in and return the address to navigate to.",
         "operationId": "start_connect_api_microsoft_connect_post",
         "responses": {
           "200": {
@@ -2470,6 +2470,9 @@
           },
           "403": {
             "description": "No admin grant for Outlook or calendar."
+          },
+          "503": {
+            "description": "Microsoft sign-in is not configured on this server."
           }
         },
         "summary": "Start Connect",
