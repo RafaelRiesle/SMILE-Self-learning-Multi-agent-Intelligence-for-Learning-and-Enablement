@@ -4,11 +4,50 @@ HTTP-Client für den Agent-Service (Container „agent").
 Gegenstück: agent/agent_service/schemas.py (RunRequest/RunResponse) – Änderungen dort hier nachziehen.
 """
 
+from datetime import datetime
 from typing import Any
 
 import httpx
+from pydantic import BaseModel, Field, ValidationError
 
-from .schemas import ServiceId
+from .schemas import AnswerStyle, BriefingSource, Position, ServiceId, Weekday
+
+
+class AgentProfile(BaseModel):
+    """Send the profile as the agent's UserProfile: IDs and the name, nothing else."""
+
+    name: str = Field(max_length=60)
+    position: Position | None = None
+    answer_style: AnswerStyle | None = None
+    update_day: Weekday | None = None
+
+
+class AgentBriefingItem(BaseModel):
+    """Describe one new mail or appointment like the agent's BriefingItem (agent/agent_service/schemas.py)."""
+
+    item_id: str = Field(max_length=512)
+    source: BriefingSource
+    subject: str = Field(default='', max_length=255)
+    sender: str | None = Field(default=None, max_length=320)
+    occurred_at: datetime | None = None
+    ends_at: datetime | None = None
+    preview: str = Field(default='', max_length=255)
+
+
+class AgentBriefing(BaseModel):
+    """Read one summary and recommendation like the agent's Briefing."""
+
+    item_id: str
+    summary: str = Field(min_length=1)
+    recommendation: str = Field(min_length=1)
+    method: str | None = None
+    recommended_model: str | None = None
+
+
+class _BriefingAnswer(BaseModel):
+    """Read the agent's BriefingResponse."""
+
+    briefings: list[AgentBriefing]
 
 
 class AgentError(Exception):
@@ -63,6 +102,11 @@ class AgentClient:
         kwargs = {'timeout': httpx.Timeout(timeout, connect=5.0)} if timeout else {}
         return await self._request('POST', '/insights', **kwargs)
 
-    async def briefings(self, *, profile: dict, items: list[dict]) -> dict[str, Any]:
+    async def briefings(self, *, profile: AgentProfile, items: list[AgentBriefingItem]) -> list[AgentBriefing]:
         """Ask for one summary and AI recommendation per new mail or appointment (POST /briefings, ADR 0006)."""
-        return await self._request('POST', '/briefings', json={'profile': profile, 'items': items})
+        body = {'profile': profile.model_dump(mode='json'), 'items': [i.model_dump(mode='json') for i in items]}
+        data = await self._request('POST', '/briefings', json=body)
+        try:
+            return _BriefingAnswer.model_validate(data).briefings
+        except ValidationError as exc:
+            raise AgentError(502, 'SMILE konnte gerade nicht antworten.') from exc
