@@ -64,21 +64,26 @@ class BriefingResponse(BaseModel):
 ### Frontend ↔ backend (`backend/app/schemas.py`, camelCase JSON)
 
 ```python
-BriefingSource = Literal['outlook', 'calendar']
-MicrosoftConnectionState = Literal['not_connected', 'connected', 'reconnect_required']
+BriefingSource = Literal["outlook", "calendar"]
+MicrosoftConnectionState = Literal["not_connected", "connected", "reconnect_required"]
+
 
 class MicrosoftConnectionOut(CamelModel):  # GET /api/microsoft
     state: MicrosoftConnectionState
     account_email: str | None
     last_checked_at: datetime | None
 
-class MicrosoftConnectStart(CamelModel):  # POST /api/microsoft/connect
-    authorization_url: str              # the frontend navigates there; the backend never sends tokens to it
 
-class BriefingOut(CamelModel):          # one card on the home page
+class MicrosoftConnectStart(CamelModel):  # POST /api/microsoft/connect
+    authorization_url: (
+        str  # the frontend navigates there; the backend never sends tokens to it
+    )
+
+
+class BriefingOut(CamelModel):  # one card on the home page
     id: uuid.UUID
     source: BriefingSource
-    title: str                          # mail subject or appointment title
+    title: str  # mail subject or appointment title
     occurred_at: datetime | None
     summary: str
     recommendation: str

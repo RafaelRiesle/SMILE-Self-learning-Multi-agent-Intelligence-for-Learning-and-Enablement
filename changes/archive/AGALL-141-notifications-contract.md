@@ -26,24 +26,29 @@ updates and the frontend (AGALL-143) can show them in parallel.
 ### `backend/app/schemas.py` (new)
 
 ```python
-NotificationKind = Literal['weekly_update']
+NotificationKind = Literal["weekly_update"]
+
 
 class NotificationItem(CamelModel):
     text: str = Field(max_length=300)
-    why: str | None = Field(default=None, max_length=500)   # only with detail level 'reasoned'
+    why: str | None = Field(
+        default=None, max_length=500
+    )  # only with detail level 'reasoned'
+
 
 class NotificationOut(CamelModel):
     id: uuid.UUID
     kind: NotificationKind
-    period_start: date            # Monday of the week the update belongs to
+    period_start: date  # Monday of the week the update belongs to
     items: list[NotificationItem]
-    sources: list[str]            # display names, e.g. 'Artificial Analysis'
+    sources: list[str]  # display names, e.g. 'Artificial Analysis'
     created_at: datetime
-    read: bool                    # read_at is not NULL
+    read: bool  # read_at is not NULL
+
 
 class NotificationList(CamelModel):
     unread_count: int
-    notifications: list[NotificationOut]   # newest first, at most 20
+    notifications: list[NotificationOut]  # newest first, at most 20
 ```
 
 No `title` in the API: the German title per `kind` ("Dein Wochen-Update") is UI text and lives in the frontend.

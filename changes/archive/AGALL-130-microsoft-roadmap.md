@@ -28,13 +28,18 @@ connecting the hosted Microsoft Release Communications (MRC) MCP server through 
 
 ```python
 ServiceSpec(
-    id='microsoft_roadmap',
-    name='Microsoft Roadmap & Azure Updates',
-    llm_label='Microsoft Roadmap & Azure Updates (geplante Microsoft-365-Funktionen, Azure-Neuerungen, nur lesen)',
-    category='public',
-    url_setting='mcp_microsoft_roadmap',
+    id="microsoft_roadmap",
+    name="Microsoft Roadmap & Azure Updates",
+    llm_label="Microsoft Roadmap & Azure Updates (geplante Microsoft-365-Funktionen, Azure-Neuerungen, nur lesen)",
+    category="public",
+    url_setting="mcp_microsoft_roadmap",
     read_only_allowlist=frozenset(
-        {'get_recent_m365_roadmaps', 'get_m365_roadmap_by_id', 'get_recent_azure_updates', 'get_azure_update_by_id'}
+        {
+            "get_recent_m365_roadmaps",
+            "get_m365_roadmap_by_id",
+            "get_recent_azure_updates",
+            "get_azure_update_by_id",
+        }
     ),
 )
 ```
