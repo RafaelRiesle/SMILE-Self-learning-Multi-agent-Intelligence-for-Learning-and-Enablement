@@ -57,6 +57,18 @@ class Settings(BaseSettings):
     # Email domains admins may invite (comma-separated); empty means nobody can be invited.
     invite_domains: str = ''
 
+    # Microsoft Graph for briefings on new mails and appointments (ADR 0006). Empty values switch the feature off.
+    ms_client_id: str = ''
+    ms_client_secret: SecretStr = SecretStr('')
+    # Fernet key that encrypts the stored refresh tokens; changing it means everyone has to connect again.
+    ms_token_key: SecretStr = SecretStr('')
+    # Personal Microsoft accounts (outlook.com) only use the 'consumers' tenant.
+    ms_authority: str = 'https://login.microsoftonline.com/consumers'
+    graph_url: str = 'https://graph.microsoft.com/v1.0'
+    briefing_interval_minutes: float = 5
+    # Start the background check with the app; tests call BriefingWatcher.check_all() themselves.
+    briefing_watch_on_startup: bool = True
+
     @field_validator('public_url')
     @classmethod
     def strip_trailing_slash(cls, v: str) -> str:
@@ -67,6 +79,13 @@ class Settings(BaseSettings):
     def invite_domain_list(self) -> list[str]:
         """Return the allowed invitation domains, lowercased and without blanks."""
         return [d.strip().lower() for d in self.invite_domains.split(',') if d.strip()]
+
+    @property
+    def microsoft_configured(self) -> bool:
+        """Return True if client id, client secret and token key are set, so people can connect Microsoft."""
+        return bool(
+            self.ms_client_id and self.ms_client_secret.get_secret_value() and self.ms_token_key.get_secret_value()
+        )
 
     @property
     def allowed_origins(self) -> list[str]:
