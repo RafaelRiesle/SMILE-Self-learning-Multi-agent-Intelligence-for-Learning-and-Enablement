@@ -98,6 +98,7 @@ a.active:hover {
 }
 
 .bellItem {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -113,9 +114,22 @@ a.active:hover {
   background: #eceef2;
 }
 
-.bellItem.active {
-  border-radius: var(--radius-6);
-  color: var(--color-akzent);
+.bellText {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+/* Unread count (Figma: h-6 min-w-6 rounded-[4px] bg-akzent px-1 type-label text-on-akzent) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-4);
+  background: var(--color-akzent);
+  color: var(--color-on-akzent);
 }
 
 .profileItem {
@@ -162,6 +176,12 @@ a.activeProfile:hover {
 
 .collapsed .text {
   display: none;
+}
+
+.collapsed .badge {
+  position: absolute;
+  top: 0;
+  right: var(--space-4);
 }
 
 .collapsed .collapseButton,

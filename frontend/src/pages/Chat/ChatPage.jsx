@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ROUTES, chatConversation } from '@/routes';
 import { CHAT_SCENARIOS } from '@/data/chatScenarios';
 import { deleteConversation, listConversations } from '@/services/smileApi';
@@ -19,10 +19,14 @@ const HISTORY_LIMIT = 100;
  * /chat                      → new chat
  * /chat/:scenario            → new conversation about a sample occasion (mail | termin)
  * /chat/verlauf/:id          → saved conversation from PostgreSQL
+ * /chat with state.chatContext → new chat about a real occasion, e.g. the weekly update (AGALL-143)
  */
 export default function ChatPage() {
   const { scenarioId, conversationId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // A context handed over by navigation (e.g. „Ansehen“ in the weekly update); only for a new chat.
+  const chatContext = !scenarioId && !conversationId ? (location.state?.chatContext ?? null) : null;
   const [resetCount, setResetCount] = useState(0);
   const [conversations, setConversations] = useState(null);
   const [historyError, setHistoryError] = useState('');
@@ -40,7 +44,8 @@ export default function ChatPage() {
     setCreated(null);
     setResetCount((c) => c + 1);
   }
-  const routeKey = `${scenarioId ?? conversationId ?? 'neu'}-${resetCount}`;
+  const newChatKey = chatContext ? `kontext-${location.key}` : 'neu';
+  const routeKey = `${scenarioId ?? conversationId ?? newChatKey}-${resetCount}`;
   const sessionKey = created && (conversationId ?? created.id) === created.id ? created.key : routeKey;
 
   const loadHistory = useCallback(() => {
@@ -116,6 +121,7 @@ export default function ChatPage() {
         <ChatSession
           key={sessionKey}
           scenario={scenario}
+          context={chatContext}
           conversationId={conversationId}
           onCreated={handleCreated}
           onAnswered={loadHistory}

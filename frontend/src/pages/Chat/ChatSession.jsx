@@ -24,7 +24,13 @@ const fromServer = (m) =>
  * One conversation, restarted via `key` („Neuer Chat“). The backend reads profile and data sources from the DB.
  * `onCreated(id)` runs when the first answer gives a new conversation its id, `onAnswered()` after every answer.
  */
-export default function ChatSession({ scenario: scenarioProp, conversationId: idProp, onCreated, onAnswered }) {
+export default function ChatSession({
+  scenario: scenarioProp,
+  context = null,
+  conversationId: idProp,
+  onCreated,
+  onAnswered,
+}) {
   // Only the id at mount counts: when the first answer creates the conversation, the URL (and this prop) changes,
   // but the running session must not reload it from the server.
   const [initialId] = useState(idProp);
@@ -95,7 +101,7 @@ export default function ChatSession({ scenario: scenarioProp, conversationId: id
         message: text,
         conversationId: conversationId ?? undefined,
         scenario: scenario?.id,
-        context: scenario ? { source: scenario.source, title: scenario.title, detail: scenario.detail } : undefined,
+        context: occasion ? { source: occasion.source, title: occasion.title, detail: occasion.detail } : undefined,
       });
       // Left while waiting: the answer is saved, so only refresh the history; never navigate back to it.
       if (!mountedRef.current) {
@@ -125,11 +131,14 @@ export default function ChatSession({ scenario: scenarioProp, conversationId: id
     requestAnswer(text);
   };
 
+  // What the conversation is about: a sample occasion (mail | termin) or a real one handed over (weekly update).
+  const occasion = scenario ?? context;
+
   const isEmpty = messages.length === 0 && !loading && !initialId;
 
   return (
     <section aria-label="Gespräch" className={styles.session}>
-      {scenario && <ContextBar scenario={scenario} />}
+      {occasion && <ContextBar occasion={occasion} example={Boolean(scenario)} />}
 
       <div ref={scrollRef} className={styles.scroll}>
         {isEmpty ? (

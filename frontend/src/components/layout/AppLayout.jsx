@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { NotificationsProvider } from '@/context/NotificationsContext';
+import WeeklyUpdate from '@/components/notifications/WeeklyUpdate';
 import Sidebar from './Sidebar';
 import styles from './AppLayout.module.css';
 
 /**
  * Grundlayout aller eingeloggten Seiten: Seitenleiste + Arbeitsbereich.
- * variant="onboarding" zeigt die reduzierte Seitenleiste während der Einrichtung.
+ * variant="onboarding" zeigt die reduzierte Seitenleiste während der Einrichtung, ohne Benachrichtigungen.
  */
 export default function AppLayout({ variant = 'default' }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -16,7 +18,7 @@ export default function AppLayout({ variant = 'default' }) {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  return (
+  const shell = (
     <div className={styles.shell}>
       <Sidebar
         variant={variant}
@@ -26,6 +28,10 @@ export default function AppLayout({ variant = 'default' }) {
       <main className={styles.workspace}>
         <Outlet />
       </main>
+      {variant !== 'onboarding' && <WeeklyUpdate />}
     </div>
   );
+
+  // Notifications only after onboarding (AGALL-143); the onboarding sidebar has no bell.
+  return variant === 'onboarding' ? shell : <NotificationsProvider>{shell}</NotificationsProvider>;
 }

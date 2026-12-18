@@ -178,3 +178,23 @@ export const resendInvitation = (id) =>
 
 /** Revoke an open invitation so its link can no longer create an account. */
 export const revokeInvitation = (id) => request(`/admin/invitations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+/* ---------- Notifications (AGALL-141, AGALL-143) ---------- */
+
+/**
+ * One notification; today only the weekly update. `why` is only set with the detail level „Mit Begründung“.
+ * @typedef {{ id: string, kind: 'weekly_update', periodStart: string,
+ *             items: Array<{ text: string, why: ?string }>, sources: string[], createdAt: string, read: boolean }} Notification
+ */
+
+/**
+ * Newest notifications first (at most 20); the backend creates this week's update first if it is due.
+ * @returns {Promise<{ unreadCount: number, notifications: Notification[] }>}
+ */
+export const getNotifications = () => request('/notifications');
+
+/** Mark one own notification read; 404 (ApiError) for unknown ids. */
+export const markNotificationRead = (id) =>
+  request(`/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' });
+
+/** Mark every own notification read. */
+export const markAllNotificationsRead = () => request('/notifications/read-all', { method: 'POST' });

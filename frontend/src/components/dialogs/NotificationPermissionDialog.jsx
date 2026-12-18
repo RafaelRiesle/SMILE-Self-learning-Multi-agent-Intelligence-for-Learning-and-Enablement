@@ -13,8 +13,8 @@ export default function NotificationPermissionDialog({ open, rhythmLabel, detail
         Darf SMILE dich auf Ideen hinweisen?
       </h2>
       <p className="t-body c-muted">
-        Du bekommst Vorschläge, wenn es einen passenden Anlass gibt – zum Beispiel einen neu
-        angelegten Termin. Du kannst die Erlaubnis jederzeit zurücknehmen.
+        Du bekommst an deinem Update-Tag ein kurzes Wochen-Update mit neuen KI-Modellen und
+        Neuigkeiten. Du kannst die Erlaubnis jederzeit zurücknehmen.
       </p>
 
       <div className={`${styles.infoBox} ${styles.gap8} ${styles.pad16}`}>
@@ -28,13 +28,13 @@ export default function NotificationPermissionDialog({ open, rhythmLabel, detail
         Kalender.
       </p>
       <p className="t-small c-muted">
-        Im Prototyp wird die Systemfreigabe nur dargestellt. Es werden keine echten
-        Benachrichtigungen aktiviert.
+        Das Wochen-Update erscheint in SMILE unten rechts und an der Glocke, nicht als E-Mail
+        oder Systemmeldung.
       </p>
 
       <div className={styles.actions}>
         <Button className={styles.w228} onClick={onAllow}>
-          Erlauben (Demo)
+          Erlauben
         </Button>
         <Button variant="secondary" className={styles.w180} onClick={onClose}>
           Nicht jetzt
