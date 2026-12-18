@@ -71,13 +71,27 @@ test('bell reopens a read update', async ({ page }) => {
   await expect(panel(page)).toBeVisible();
 });
 
+const CONVERSATION_ID = '00000000-0000-0000-0000-0000000000c1';
+const UPDATE_CONTEXT = {
+  source: 'Wochen-Update',
+  title: 'Dein Wochen-Update vom 17.12.2026',
+  detail: 'GPT-6.3 Astra von OpenAI: stark, aber langsam. · MAI Code 2.1 ist neu in den Daten.',
+};
+
 test('view marks the update read and opens the chat with the update as context', async ({ page }) => {
   const session = await mockApi(page, { notifications: [WEEKLY_UPDATE] });
-  let sent = null;
+  const sent = [];
   await page.route('**/api/chat', (route) => {
-    sent = route.request().postDataJSON();
+    sent.push(route.request().postDataJSON());
     return route.fulfill({
-      json: { text: 'Schau dir zuerst MAI Code an.', why: null, method: null, recommendedModel: null, activeServices: [] },
+      json: {
+        text: 'Schau dir zuerst MAI Code an.',
+        why: null,
+        method: null,
+        recommendedModel: null,
+        activeServices: [],
+        conversationId: CONVERSATION_ID,
+      },
     });
   });
   await login(page);
@@ -94,13 +108,18 @@ test('view marks the update read and opens the chat with the update as context',
   await page.getByLabel('Nachricht an SMILE').fill('Was davon lohnt sich für mich?');
   await page.getByRole('button', { name: 'Nachricht senden' }).click();
 
-  await expect.poll(() => sent).not.toBeNull();
-  expect(sent.scenario).toBeUndefined();
-  expect(sent.context).toEqual({
-    source: 'Wochen-Update',
-    title: 'Dein Wochen-Update vom 17.12.2026',
-    detail: 'GPT-6.3 Astra von OpenAI: stark, aber langsam. · MAI Code 2.1 ist neu in den Daten.',
-  });
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0].scenario).toBeUndefined();
+  expect(sent[0].context).toEqual(UPDATE_CONTEXT);
+
+  // After the first answer the chat moves to its own URL; the update must stay the context of follow-up questions.
+  await expect(page).toHaveURL(new RegExp(`/chat/verlauf/${CONVERSATION_ID}$`));
+  await expect(contextBar).toContainText('Wochen-Update · Dein Wochen-Update vom 17.12.2026');
+  await page.getByLabel('Nachricht an SMILE').fill('Erzähl mehr zum ersten Punkt.');
+  await page.getByRole('button', { name: 'Nachricht senden' }).click();
+
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1].context).toEqual(UPDATE_CONTEXT);
 });
 
 test('bell without notifications says there is no weekly update yet', async ({ page }) => {

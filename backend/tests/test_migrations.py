@@ -160,3 +160,37 @@ def test_deleting_invitation_keeps_audit_row(migrations: MigrationRunner) -> Non
     execute(f"DELETE FROM invitations WHERE id = '{INVITATION}'")
 
     assert execute('SELECT action, invitation_id FROM admin_audit_log') == [('invitation_sent', None)]
+
+
+def test_upgrade_to_0006_keeps_existing_accounts(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0005')
+    execute(f"INSERT INTO users (id, email, password_hash, name) VALUES ('{ALEX}', 'alex@example.com', 'x', 'Alex')")
+
+    migrations.run('upgrade', '0006')
+
+    assert execute('SELECT email, password_hash FROM users') == [('alex@example.com', 'x')]
+    assert execute('SELECT count(*) FROM notifications') == [(0,)]
+
+
+def test_deleting_account_deletes_its_notifications(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0006')
+    execute(f"INSERT INTO users (id, email, password_hash, name) VALUES ('{ALEX}', 'alex@example.com', 'x', 'Alex')")
+    execute(
+        'INSERT INTO notifications (id, user_id, kind, period_start, items, sources) '
+        f"VALUES (gen_random_uuid(), '{ALEX}', 'weekly_update', '2026-12-14', '[]', ARRAY['Artificial Analysis'])"
+    )
+
+    execute(f"DELETE FROM users WHERE id = '{ALEX}'")
+
+    assert execute('SELECT count(*) FROM notifications') == [(0,)]
+
+
+def test_downgrade_from_0006_removes_notifications(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0006')
+
+    migrations.run('downgrade', '-1')
+
+    assert not table_exists('notifications')
+    assert execute("SELECT to_regclass('public.ix_notifications_user_created') IS NULL") == [(True,)]
+    columns = execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'admin_audit_log'")
+    assert ('invitation_id',) in columns  # 0005 is untouched
