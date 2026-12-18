@@ -28,20 +28,24 @@ the two hosted docs MCP servers through the service catalog (ADR 0005).
 ## Catalog entries
 
 ```python
-ServiceSpec(
-    id='openai_docs',
-    name='OpenAI Docs',
-    llm_label='OpenAI Docs (offizielle OpenAI-Doku und API-Referenz, nur lesen)',
-    category='public',
-    url_setting='mcp_openai_docs',
-),
-ServiceSpec(
-    id='claude_docs',
-    name='Claude Docs',
-    llm_label='Claude Docs (offizielle Claude-Doku und API-Referenz, nur lesen)',
-    category='public',
-    url_setting='mcp_claude_docs',
-),
+(
+    ServiceSpec(
+        id="openai_docs",
+        name="OpenAI Docs",
+        llm_label="OpenAI Docs (offizielle OpenAI-Doku und API-Referenz, nur lesen)",
+        category="public",
+        url_setting="mcp_openai_docs",
+    ),
+)
+(
+    ServiceSpec(
+        id="claude_docs",
+        name="Claude Docs",
+        llm_label="Claude Docs (offizielle Claude-Doku und API-Referenz, nur lesen)",
+        category="public",
+        url_setting="mcp_claude_docs",
+    ),
+)
 ```
 
 - Category 2 "Public read" (ADR 0003): public vendor documentation, no work data, no admin grant.
