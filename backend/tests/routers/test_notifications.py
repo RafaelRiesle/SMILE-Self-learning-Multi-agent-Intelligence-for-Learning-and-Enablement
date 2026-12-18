@@ -1,4 +1,4 @@
-"""Notifications of the logged-in person: list, mark one read, mark all read; never another person's (AGALL-141)."""
+"""Notifications of the logged-in person: list, mark read, weekly update on the update day (AGALL-141, AGALL-142)."""
 
 import uuid
 from datetime import UTC, date, datetime
@@ -7,7 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, select
 
-from app.models import Notification
+from app.models import InsightsSnapshot, Notification
+from app.notifications import NotificationService, WeeklySchedule
 from app.settings import Settings
 
 from ..conftest import execute, fetch_all, register
@@ -156,3 +157,113 @@ def test_deleting_account_deletes_notifications(client: TestClient, settings: Se
     assert client.post('/api/me/delete', json={'password': 'sehr-geheim-123'}).status_code == 204
 
     assert fetch_all(settings, select(Notification)) == []
+
+
+# --- Weekly update on the update day (AGALL-142) ------------------------------------------------
+
+THURSDAY = datetime(2026, 12, 17, 9, tzinfo=UTC)
+WEDNESDAY = datetime(2026, 12, 16, 9, tzinfo=UTC)
+SNAPSHOT = {
+    'models': [
+        {
+            'use_case': 'texts',
+            'model': 'DeepSeek V4 Pro',
+            'creator': 'DeepSeek',
+            'highlight': 'Intelligence Index 71',
+            'description': 'Probier es für E-Mails aus.',
+            'url': None,
+        }
+    ],
+    'news': [{'date': '2026-12-15', 'title': 'Neu bewertet', 'description': 'Test.', 'url': None}],
+}
+
+
+def set_clock(client: TestClient, now: datetime) -> None:
+    """Replace the app's notification service by one whose clock always says `now`."""
+    app = client.app
+    app.state.notifications = NotificationService(
+        app.state.insights,
+        WeeklySchedule(app.state.settings.timezone, clock=lambda: now),
+    )
+
+
+def allow_weekly_update(client: TestClient, update_day: str = 'thursday', detail: str = 'short') -> None:
+    """Allow notifications and set the update day of the logged-in person."""
+    res = client.patch('/api/me', json={'updateDay': update_day, 'notifications': {'allowed': True, 'detail': detail}})
+    assert res.status_code == 200, res.text
+
+
+def store_snapshot(settings: Settings) -> None:
+    """Store an Artificial Analysis snapshot as the insights service would."""
+    execute(settings, insert(InsightsSnapshot).values(data=SNAPSHOT))
+
+
+def test_list_on_update_day_returns_new_weekly_update(client: TestClient, settings: Settings) -> None:
+    register(client)
+    allow_weekly_update(client)
+    store_snapshot(settings)
+    set_clock(client, THURSDAY)
+
+    body = client.get('/api/notifications').json()
+
+    assert body['unreadCount'] == 1
+    update = body['notifications'][0]
+    assert update['kind'] == 'weekly_update'
+    assert update['periodStart'] == '2026-12-14'
+    assert update['items'] == [
+        {'text': 'DeepSeek V4 Pro von DeepSeek: Intelligence Index 71', 'why': None},
+        {'text': 'Neu bewertet', 'why': None},
+    ]
+    assert update['sources'] == ['Artificial Analysis']
+    assert update['read'] is False
+
+
+def test_list_twice_creates_only_one_weekly_update(client: TestClient, settings: Settings) -> None:
+    register(client)
+    allow_weekly_update(client)
+    store_snapshot(settings)
+    set_clock(client, THURSDAY)
+    first = client.get('/api/notifications').json()['notifications'][0]['id']
+    client.post(f'/api/notifications/{first}/read')
+
+    body = client.get('/api/notifications').json()
+
+    assert [n['id'] for n in body['notifications']] == [first]
+    assert body['unreadCount'] == 0  # reading it does not bring a new one
+
+
+def test_list_with_reasoned_detail_adds_why(client: TestClient, settings: Settings) -> None:
+    register(client)
+    allow_weekly_update(client, detail='reasoned')
+    store_snapshot(settings)
+    set_clock(client, THURSDAY)
+
+    items = client.get('/api/notifications').json()['notifications'][0]['items']
+
+    assert [item['why'] for item in items] == ['Probier es für E-Mails aus.', 'Test.']
+
+
+def test_list_without_permission_creates_nothing(client: TestClient, settings: Settings) -> None:
+    register(client)
+    client.patch('/api/me', json={'updateDay': 'thursday'})  # notifications stay off (default)
+    store_snapshot(settings)
+    set_clock(client, THURSDAY)
+
+    assert client.get('/api/notifications').json() == {'unreadCount': 0, 'notifications': []}
+
+
+def test_list_before_update_day_creates_nothing(client: TestClient, settings: Settings) -> None:
+    register(client)
+    allow_weekly_update(client)
+    store_snapshot(settings)
+    set_clock(client, WEDNESDAY)
+
+    assert client.get('/api/notifications').json()['notifications'] == []
+
+
+def test_list_without_snapshot_creates_nothing(client: TestClient) -> None:
+    register(client)
+    allow_weekly_update(client)
+    set_clock(client, THURSDAY)
+
+    assert client.get('/api/notifications').json()['notifications'] == []

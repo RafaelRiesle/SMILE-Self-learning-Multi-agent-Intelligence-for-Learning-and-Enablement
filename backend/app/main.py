@@ -29,6 +29,7 @@ from .catalog import ServiceCatalog
 from .db import DbSession, make_engine, make_sessionmaker
 from .insights import InsightsService
 from .mail import Mailer, MailError, SmtpMailer
+from .notifications import NotificationService, WeeklySchedule
 from .password_reset import RESET_REQUESTS_PER_HOUR, TOO_MANY_RESETS
 from .routers import admin, auth, chat, conversations, insights, invitations, me, notifications
 from .schemas import ServiceInfo
@@ -64,6 +65,7 @@ def create_app(
             retry_minutes=settings.insights_retry_minutes,
             timeout=settings.insights_timeout,
         )
+        app.state.notifications = NotificationService(app.state.insights, WeeklySchedule(settings.timezone))
         if settings.insights_refresh_on_startup:
             await app.state.insights.refresh_if_stale()
         try:
