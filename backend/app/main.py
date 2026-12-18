@@ -8,6 +8,7 @@ FastAPI-App für das SMILE-Frontend (Login, Profil, Verläufe). Die KI-Arbeit ma
   GET    /api/services      GET /api/health
   GET    /api/admin/users   PATCH /api/admin/users/{id}   (user management, admins only)
   GET    /api/insights      Home-Überblick aus Artificial Analysis
+  GET    /api/notifications POST /api/notifications/{id}/read   POST /api/notifications/read-all
   POST   /api/auth/invitations/check | /api/auth/invitations/accept
   POST   /api/auth/password-reset | /api/auth/password-reset/confirm
   POST   /api/me/password   POST /api/me/delete
@@ -29,7 +30,7 @@ from .db import DbSession, make_engine, make_sessionmaker
 from .insights import InsightsService
 from .mail import Mailer, MailError, SmtpMailer
 from .password_reset import RESET_REQUESTS_PER_HOUR, TOO_MANY_RESETS
-from .routers import admin, auth, chat, conversations, insights, invitations, me
+from .routers import admin, auth, chat, conversations, insights, invitations, me, notifications
 from .schemas import ServiceInfo
 from .security import CurrentUser, LoginRateLimiter, OriginCheckMiddleware
 from .settings import Settings, get_settings
@@ -81,6 +82,7 @@ def create_app(
     app.include_router(chat.router)
     app.include_router(conversations.router)
     app.include_router(insights.router)
+    app.include_router(notifications.router)
     app.include_router(invitations.router)
     app.include_router(admin.router)
 

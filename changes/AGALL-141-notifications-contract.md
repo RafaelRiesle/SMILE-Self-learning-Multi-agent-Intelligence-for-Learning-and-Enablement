@@ -52,27 +52,27 @@ No `title` in the API: the German title per `kind` ("Dein Wochen-Update") is UI 
 
 ### Endpoints (all take `user: CurrentUser`, only the current user's rows)
 
-| Method and path                         | Answer                                                             |
-| --------------------------------------- | ------------------------------------------------------------------ |
-| `GET /api/notifications`                | `200 NotificationList`                                             |
-| `POST /api/notifications/{id}/read`     | `204`; `404 „Benachrichtigung nicht gefunden.“` for unknown or foreign ids |
-| `POST /api/notifications/read-all`      | `204`                                                              |
+| Method and path                       | Answer                                                                           |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /api/notifications`            | `200 NotificationList`                                                         |
+| `POST /api/notifications/{id}/read` | `204`; `404 „Benachrichtigung nicht gefunden.“` for unknown or foreign ids |
+| `POST /api/notifications/read-all`  | `204`                                                                          |
 
 In this ticket the endpoints already read and update the table for real (a few lines each). Creating notifications is
 AGALL-142: until then the list is always empty in production.
 
 ### Database (`models.py`, migration 0006)
 
-| Column         | Type                                                       |
-| -------------- | ---------------------------------------------------------- |
-| `id`           | `uuid` PK                                                  |
-| `user_id`      | `uuid` FK `users.id` `ON DELETE CASCADE`, not null         |
-| `kind`         | `String(32)`, not null                                     |
-| `period_start` | `date`, not null                                           |
-| `items`        | `JSONB`, not null (list of `{text, why}`)                  |
-| `sources`      | `ARRAY(String(64))`, not null                              |
-| `created_at`   | `timestamptz`, `server_default now()`                      |
-| `read_at`      | `timestamptz`, nullable                                    |
+| Column           | Type                                                     |
+| ---------------- | -------------------------------------------------------- |
+| `id`           | `uuid` PK                                              |
+| `user_id`      | `uuid` FK `users.id` `ON DELETE CASCADE`, not null |
+| `kind`         | `String(32)`, not null                                 |
+| `period_start` | `date`, not null                                       |
+| `items`        | `JSONB`, not null (list of `{text, why}`)            |
+| `sources`      | `ARRAY(String(64))`, not null                          |
+| `created_at`   | `timestamptz`, `server_default now()`                |
+| `read_at`      | `timestamptz`, nullable                                |
 
 - Unique constraint `uq_notifications_user_kind_period (user_id, kind, period_start)`: at most one weekly update per
   person and week, also if two requests race in AGALL-142.
@@ -105,13 +105,13 @@ AGALL-142: until then the list is always empty in production.
 
 ## Tasks
 
-- [ ] Tests first: router tests and migration tests (red)
-- [ ] `schemas.py`, `models.py`, migration `0006` (`alembic upgrade head`, `alembic check`)
-- [ ] `routers/notifications.py`, include in `create_app`, endpoint list in `main.py`
-- [ ] `scripts.export_openapi`, `test_contract_ids.py`, `mockApi.js`
-- [ ] `backend/AGENTS.md` migration example
-- [ ] `make check-backend`, `make check-frontend`, `make check-contracts`
-- [ ] Move this spec to `changes/archive/` in the same PR
+- [X] Tests first: router tests and migration tests (red)
+- [X] `schemas.py`, `models.py`, migration `0006` (`alembic upgrade head`, `alembic check`)
+- [X] `routers/notifications.py`, include in `create_app`, endpoint list in `main.py`
+- [X] `scripts.export_openapi`, `test_contract_ids.py`, `mockApi.js`
+- [X] `backend/AGENTS.md` migration example
+- [X] `make check-backend`, `make check-frontend`, `make check-contracts`
+- [X] Move this spec to `changes/archive/` in the same PR
 
 ## Open questions
 

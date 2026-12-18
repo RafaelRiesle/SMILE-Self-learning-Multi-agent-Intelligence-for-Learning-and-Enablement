@@ -7,7 +7,7 @@ damit sie gefahrlos in die Agent-Instructions übernommen werden können.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
@@ -66,6 +66,8 @@ AuditAction = Literal[
 Rhythm = Literal['event', 'hourly', 'daily']
 DetailLevel = Literal['short', 'reasoned']
 Scenario = Literal['mail', 'termin']
+# Kind of a stored notification; new kinds (e.g. from work data) need their own contract change (AGALL-141).
+NotificationKind = Literal['weekly_update']
 
 
 class CamelModel(BaseModel):
@@ -345,3 +347,32 @@ class InsightsResponse(CamelModel):
     models: list[InsightsModel] = Field(default_factory=list)
     news: list[InsightsNews] = Field(default_factory=list)
     message: str | None = None
+
+
+# --- Notifications (/api/notifications, AGALL-141) --------------------------------------------
+
+
+class NotificationItem(CamelModel):
+    """Hold one point of a notification; why is only set with detail level 'reasoned'."""
+
+    text: str = Field(max_length=300)
+    why: str | None = Field(default=None, max_length=500)
+
+
+class NotificationOut(CamelModel):
+    """Return one notification of the current user; the German title per kind lives in the frontend."""
+
+    id: uuid.UUID
+    kind: NotificationKind
+    period_start: date  # Monday of the week the notification belongs to
+    items: list[NotificationItem]
+    sources: list[str]  # display names, e.g. 'Artificial Analysis'
+    created_at: datetime
+    read: bool
+
+
+class NotificationList(CamelModel):
+    """Return the newest notifications and how many of all notifications are unread."""
+
+    unread_count: int
+    notifications: list[NotificationOut]
