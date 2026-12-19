@@ -1,9 +1,13 @@
-import { SETTINGS_ITEMS } from '@/data/settingsItems';
+import { SETTINGS_ITEMS, SOURCE_HELP } from '@/data/settingsItems';
+import Icon from '@/components/ui/Icon';
 import styles from './ContextHelp.module.css';
 
-/** Right column: explain the setting under the mouse or keyboard focus ("Warum fragt SMILE das?", "Was ändert sich?"). */
-export default function ContextHelp({ itemId }) {
-  const item = SETTINGS_ITEMS[itemId];
+/**
+ * Right column: explain the setting under the mouse or keyboard focus ("Warum fragt SMILE das?", "Was ändert sich?").
+ * `item` is a setting id from SETTINGS_ITEMS or a help object (data source rows, AGALL-151) that may add a preview.
+ */
+export default function ContextHelp({ item: itemOrId }) {
+  const item = typeof itemOrId === 'string' ? SETTINGS_ITEMS[itemOrId] : itemOrId;
 
   return (
     <aside className={styles.help} aria-label="Kontext-Hilfe">
@@ -19,8 +23,29 @@ export default function ContextHelp({ itemId }) {
             <h4 className="t-label c-ink">Was ändert sich?</h4>
             <p className="t-small c-muted">{item.effect}</p>
           </div>
+          {item.preview && <SourcePreview {...item.preview} />}
         </div>
       )}
     </aside>
+  );
+}
+
+/** Figma "Vorschau" of a data source: how its hints look, or why nothing comes from it yet. */
+function SourcePreview({ label, state }) {
+  return (
+    <div className={styles.preview}>
+      <p className="t-mono c-muted">Vorschau</p>
+      {state === 'locked' ? (
+        <p className={`t-small c-muted ${styles.locked}`}>
+          <Icon name="lock" size={18} />
+          {SOURCE_HELP.preview.locked}
+        </p>
+      ) : (
+        <>
+          {state === 'on' && <span className={`t-mono ${styles.chip}`}>{label} · Beispiel</span>}
+          <p className="t-small c-muted">{SOURCE_HELP.preview[state]}</p>
+        </>
+      )}
+    </div>
   );
 }

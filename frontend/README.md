@@ -127,7 +127,7 @@ Figma frame names are kept as they are in Figma.
 | Chat · Nachrichten (`Messages.tsx`)                 | `pages/Chat/parts/ChatMessages.jsx`                     |
 | Chat · Eingabe (`Composer.tsx`)                     | `pages/Chat/parts/ChatComposer.jsx`                     |
 | Profil & Einstellungen                              | `pages/Settings/SettingsPage.jsx` + `*Section.jsx`      |
-| Verbundene Services                                 | `pages/Settings/ConnectedServices.jsx`                  |
+| Datenquellen (one row per source)                   | `pages/Settings/ConnectedServices.jsx`                  |
 | (no frame) Microsoft-Konto, row style as above      | `pages/Settings/MicrosoftAccount.jsx`                   |
 | Impulse · ImpulseCard (Make `Impulses.tsx`)         | `pages/Home/modules/BriefingsModule.jsx`                |
 | Datenquellen · Nur lesender Zugriff                 | `components/dialogs/DataSourcesDialog.jsx`              |
@@ -167,8 +167,9 @@ Export in Figma: select the layer → *Export* → **SVG**.
 - **IDs:** the profile holds IDs (`leadership`, `concise`, `monday` …); display texts live only in
   `src/data/profileOptions.js`. The IDs must match `backend/app/schemas.py` and `agent/agent_service/schemas.py`.
 - **Data sources:** profile switches, admin grant switches and the source names in chat answers come from
-  `GET /api/services` (the agent's service catalog, ADR 0005), so a new source needs no frontend change. While the
-  list loads, the profile shows a loading state; without it, no switches.
+  `GET /api/services` (the agent's service catalog, ADR 0005), so a new source needs no frontend change; the line
+  „Liest: …“ is its `reads` text. The context help per source has texts per category only (`SOURCE_HELP` in
+  `src/data/settingsItems.js`). While the list loads, the profile shows a loading state; without it, no switches.
 
 ## Deployment notes
 
