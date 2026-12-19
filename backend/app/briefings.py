@@ -1,8 +1,10 @@
 """Check connected Microsoft accounts for new mails and appointments and turn them into briefing cards (ADR 0006).
 
-One check per interval and process: per person, only the sources ServiceAccess allows are read; Graph delta queries
-say what changed since the last check. The agent is called only when something is new, and never with an open
-database transaction. Tokens are never logged; log lines name the user id only.
+One round per interval and process. Per person, the notification rhythm decides whether the round reads Microsoft
+("event": every round, "hourly"/"daily": once the window since the last check has passed), and only the sources
+ServiceAccess allows are read; Graph delta queries say what changed since the last check. The agent is called only
+when something is new, and never with an open database transaction. Tokens are never logged; log lines name the user
+id only.
 """
 
 import asyncio
@@ -20,12 +22,18 @@ from .agent_client import AgentBriefingItem, AgentClient, AgentError, AgentProfi
 from .catalog import ServiceCatalog
 from .microsoft import DeltaPage, GraphClient, GraphError, GraphItem, MicrosoftAuthError, MicrosoftOAuth, TokenCipher
 from .models import MicrosoftConnection, User, WorkBriefing
-from .schemas import BriefingSource
+from .schemas import BriefingSource, Rhythm
 
 log = logging.getLogger('smile.briefings')
 SOURCES: list[BriefingSource] = ['outlook', 'calendar']
 CALENDAR_WINDOW = timedelta(days=14)
 MAX_ITEMS = 20  # BriefingRequest.items in agent/agent_service/schemas.py
+# Shortest time between two checks of one account per notification rhythm (AGALL-160); "event" checks every round.
+RHYTHM_WINDOWS: dict[Rhythm, timedelta] = {
+    'event': timedelta(0),
+    'hourly': timedelta(hours=1),
+    'daily': timedelta(days=1),
+}
 
 
 class BriefingWatcher:
@@ -97,6 +105,8 @@ class BriefingWatcher:
             connection = await db.get(MicrosoftConnection, user_id)
             if user is None or connection is None or connection.state != 'connected':
                 return
+            if not self._is_due(user.notification_rhythm, connection.last_checked_at):
+                return  # the person bundles hints hourly or daily: not even a token refresh before then
             usable = access.usable(user)
             sources = [source for source in SOURCES if source in usable]
             if not sources:
@@ -188,6 +198,13 @@ class BriefingWatcher:
             return await self._graph.mail_delta(access_token, link, since=connected_at)
         now = datetime.now(UTC)
         return await self._graph.calendar_delta(access_token, link, start=now, end=now + CALENDAR_WINDOW)
+
+    @staticmethod
+    def _is_due(rhythm: Rhythm, last_checked_at: datetime | None) -> bool:
+        """Return True when the account was never checked or its rhythm's window has passed since the last check."""
+        if last_checked_at is None:
+            return True  # a newly connected account gets its baseline at once
+        return datetime.now(UTC) - last_checked_at >= RHYTHM_WINDOWS[rhythm]
 
     @staticmethod
     def _is_new(item: GraphItem, connected_at: datetime) -> bool:

@@ -2,14 +2,15 @@
 
 import logging
 import threading
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from app.microsoft import TokenCipher
-from app.models import MicrosoftConnection, UserService, WorkBriefing
+from app.models import MicrosoftConnection, User, UserService, WorkBriefing
 from app.settings import Settings
 
 from .conftest import (
@@ -27,12 +28,26 @@ from .conftest import (
 
 @pytest.fixture
 def connected(client: TestClient, settings: Settings, microsoft: FakeMicrosoft) -> TestClient:
-    """Log in Alex with Outlook and calendar granted and switched on, and connect the Microsoft account."""
+    """Log in Alex with Outlook and calendar granted and switched on, and connect the Microsoft account.
+
+    The rhythm is "event", so every check reads Microsoft; the rhythm tests below set another one.
+    """
     register(client)
     grant_services(settings, 'alex@example.com', ['outlook', 'calendar'])
+    set_rhythm(settings, 'event')
     connect_microsoft(client, microsoft)
     microsoft.requests.clear()
     return client
+
+
+def set_rhythm(settings: Settings, rhythm: str) -> None:
+    """Set Alex's notification rhythm as PATCH /api/me would."""
+    execute(settings, update(User).values(notification_rhythm=rhythm))
+
+
+def checked_ago(settings: Settings, delta: timedelta) -> None:
+    """Pretend the last check of the connection happened `delta` ago."""
+    execute(settings, update(MicrosoftConnection).values(last_checked_at=datetime.now(UTC) - delta))
 
 
 def check(client: TestClient) -> None:
@@ -243,3 +258,60 @@ def test_watcher_checks_nothing_after_disconnect(
     assert microsoft.requests == []  # no token refresh, no Graph call
     assert briefing_calls(agent) == []
     assert cards(settings) == []
+
+
+def test_watcher_event_rhythm_checks_on_every_round(
+    connected: TestClient, settings: Settings, microsoft: FakeMicrosoft
+) -> None:
+    check(connected)
+    microsoft.mail_changes = [graph_mail('m-neu')]
+    check(connected)  # right after the baseline
+    assert [c.graph_item_id for c in cards(settings)] == ['m-neu']
+
+
+@pytest.mark.parametrize(
+    ('rhythm', 'too_soon', 'due'),
+    [
+        ('hourly', timedelta(minutes=10), timedelta(minutes=61)),
+        ('daily', timedelta(hours=23), timedelta(hours=25)),
+    ],
+)
+def test_watcher_rhythm_waits_until_the_window_has_passed(
+    connected: TestClient,
+    settings: Settings,
+    microsoft: FakeMicrosoft,
+    agent: FakeAgent,
+    rhythm: str,
+    too_soon: timedelta,
+    due: timedelta,
+) -> None:
+    set_rhythm(settings, rhythm)
+    check(connected)  # a newly connected account is checked at once: the baseline
+    assert connection(settings).last_checked_at is not None
+    microsoft.mail_changes = [graph_mail('m1'), graph_mail('m2')]
+    microsoft.requests.clear()
+
+    checked_ago(settings, too_soon)
+    check(connected)
+    assert microsoft.requests == []  # not even a token refresh
+    assert cards(settings) == []
+
+    checked_ago(settings, due)
+    check(connected)
+    assert [c.graph_item_id for c in cards(settings)] == ['m1', 'm2']
+    assert len(briefing_calls(agent)) == 1  # both mails bundled into one agent call
+
+
+def test_watcher_rhythm_change_applies_on_next_check(
+    connected: TestClient, settings: Settings, microsoft: FakeMicrosoft
+) -> None:
+    set_rhythm(settings, 'daily')
+    check(connected)
+    microsoft.mail_changes = [graph_mail('m-neu')]
+    checked_ago(settings, timedelta(minutes=10))
+    check(connected)
+    assert cards(settings) == []
+
+    set_rhythm(settings, 'event')
+    check(connected)
+    assert [c.graph_item_id for c in cards(settings)] == ['m-neu']
