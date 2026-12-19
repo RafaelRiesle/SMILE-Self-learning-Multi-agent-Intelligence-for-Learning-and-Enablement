@@ -46,7 +46,7 @@ const servicesWithJira = (granted) => [
 /** The admin's own row in the user management list. */
 const SELF = { id: ME.id, email: ME.email, name: ME.name, isAdmin: true, grantedServices: [] };
 const connectedServices = (page) => page.getByRole('region', { name: 'Datenquellen' });
-const userManagement = (page) => page.getByRole('region', { name: 'Nutzerverwaltung' });
+const userManagement = (page) => page.getByRole('region', { name: 'Personen' });
 const LOCK_HINT = 'Von einem Admin freizuschalten';
 
 test('profile without admin role hides user management and loads no users', async ({ page }) => {
@@ -81,14 +81,23 @@ test('services that cannot be loaded show an error and no switches', async ({ pa
   await page.route('**/api/services', (route) => route.fulfill({ status: 500, json: {} }));
   await openProfile(page);
 
-  await expect(page.getByRole('alert')).toHaveText('Dienste konnten nicht geladen werden. Versuch es später noch einmal.');
+  await expect(page.getByRole('alert')).toHaveText(
+    'Dienste konnten nicht geladen werden. Versuch es später noch einmal.',
+  );
   await expect(connectedServices(page).getByRole('switch')).toHaveCount(0);
 });
 
 test('service the API adds shows its switch without a frontend change', async ({ page }) => {
   await mockApi(page);
   await login(page);
-  const wiki = { id: 'wiki', label: 'Wiki', reads: 'Seiten im Wiki', available: true, granted: true, category: 'public' };
+  const wiki = {
+    id: 'wiki',
+    label: 'Wiki',
+    reads: 'Seiten im Wiki',
+    available: true,
+    granted: true,
+    category: 'public',
+  };
   await page.route('**/api/services', (route) => route.fulfill({ json: [...servicesWithJira(false), wiki] }));
   await openProfile(page);
 
@@ -150,18 +159,57 @@ test('admin granting and revoking for a person sends the full list and shows it'
 test('admin grant switches are exactly the work data services from the API', async ({ page }) => {
   await mockApi(page, { isAdmin: true });
   await login(page);
-  const wiki = { id: 'wiki', label: 'Wiki', reads: 'Seiten im Wiki', available: true, granted: false, category: 'work_data' };
+  const wiki = {
+    id: 'wiki',
+    label: 'Wiki',
+    reads: 'Seiten im Wiki',
+    available: true,
+    granted: false,
+    category: 'work_data',
+  };
   await page.route('**/api/services', (route) => route.fulfill({ json: [...servicesWithJira(false), wiki] }));
   await openProfile(page, 'verwaltung');
 
-  const card = userManagement(page).getByRole('listitem').filter({ hasText: ADMIN_USER.email });
-  await expect(card.getByRole('switch')).toHaveCount(3);
-  await expect(card.getByRole('switch', { name: 'Jira für Kim freigeben' })).toBeVisible();
-  await expect(card.getByRole('switch', { name: 'Wiki für Kim freigeben' })).toBeVisible();
-  await expect(card.getByRole('switch', { name: 'Admin-Rolle für Kim' })).toBeVisible();
+  const row = userManagement(page).getByRole('row').filter({ hasText: ADMIN_USER.email });
+  await expect(row.getByRole('switch')).toHaveCount(3);
+  await expect(row.getByRole('switch', { name: 'Jira für Kim freigeben' })).toBeVisible();
+  await expect(row.getByRole('switch', { name: 'Wiki für Kim freigeben' })).toBeVisible();
+  await expect(row.getByRole('switch', { name: 'Admin-Rolle für Kim' })).toBeVisible();
+  await expect(userManagement(page).getByRole('columnheader')).toHaveText(['Name', 'E-Mail', 'Jira', 'Wiki', 'Admin']);
 });
 
+test('admin search filters people by name or email and says when nobody matches', async ({ page }) => {
+  await mockApi(page, { isAdmin: true });
+  await login(page);
+  const mei = {
+    ...ADMIN_USER,
+    id: '00000000-0000-0000-0000-000000000003',
+    name: 'Jana Meier',
+    email: 'jana@example.com',
+  };
+  const lou = {
+    ...ADMIN_USER,
+    id: '00000000-0000-0000-0000-000000000004',
+    name: 'Lou',
+    email: 'lou.MEIsner@example.com',
+  };
+  await page.route('**/api/admin/users', (route) => route.fulfill({ json: [ADMIN_USER, mei, lou] }));
+  await openProfile(page, 'verwaltung');
 
+  const people = userManagement(page);
+  const rows = people.getByRole('row').filter({ has: page.getByRole('rowheader') });
+  await expect(rows).toHaveCount(3);
+
+  await people.getByLabel('Personen suchen').fill('mei');
+  await expect(rows.getByRole('rowheader')).toHaveText(['Jana Meier', 'Lou']);
+
+  await people.getByLabel('Personen suchen').fill('xyz');
+  await expect(rows).toHaveCount(0);
+  await expect(people.getByText('Keine Person gefunden.')).toBeVisible();
+
+  await people.getByLabel('Personen suchen').fill('');
+  await expect(rows).toHaveCount(3);
+});
 
 test('failed grant change shows the error and keeps the switch', async ({ page }) => {
   await mockApi(page, { isAdmin: true });
@@ -194,7 +242,9 @@ test('admin granting jira to themselves unlocks their own jira switch', async ({
   const ownJira = page.getByRole('switch', { name: 'Jira verbinden' });
   await expect(ownJira).toHaveAccessibleDescription(LOCK_HINT);
   await switchSection(page, 'Verwaltung');
-  await userManagement(page).getByRole('switch', { name: `Jira für ${ME.name} freigeben` }).click();
+  await userManagement(page)
+    .getByRole('switch', { name: `Jira für ${ME.name} freigeben` })
+    .click();
   await switchSection(page, 'Datenquellen');
 
   await expect(ownJira).toBeEnabled();
@@ -215,7 +265,9 @@ test('admin removing own admin role hides user management', async ({ page }) => 
   });
   await openProfile(page, 'verwaltung');
 
-  await userManagement(page).getByRole('switch', { name: `Admin-Rolle für ${ME.name}` }).click();
+  await userManagement(page)
+    .getByRole('switch', { name: `Admin-Rolle für ${ME.name}` })
+    .click();
 
   await expect(userManagement(page)).toHaveCount(0);
 });
@@ -306,7 +358,9 @@ test('own grant change clears an earlier switch error', async ({ page }) => {
   await jira.click();
   await expect(page.getByText(denied)).toBeVisible();
   await switchSection(page, 'Verwaltung');
-  await userManagement(page).getByRole('switch', { name: `Jira für ${ME.name} freigeben` }).click();
+  await userManagement(page)
+    .getByRole('switch', { name: `Jira für ${ME.name} freigeben` })
+    .click();
   await switchSection(page, 'Datenquellen');
 
   await expect(jira).toBeEnabled();

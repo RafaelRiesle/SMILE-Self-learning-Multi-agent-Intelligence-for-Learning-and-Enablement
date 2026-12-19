@@ -37,6 +37,7 @@ test('sidebar link opens settings with the sections for a person', async ({ page
     'Datenquellen',
     'Konto',
   ]);
+  await expect(sectionNav(page).getByText('Nur für Admins')).toHaveCount(0);
 });
 
 test('admin sees the administration section in settings', async ({ page }) => {
@@ -51,8 +52,28 @@ test('admin sees the administration section in settings', async ({ page }) => {
     'Konto',
     'Verwaltung',
   ]);
+  await expect(sectionNav(page).getByText('Nur für Admins')).toBeVisible();
+  await expect(page.getByText('Admin-Ansicht')).toHaveCount(0);
   await sectionNav(page).getByRole('link', { name: 'Verwaltung' }).click();
-  await expect(page.getByRole('region', { name: 'Nutzerverwaltung' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Personen' })).toBeVisible();
+  await expect(page.getByText('Admin-Ansicht')).toBeVisible();
+});
+
+test('administration shows invite, open invitations and people with their own help', async ({ page }) => {
+  await mockApi(page, { isAdmin: true });
+  await login(page);
+  await page.goto('/einstellungen/verwaltung');
+
+  for (const name of ['Person einladen', 'Offene Einladungen', 'Personen']) {
+    await expect(page.getByRole('region', { name })).toBeVisible();
+  }
+  await page.getByRole('region', { name: 'Personen' }).hover();
+  await expect(contextHelp(page).getByRole('heading', { name: 'Personen' })).toBeVisible();
+  await expect(contextHelp(page)).toContainText(
+    'Eine Freigabe erlaubt nur das Einschalten. Lesen beginnt erst, wenn die Person selbst zustimmt.',
+  );
+  await page.getByRole('region', { name: 'Offene Einladungen' }).hover();
+  await expect(contextHelp(page)).toContainText('Zurückgezogene Links funktionieren sofort nicht mehr.');
 });
 
 test('administration section is closed to a person without admin role', async ({ page }) => {
@@ -61,7 +82,7 @@ test('administration section is closed to a person without admin role', async ({
   await page.goto('/einstellungen/verwaltung');
 
   await expect(page).toHaveURL(/\/einstellungen\/ueber-dich$/);
-  await expect(page.getByRole('region', { name: 'Nutzerverwaltung' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Personen' })).toHaveCount(0);
 });
 
 test('old profile and notification addresses land in the matching section', async ({ page }) => {

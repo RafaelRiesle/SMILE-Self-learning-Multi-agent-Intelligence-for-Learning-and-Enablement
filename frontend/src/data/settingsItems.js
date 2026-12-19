@@ -34,7 +34,7 @@ export const SETTINGS_SECTIONS = [
     id: 'verwaltung',
     label: 'Verwaltung',
     intro: 'Personen einladen und Arbeitsdaten pro Person freigeben.',
-    items: ['userManagement'],
+    items: ['invite', 'invites', 'people'],
     adminOnly: true,
   },
 ];
@@ -104,10 +104,24 @@ export const SETTINGS_ITEMS = {
     why: 'Du entscheidest selbst, ob SMILE deine Daten weiter speichert.',
     effect: 'Alles wird sofort gelöscht und lässt sich nicht wiederherstellen.',
   },
-  userManagement: {
-    label: 'Nutzerverwaltung',
-    why: 'Arbeitsdaten wie Jira und Confluence sind standardmäßig aus. Nur Admins geben sie pro Person frei.',
-    effect: 'Freigegebene Personen können den Dienst selbst einschalten. Neue Personen bekommen einen Einladungslink.',
+  invite: {
+    label: 'Person einladen',
+    plain: 'Der Link gilt 7 Tage und funktioniert nur einmal.',
+    why: 'Nur eingeladene Personen können SMILE nutzen.',
+    effect: 'Die Person bekommt einen persönlichen Link per E-Mail.',
+  },
+  invites: {
+    label: 'Offene Einladungen',
+    plain: 'Noch nicht angenommene Einladungen.',
+    why: 'Damit du siehst, wer noch fehlt.',
+    effect: 'Zurückgezogene Links funktionieren sofort nicht mehr.',
+  },
+  people: {
+    label: 'Personen',
+    plain:
+      'Arbeitsdaten sind standardmäßig aus. Schalte sie pro Person frei, danach schaltet die Person sie selbst ein.',
+    why: 'Arbeitsdaten brauchen eine bewusste Freigabe.',
+    effect: 'Eine Freigabe erlaubt nur das Einschalten. Lesen beginnt erst, wenn die Person selbst zustimmt.',
   },
 };
 

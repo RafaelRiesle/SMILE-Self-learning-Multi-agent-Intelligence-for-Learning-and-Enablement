@@ -4,14 +4,14 @@ import { useSmile } from '@/context/SmileContext';
 import { settingsSection } from '@/routes';
 import { SETTINGS_SECTIONS, getSettingsSection } from '@/data/settingsItems';
 import PageHeader from '@/components/layout/PageHeader';
+import Icon from '@/components/ui/Icon';
 import AboutSection from './AboutSection';
+import AdminSection from './AdminSection';
 import AccountSection from './AccountSection';
 import ConnectedServices from './ConnectedServices';
 import ContextHelp from './ContextHelp';
 import NotificationsSection from './NotificationsSection';
 import SaveStatus from './SaveStatus';
-import SettingItem from './SettingItem';
-import UserManagement from './UserManagement';
 import { SettingsPageContext } from './settingsPageContext';
 import styles from './SettingsPage.module.css';
 
@@ -36,23 +36,39 @@ export default function SettingsPage() {
       <PageHeader title="Profil & Einstellungen" />
       <div className={styles.content}>
         <nav className={styles.sectionNav} aria-label="Einstellungsbereiche">
-          <ul>
-            {visibleSections.map((s) => (
-              <li key={s.id}>
-                <NavLink
-                  to={settingsSection(s.id)}
-                  className={({ isActive }) => `t-label ${styles.sectionLink} ${isActive ? styles.active : ''}`}
-                >
-                  {s.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+          <SectionLinks sections={visibleSections.filter((s) => !s.adminOnly)} />
+          {isAdmin && (
+            <>
+              <p className={`t-mono ${styles.adminGroup}`}>
+                <Icon name="shieldCheck" size={14} />
+                Nur für Admins
+              </p>
+              <SectionLinks sections={visibleSections.filter((s) => s.adminOnly)} />
+            </>
+          )}
         </nav>
         {/* key: help and save status start fresh in every section */}
         <SectionView key={section.id} section={section} />
       </div>
     </>
+  );
+}
+
+/** Links to settings sections; the admin ones sit in their own group below "Nur für Admins" (Figma). */
+function SectionLinks({ sections }) {
+  return (
+    <ul>
+      {sections.map((s) => (
+        <li key={s.id}>
+          <NavLink
+            to={settingsSection(s.id)}
+            className={({ isActive }) => `t-label ${styles.sectionLink} ${isActive ? styles.active : ''}`}
+          >
+            {s.label}
+          </NavLink>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -86,6 +102,12 @@ function SectionView({ section }) {
       <div className={styles.main}>
         <div className={styles.heading}>
           <div className={styles.headingText}>
+            {section.adminOnly && (
+              <p className={`t-mono ${styles.adminBadge}`}>
+                <Icon name="shieldCheck" size={14} />
+                Admin-Ansicht
+              </p>
+            )}
             <h2 className="t-title c-ink">{section.label}</h2>
             <p className="t-body c-muted">{section.intro}</p>
           </div>
@@ -97,11 +119,7 @@ function SectionView({ section }) {
           {section.id === 'benachrichtigungen' && <NotificationsSection />}
           {section.id === 'datenquellen' && <ConnectedServices onSaveStatus={setSaveStatus} />}
           {section.id === 'konto' && <AccountSection />}
-          {section.id === 'verwaltung' && (
-            <SettingItem itemId="userManagement">
-              <UserManagement onOwnAccessChange={reloadOwnAccess} />
-            </SettingItem>
-          )}
+          {section.id === 'verwaltung' && <AdminSection onOwnAccessChange={reloadOwnAccess} />}
         </div>
       </div>
 
