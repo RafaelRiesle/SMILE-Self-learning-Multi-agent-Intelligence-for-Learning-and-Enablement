@@ -19,6 +19,11 @@ const timeOf = (iso) => Date.parse(iso) || 0;
 /** Return the newest hint the person saw in the bell, as stored for `seenKey`; null if none or no account yet. */
 const readSeenAt = (seenKey) => (seenKey ? localStorage.getItem(seenKey) : null);
 
+/** Remember for this tab that the person has seen `notification`, so the panel does not open by itself for it. */
+function markShown(notification) {
+  if (notification && !notification.read) sessionStorage.setItem(SHOWN_KEY, notification.id);
+}
+
 /** Return whether `notification` should open by itself: unread and not shown in this tab yet. */
 function shouldOpenByItself(notification) {
   if (!notification || notification.read) return false;
@@ -90,9 +95,14 @@ export function NotificationsProvider({ children }) {
   // show it there (AGALL-154). Leaving Home opens it then, as the marker is only set when it really opens.
   useEffect(() => {
     if (pathname === ROUTES.home || !shouldOpenByItself(latest)) return;
-    sessionStorage.setItem(SHOWN_KEY, latest.id);
+    markShown(latest);
     setOpen(true); // eslint-disable-line react/set-state-in-effect -- opens once per tab, kept in sessionStorage
   }, [pathname, latest]);
+
+  // A panel the person opened with the bell counts as shown, so it does not open by itself again on the next page.
+  useEffect(() => {
+    if (open) markShown(latest);
+  }, [open, latest]);
 
   /** Show the update as read at once, then tell the backend; on failure reload the real state. */
   const markRead = useCallback(
@@ -136,6 +146,7 @@ export function NotificationsProvider({ children }) {
       },
       /** Click on a hint: close and start a new chat with the hint as context. */
       viewBriefing: (briefing) => {
+        markShown(latest); // the chat with this hint must not open under the weekly update panel
         setOpen(false);
         navigate(ROUTES.chat, { state: { chatContext: briefingContext(briefing) } });
       },

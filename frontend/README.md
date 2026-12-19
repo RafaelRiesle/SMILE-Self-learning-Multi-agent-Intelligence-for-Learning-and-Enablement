@@ -41,8 +41,9 @@ The **bell** in the sidebar opens the weekly update panel; below it, the 10 newe
 (`GET /api/briefings`), each opening a new chat with the hint as context. The count on the bell adds hints newer than
 the last time the panel was open (by the bell or by itself for a new weekly update); that time is kept per account in
 this browser (`smile.briefingsSeenAt.<userId>` in `localStorage`, a timestamp only). A new unread weekly update opens
-the panel by itself once per tab, but not on Home, which shows the update already. Hint times read "Heute, 19:42",
-"Gestern, 19:42" or "Fr. 18.12., 19:42" on Home and in the bell (`formatBriefingTime` in `src/data/briefingTexts.js`).
+the panel by itself once per tab, but not on Home, which shows the update already, and not after the person opened
+the bell or a hint in this tab. Hint times read "Heute, 19:42", "Gestern, 19:42" or "Fr. 18.12., 19:42" on Home and
+in the bell (`formatBriefingTime` in `src/data/briefingTexts.js`).
 
 Everyone sees only their own conversations. A login lasts 30 days (httpOnly cookie).
 

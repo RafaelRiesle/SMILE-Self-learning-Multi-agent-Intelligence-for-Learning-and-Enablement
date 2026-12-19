@@ -56,6 +56,34 @@ test('unread weekly update opens the panel once after leaving home', async ({ pa
   await expect(updatePanel(page)).toBeHidden(); // only once per visit
 });
 
+test('a weekly update closed with the bell on home does not open again on the next page', async ({ page }) => {
+  await mockApi(page, { notifications: [WEEKLY_UPDATE] });
+  await loginToHome(page);
+  await bell(page).click();
+  await updatePanel(page).getByRole('button', { name: 'Später' }).click();
+
+  await page.getByRole('link', { name: 'Chat', exact: true }).first().click();
+
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByLabel('Nachricht an SMILE')).toBeVisible();
+  await expect(updatePanel(page)).toBeHidden();
+});
+
+test('opening an impulse in the chat from home does not cover it with the weekly update', async ({ page }) => {
+  await mockApi(page, { notifications: [WEEKLY_UPDATE], grantedServices: ['outlook'] });
+  await loginToHome(page);
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 2 neu');
+
+  await page
+    .getByRole('region', { name: 'Impulse aus deinem Alltag' })
+    .getByRole('button', { name: 'Im Chat ausprobieren' })
+    .click();
+
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByRole('button', { name: /^Kontext:/ })).toContainText(BRIEFING.title);
+  await expect(updatePanel(page)).toBeHidden();
+});
+
 test('impulse module opens the data sources dialog', async ({ page }) => {
   await mockApi(page);
   await loginToHome(page);
@@ -271,12 +299,16 @@ test('ai compass says one method in the singular and stays as tall as its conten
   expect(compassBox.height).toBeLessThan(weeklyBox.height);
 });
 
-test('ai compass says methods in the plural for zero', async ({ page }) => {
-  await mockApi(page);
-  await loginToHome(page);
+for (const count of [0, 2]) {
+  test(`ai compass says methods in the plural for ${count}`, async ({ page }) => {
+    const session = await mockApi(page);
+    session.account = { appliedMethodsThisWeek: count };
+    await loginToHome(page);
 
-  await expect(compass(page).getByText('Methoden angewendet', { exact: true })).toBeVisible();
-});
+    await expect(compass(page).getByText(String(count), { exact: true })).toBeVisible();
+    await expect(compass(page).getByText('Methoden angewendet', { exact: true })).toBeVisible();
+  });
+}
 
 // Figma „Wochenupdate“: card with three slides next to the AI compass (AGALL-152).
 const weeklyCard = (page) => page.getByRole('region', { name: 'Wochenupdate' });
@@ -351,6 +383,9 @@ test('model and insight slides link their entries instead of extra buttons', asy
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
   await expect(slide(page).getByRole('button')).toHaveCount(0);
   await expect(slide(page).getByRole('link', { name: /Mehr erfahren/ })).toHaveCount(0);
+  const entries = slide(page).getByRole('link');
+  await expect(entries).toHaveCount(3);
+  for (const entry of await entries.all()) await expect(entry).toHaveAttribute('target', '_blank');
 });
 
 test('weekly update without an update points to the update day and shows sample data', async ({ page }) => {
