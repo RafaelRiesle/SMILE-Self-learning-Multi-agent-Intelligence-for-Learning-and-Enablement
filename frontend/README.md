@@ -23,7 +23,7 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 2. **Onboarding** (`/einrichtung`): three questions; every answer is saved to the account immediately.
 3. **Home** (`/`): a list of modules: Wochenupdate (three slides: weekly update, models, insights; one button
    "Im Chat besprechen" on the first, the others link their entries) with KI-Kompass (this week, from the DB), Impulse (cards on new mails and appointments from `GET /api/briefings` in one row that the
-   arrows move, with "neu" since the last look into the bell and ✕ to hide a card in this browser,
+   arrows move, with "neu" since the last visit of Home and ✕ to hide a card in this browser,
    `smile.impulsesHidden.<userId>` in `localStorage`; the sample tips without a grant or cards). See "Home modules".
 4. **Chat** (`/chat`): the history on the left (search over the titles, groups "Heute", "Diese Woche", "Älter",
    collapsible) and the conversation on the right. A new conversation gets the URL `/chat/verlauf/<id>`, so it can
@@ -37,13 +37,12 @@ UI texts are German; labels in quotes are shown as they appear in the app.
    Granted Outlook and calendar show the Microsoft connection as their hint, not "Im Backend nicht eingerichtet".
    The old addresses `/profil` and `/benachrichtigungen` redirect to the matching section.
 
-The **bell** in the sidebar opens the weekly update panel; below it, the 10 newest hints on mails and appointments
-(`GET /api/briefings`), each opening a new chat with the hint as context. The count on the bell adds hints newer than
-the last time the panel was open (by the bell or by itself for a new weekly update); that time is kept per account in
-this browser (`smile.briefingsSeenAt.<userId>` in `localStorage`, a timestamp only). A new unread weekly update opens
-the panel by itself once per tab, but not on Home, which shows the update already, and not after the person opened
-the bell or a hint in this tab. Hint times read "Heute, 19:42", "Gestern, 19:42" or "Fr. 18.12., 19:42" on Home and
-in the bell (`formatBriefingTime` in `src/data/briefingTexts.js`).
+The **bell** in the sidebar leads to Home, where the weekly update and the hints are; there is no pop-up (AGALL-155).
+Its count is an unread weekly update plus hints (`GET /api/briefings`) newer than the last visit of Home and not hidden
+with ✕. Being on Home counts as seen: the newest update is marked read and the newest hint time is kept per account
+in this browser (`smile.briefingsSeenAt.<userId>` in `localStorage`, a timestamp only); the "neu" dots stay until the
+next visit. On Home the bell scrolls back to the top. Hint times read "Heute, 19:42", "Gestern, 19:42" or
+"Fr. 18.12., 19:42" (`formatBriefingTime` in `src/data/briefingTexts.js`).
 
 Everyone sees only their own conversations. A login lasts 30 days (httpOnly cookie).
 
@@ -137,8 +136,7 @@ Figma frame names are kept as they are in Figma.
 | Datenquellen · Nur lesender Zugriff                 | `components/dialogs/DataSourcesDialog.jsx`              |
 | Benachrichtigungen                                  | `pages/Settings/NotificationsSection.jsx`               |
 | Benachrichtigungen · Erlaubnis                      | `components/dialogs/NotificationPermissionDialog.jsx`   |
-| Wochen-Update (Overlays.tsx)                        | `components/notifications/WeeklyUpdate.jsx`             |
-| Wochen-Update · neue Hinweise (no frame)            | `components/notifications/BriefingList.jsx`             |
+| Wochen-Update (Overlays.tsx)                        | not built: the bell leads to Home (AGALL-155)           |
 | Home · Wochenupdate (`Home.tsx`, slides)            | `pages/Home/modules/WeeklyUpdateCard.jsx`               |
 | Seitenleiste                                        | `components/layout/Sidebar.jsx`                         |
 

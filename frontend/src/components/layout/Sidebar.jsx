@@ -98,13 +98,23 @@ export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
   );
 }
 
-/** Bell that opens the weekly update panel; the badge shows the unread count, the name says it too. */
+/**
+ * Bell that leads to Home, where the weekly update and the hints are (AGALL-155); the badge shows the count, the name
+ * says it too. On Home itself it scrolls back to the top.
+ */
 function NotificationBell() {
-  const { unreadCount, openPanel } = useNotifications();
+  const { unreadCount } = useNotifications();
+  const { pathname } = useLocation();
   const label = unreadCount > 0 ? `Benachrichtigungen, ${unreadCount} neu` : 'Benachrichtigungen';
 
   return (
-    <button type="button" className={styles.bellItem} onClick={openPanel} aria-label={label} title={label}>
+    <Link
+      to={ROUTES.home}
+      className={styles.bellItem}
+      onClick={() => pathname === ROUTES.home && window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label={label}
+      title={label}
+    >
       <Icon src={bellIcon} />
       <span className={`${styles.text} ${styles.bellText}`}>Benachrichtigungen</span>
       {unreadCount > 0 && (
@@ -112,7 +122,7 @@ function NotificationBell() {
           {unreadCount}
         </span>
       )}
-    </button>
+    </Link>
   );
 }
 

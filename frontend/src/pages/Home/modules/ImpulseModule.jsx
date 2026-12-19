@@ -9,7 +9,6 @@ import Icon from '@/components/ui/Icon';
 import DataSourcesDialog from '@/components/dialogs/DataSourcesDialog';
 import homeStyles from '../HomePage.module.css';
 import ImpulseCard from './ImpulseCard';
-import useHiddenImpulses from './useHiddenImpulses';
 import styles from './ImpulseModule.module.css';
 
 // How long „Rückgängig“ stays after hiding a hint.
@@ -59,19 +58,18 @@ function rowPosition(row, count) {
  * „Impulse aus deinem Alltag“ (AGALL-153): hints on new mails and appointments from GET /api/briefings in one grid,
  * else the sample tips. The backend returns only hints of sources an admin granted (ADR 0003), so without a grant,
  * without hints or on an error the samples stay. The hints sit in one row of fixed height that the arrows move;
- * ✕ hides a hint in this browser, with „Rückgängig“ for a moment. Reloads when the window gets focus, like the bell.
+ * ✕ hides a hint in this browser, with „Rückgängig“ for a moment; the bell does not count it then. Reloads when the
+ * window gets focus.
  */
 export default function ImpulseModule() {
-  const { id: userId } = useSmile();
-  const { isNewBriefing, viewBriefing } = useNotifications();
-  const { isHidden, hide, show } = useHiddenImpulses(userId);
+  const { isNewBriefing, isHidden, hide, show, viewBriefing } = useNotifications();
   const [briefings, setBriefings] = useState([]);
   const [dataSourcesOpen, setDataSourcesOpen] = useState(false);
   const [undo, setUndo] = useState(null); // the hint hidden last, while „Rückgängig“ is offered
   const [position, setPosition] = useState({ first: 0, last: 0, atStart: true, atEnd: true });
   const rowRef = useRef(null);
 
-  // Load on start and whenever the window gets focus again; no polling. The bell keeps only its newest few.
+  // Load on start and whenever the window gets focus again; no polling.
   useEffect(() => {
     let cancelled = false;
     const load = () =>

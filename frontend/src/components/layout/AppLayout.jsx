@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { NotificationsProvider } from '@/context/NotificationsContext';
-import WeeklyUpdate from '@/components/notifications/WeeklyUpdate';
 import Sidebar from './Sidebar';
 import styles from './AppLayout.module.css';
 
@@ -20,15 +19,10 @@ export default function AppLayout({ variant = 'default' }) {
 
   const shell = (
     <div className={styles.shell}>
-      <Sidebar
-        variant={variant}
-        collapsed={collapsed}
-        onToggleCollapsed={() => setCollapsed((c) => !c)}
-      />
+      <Sidebar variant={variant} collapsed={collapsed} onToggleCollapsed={() => setCollapsed((c) => !c)} />
       <main className={styles.workspace}>
         <Outlet />
       </main>
-      {variant !== 'onboarding' && <WeeklyUpdate />}
     </div>
   );
 

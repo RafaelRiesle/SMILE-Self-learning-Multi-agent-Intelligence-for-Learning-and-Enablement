@@ -24,66 +24,6 @@ test('home shows all modules in the configured order', async ({ page }) => {
   expect(unknownModules).toEqual([]);
 });
 
-// The weekly update and the hints are already on Home, so the panel does not cover them there (AGALL-154).
-const bell = (page) => page.getByRole('button', { name: /^Benachrichtigungen(, \d+ neu)?$/ });
-const updatePanel = (page) => page.getByRole('dialog', { name: 'Dein Wochen-Update' });
-
-test('unread weekly update does not open the panel on home, the bell still does', async ({ page }) => {
-  await mockApi(page, { notifications: [WEEKLY_UPDATE] });
-  await loginToHome(page);
-
-  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 1 neu');
-  await expect(page.getByRole('heading', { level: 3, name: 'Wochenupdate' })).toBeVisible();
-  await expect(updatePanel(page)).toBeHidden();
-
-  await bell(page).click();
-  await expect(updatePanel(page)).toBeVisible();
-});
-
-test('unread weekly update opens the panel once after leaving home', async ({ page }) => {
-  await mockApi(page, { notifications: [WEEKLY_UPDATE] });
-  await loginToHome(page);
-  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 1 neu'); // loaded, not just early
-  await expect(updatePanel(page)).toBeHidden();
-
-  await page.getByRole('link', { name: 'Chat', exact: true }).first().click();
-
-  await expect(page).toHaveURL(/\/chat$/);
-  await expect(updatePanel(page)).toBeVisible();
-  await updatePanel(page).getByRole('button', { name: 'Später' }).click();
-  await page.getByRole('link', { name: 'Home', exact: true }).first().click();
-  await page.getByRole('link', { name: 'Chat', exact: true }).first().click();
-  await expect(updatePanel(page)).toBeHidden(); // only once per visit
-});
-
-test('a weekly update closed with the bell on home does not open again on the next page', async ({ page }) => {
-  await mockApi(page, { notifications: [WEEKLY_UPDATE] });
-  await loginToHome(page);
-  await bell(page).click();
-  await updatePanel(page).getByRole('button', { name: 'Später' }).click();
-
-  await page.getByRole('link', { name: 'Chat', exact: true }).first().click();
-
-  await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByLabel('Nachricht an SMILE')).toBeVisible();
-  await expect(updatePanel(page)).toBeHidden();
-});
-
-test('opening an impulse in the chat from home does not cover it with the weekly update', async ({ page }) => {
-  await mockApi(page, { notifications: [WEEKLY_UPDATE], grantedServices: ['outlook'] });
-  await loginToHome(page);
-  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 2 neu');
-
-  await page
-    .getByRole('region', { name: 'Impulse aus deinem Alltag' })
-    .getByRole('button', { name: 'Im Chat ausprobieren' })
-    .click();
-
-  await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByRole('button', { name: /^Kontext:/ })).toContainText(BRIEFING.title);
-  await expect(updatePanel(page)).toBeHidden();
-});
-
 test('impulse module opens the data sources dialog', async ({ page }) => {
   await mockApi(page);
   await loginToHome(page);
@@ -156,7 +96,7 @@ test('hint card opens the chat with the hint as context', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Kontext:/ })).toContainText(`Outlook · ${BRIEFING.title}`);
 });
 
-test('hints newer than the last look into the bell are counted and marked as new', async ({ page }) => {
+test('hints newer than the last visit of home are counted and marked as new', async ({ page }) => {
   await mockApi(page, { grantedServices: ['outlook'] });
   await loginToHome(page);
 
@@ -260,11 +200,11 @@ test('home shows a new card when the window gets focus again', async ({ page }) 
   await expect(sampleCards(page)).toHaveCount(0);
 });
 
-// One time format for hints on Home and in the bell: today, yesterday or weekday with date (AGALL-154).
+// One time format for hints on Home: today, yesterday or weekday with date (AGALL-154).
 test.describe('hint times', () => {
   test.use({ timezoneId: 'Europe/Berlin' });
 
-  test('hints say today, yesterday or the date, on home and in the bell', async ({ page }) => {
+  test('hints say today, yesterday or the date', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-12-19T21:00:00+01:00'));
     const session = await mockApi(page, { grantedServices: ['outlook'] });
     session.briefings = [
@@ -278,10 +218,6 @@ test.describe('hint times', () => {
     await expect(card('Mail A')).toContainText('Heute, 19:42');
     await expect(card('Mail B')).toContainText('Gestern, 19:42');
     await expect(card('Mail C')).toContainText('Fr. 11.12., 19:42');
-
-    await bell(page).click();
-    const hints = page.getByRole('region', { name: 'Neu aus E-Mail und Kalender' });
-    await expect(hints.getByRole('listitem')).toHaveText([/Heute, 19:42/, /Gestern, 19:42/, /Fr\. 11\.12\., 19:42/]);
   });
 });
 
