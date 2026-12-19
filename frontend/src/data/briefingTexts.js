@@ -16,7 +16,7 @@ function daysBefore(date, now) {
 
 /**
  * Format when the mail arrived or the appointment starts (AGALL-154): „Heute, 19:42", „Gestern, 19:42" or else
- * „Fr. 18.12., 19:42"; empty if unknown. Home and the bell use it, so both read the same.
+ * „Fr. 18.12., 19:42"; empty if unknown. Every hint time uses it, so all read the same.
  */
 export function formatBriefingTime(iso) {
   if (!iso) return '';
@@ -31,12 +31,6 @@ export function formatBriefingTime(iso) {
     .join('');
   return `${day}, ${time}`;
 }
-
-/** Most hints the bell lists (AGALL-149). */
-export const BELL_BRIEFING_LIMIT = 10;
-
-/** Heading of the hint list in the bell panel. */
-export const BELL_BRIEFINGS_HEADING = 'Neu aus E-Mail und Kalender';
 
 /** Return the chat context for a hint (limits as ChatContext in backend/app/schemas.py). */
 export function briefingContext(briefing) {
