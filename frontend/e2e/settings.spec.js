@@ -74,6 +74,8 @@ test('administration shows invite, open invitations and people with their own he
   );
   await page.getByRole('region', { name: 'Offene Einladungen' }).hover();
   await expect(contextHelp(page)).toContainText('Zurückgezogene Links funktionieren sofort nicht mehr.');
+  await page.getByRole('region', { name: 'Person einladen' }).hover();
+  await expect(contextHelp(page)).toContainText('Die Person bekommt einen persönlichen Link per E-Mail.');
 });
 
 test('administration section is closed to a person without admin role', async ({ page }) => {

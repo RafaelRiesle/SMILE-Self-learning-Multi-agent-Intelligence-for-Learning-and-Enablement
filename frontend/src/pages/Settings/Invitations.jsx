@@ -119,7 +119,8 @@ export function OpenInvitations({ store }) {
 
   return (
     <>
-      <Messages notice={notice} error={error || loadError} />
+      {/* The load error only matters while there is no list; a new invitation brings one. */}
+      <Messages notice={notice} error={error || (invitations === null ? loadError : '')} />
 
       {invitations === null && !loadError && <p className="t-small c-muted">Einladungen werden geladen …</p>}
       {invitations?.length === 0 && <p className="t-small c-muted">Keine offenen Einladungen.</p>}

@@ -98,3 +98,20 @@ test('mail failure shows the backend message', async ({ page }) => {
 
   await expect(inviteForm(page).getByRole('alert')).toHaveText('Die Mail konnte gerade nicht verschickt werden.');
 });
+
+test('failed list load disappears once an invitation was sent', async ({ page }) => {
+  await openProfileAsAdmin(page);
+  // Registered after the shared mock, so it answers first; then reload the page to load the list again.
+  await page.route('**/api/admin/invitations', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ status: 500, json: { detail: 'Einladungen konnten nicht geladen werden.' } })
+      : route.fallback(),
+  );
+  await page.reload();
+  await expect(invitations(page).getByRole('alert')).toHaveText('Einladungen konnten nicht geladen werden.');
+
+  await invite(page, 'kim.neu@example.com');
+
+  await expect(invitations(page).getByRole('listitem').filter({ hasText: 'kim.neu@example.com' })).toBeVisible();
+  await expect(invitations(page).getByRole('alert')).toHaveCount(0);
+});
