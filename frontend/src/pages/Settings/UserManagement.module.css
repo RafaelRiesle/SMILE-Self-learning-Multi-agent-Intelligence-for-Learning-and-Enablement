@@ -22,7 +22,8 @@
 .searchInput {
   width: 100%;
   height: 44px;
-  padding: 0 var(--space-12) 0 40px;
+  /* room for the 18px search icon at --space-12 plus a gap */
+  padding: 0 var(--space-12) 0 calc(var(--space-12) + 18px + var(--space-8));
   font: 400 16px/24px var(--font-sans);
   color: var(--color-ink);
   background: var(--color-surface-subtle);

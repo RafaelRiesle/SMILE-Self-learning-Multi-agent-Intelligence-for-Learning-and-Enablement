@@ -5,8 +5,11 @@ import Icon from '@/components/ui/Icon';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 import styles from './UserManagement.module.css';
 
-/** Whether `user` matches the search text in name or email, ignoring case; empty text matches everyone. */
-const matches = (user, query) => `${user.name} ${user.email}`.toLowerCase().includes(query.trim().toLowerCase());
+/** Whether the name or the email of `user` contains the search text, ignoring case; empty text matches everyone. */
+const matches = (user, query) => {
+  const text = query.trim().toLowerCase();
+  return user.name.toLowerCase().includes(text) || user.email.toLowerCase().includes(text);
+};
 
 /**
  * Figma "Personen" (AGALL-156): a searchable table with one grant switch per work data source and the admin role.

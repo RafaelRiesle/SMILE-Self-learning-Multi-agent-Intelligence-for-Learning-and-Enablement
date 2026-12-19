@@ -207,6 +207,10 @@ test('admin search filters people by name or email and says when nobody matches'
   await expect(rows).toHaveCount(0);
   await expect(people.getByText('Keine Person gefunden.')).toBeVisible();
 
+  // "meier jana" spans name and email of Jana Meier but is in neither of them.
+  await people.getByLabel('Personen suchen').fill('meier jana');
+  await expect(rows).toHaveCount(0);
+
   await people.getByLabel('Personen suchen').fill('');
   await expect(rows).toHaveCount(3);
 });
