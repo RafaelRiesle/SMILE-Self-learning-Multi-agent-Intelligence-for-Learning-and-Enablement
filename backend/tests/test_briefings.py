@@ -9,8 +9,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select, update
 
+from app.briefings import BriefingWatcher
 from app.microsoft import TokenCipher
 from app.models import MicrosoftConnection, User, UserService, WorkBriefing
+from app.schemas import Rhythm
 from app.settings import Settings
 
 from .conftest import (
@@ -40,7 +42,7 @@ def connected(client: TestClient, settings: Settings, microsoft: FakeMicrosoft) 
     return client
 
 
-def set_rhythm(settings: Settings, rhythm: str) -> None:
+def set_rhythm(settings: Settings, rhythm: Rhythm) -> None:
     """Set Alex's notification rhythm as PATCH /api/me would."""
     execute(settings, update(User).values(notification_rhythm=rhythm))
 
@@ -167,15 +169,63 @@ def test_watcher_agent_failure_keeps_delta_link(
     assert connection(settings).mail_delta_link != link
 
 
-def test_watcher_sends_at_most_20_items(
+def test_watcher_sends_items_in_batches_of_20_and_keeps_all(
     connected: TestClient, settings: Settings, microsoft: FakeMicrosoft, agent: FakeAgent
 ) -> None:
     check(connected)
     microsoft.page_size = 50
     microsoft.mail_changes = [graph_mail(f'm{n:02}') for n in range(25)]
     check(connected)
-    assert len(briefing_calls(agent)[0]['items']) == 20
-    assert len(cards(settings)) == 20
+    assert [len(call['items']) for call in briefing_calls(agent)] == [20, 5]  # at most 20 per agent call
+    assert len(cards(settings)) == 25  # an hourly or daily round can bring more than 20 mails: none is dropped
+
+
+def test_watcher_failed_batch_keeps_earlier_cards_and_the_delta_link(
+    connected: TestClient, settings: Settings, microsoft: FakeMicrosoft, agent: FakeAgent
+) -> None:
+    check(connected)
+    link = connection(settings).mail_delta_link
+    microsoft.page_size = 50
+    microsoft.mail_changes = [graph_mail(f'm{n:02}') for n in range(25)]
+
+    def fail_second_batch(request: httpx.Request) -> None:
+        if request.url.path == '/briefings' and len(briefing_calls(agent)) == 1:
+            agent.fail_with = (503, 'Modell nicht erreichbar')
+
+    agent.on_request = fail_second_batch
+    check(connected)
+    assert len(cards(settings)) == 20  # the first batch is kept
+    assert connection(settings).mail_delta_link == link  # the rest comes again on the next check
+
+    agent.on_request, agent.fail_with = None, None
+    microsoft.mail_changes = [graph_mail(f'm{n:02}') for n in range(25)]  # same changes again for the old link
+    check(connected)
+    assert len(cards(settings)) == 25
+    assert [len(call['items']) for call in briefing_calls(agent)][-1] == 5  # known items are not sent again
+    assert connection(settings).mail_delta_link != link
+
+
+def test_watcher_stores_the_round_start_as_last_check(connected: TestClient, settings: Settings) -> None:
+    started = datetime(2099, 1, 1, 12, 0, tzinfo=UTC)
+    assert connected.portal is not None
+    connected.portal.call(connected.app.state.briefings.check_all, started)
+    # The next round exactly one window later is due; a time taken after the Graph calls would be a few seconds late.
+    assert connection(settings).last_checked_at == started
+
+
+@pytest.mark.parametrize(
+    ('rhythm', 'since', 'due'),
+    [
+        ('event', timedelta(0), True),
+        ('hourly', timedelta(minutes=59, seconds=59), False),
+        ('hourly', timedelta(hours=1), True),
+        ('daily', timedelta(hours=24), True),
+    ],
+)
+def test_is_due_compares_with_the_round_start(rhythm: Rhythm, since: timedelta, due: bool) -> None:
+    started = datetime(2099, 1, 2, tzinfo=UTC)
+    assert BriefingWatcher._is_due(rhythm, started - since, started) is due
+    assert BriefingWatcher._is_due(rhythm, None, started) is True
 
 
 def test_watcher_only_checks_usable_sources(
@@ -281,7 +331,7 @@ def test_watcher_rhythm_waits_until_the_window_has_passed(
     settings: Settings,
     microsoft: FakeMicrosoft,
     agent: FakeAgent,
-    rhythm: str,
+    rhythm: Rhythm,
     too_soon: timedelta,
     due: timedelta,
 ) -> None:
