@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ME, mockApi } from './mockApi';
+import { BRIEFING, ME, mockApi } from './mockApi';
 
 /** Log in through the form and land on the Home page. */
 async function loginToHome(page) {
@@ -51,4 +51,54 @@ test('impulse module opens the data sources dialog', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Datenquellen & Leserechte' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+const briefings = (page) => page.getByRole('region', { name: 'Neu für dich' });
+
+test('home shows briefing cards with source, summary and recommendation', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await loginToHome(page);
+
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText([
+    'KI-Kompass',
+    'Dein Wochen-Update',
+    'Neu für dich',
+    'Impulse aus deinem Alltag',
+    'Welches Modell für welche Aufgabe?',
+    'Aktuelle KI-Erkenntnisse',
+  ]);
+  const card = briefings(page).getByRole('article', { name: BRIEFING.title });
+  await expect(card.getByText('Outlook', { exact: true })).toBeVisible();
+  await expect(card.getByText(BRIEFING.summary)).toBeVisible();
+  await expect(card.getByText(BRIEFING.recommendation)).toBeVisible();
+
+  const why = card.getByRole('button', { name: 'Warum?' });
+  await expect(why).toHaveAttribute('aria-expanded', 'false');
+  await expect(card.getByText('Methode: Rollen-Prompt')).toBeHidden();
+  await why.click();
+  await expect(card.getByText('Methode: Rollen-Prompt')).toBeVisible();
+});
+
+test('home shows no briefings without a grant for outlook or calendar', async ({ page }) => {
+  await mockApi(page);
+  const briefingRequests = [];
+  page.on('response', (response) => {
+    if (new URL(response.url()).pathname === '/api/briefings') briefingRequests.push(response);
+  });
+  await loginToHome(page);
+  await expect(page.getByRole('heading', { name: 'Aktuelle KI-Erkenntnisse' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+
+  await expect(briefings(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Neu für dich' })).toHaveCount(0);
+});
+
+test('home shows an appointment card with the calendar as source', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['calendar'] });
+  session.briefings = [{ ...BRIEFING, source: 'calendar', title: 'Workshop KI', method: null }];
+  await loginToHome(page);
+
+  const card = briefings(page).getByRole('article', { name: 'Workshop KI' });
+  await expect(card.getByText('Kalender', { exact: true })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Warum?' })).toHaveCount(0); // nothing to explain
 });

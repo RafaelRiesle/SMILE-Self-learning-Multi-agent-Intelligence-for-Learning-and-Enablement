@@ -173,6 +173,10 @@ function updateAdminUser(body) {
 
 const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [], news: [] };
 
+/** The service list as GET /api/services returns it: work data sources are granted only if an admin granted them. */
+const servicesOf = (session) =>
+  SERVICES.map((s) => (s.category === 'work_data' ? { ...s, granted: (session.grantedServices ?? []).includes(s.id) } : s));
+
 const NO_MICROSOFT_GRANT = [403, { detail: 'Für Outlook und Kalender fehlt dir die Freigabe. Frag einen Admin.' }];
 
 /** 401 if logged out, 403 without a grant for Outlook or calendar, otherwise the result of `answer()`. */
@@ -260,7 +264,7 @@ export const MOCK_ROUTES = [
   {
     method: 'GET',
     path: '/api/services',
-    handle: ({ session }) => (session.loggedIn ? [200, SERVICES] : NOT_LOGGED_IN),
+    handle: ({ session }) => (session.loggedIn ? [200, servicesOf(session)] : NOT_LOGGED_IN),
   },
   {
     method: 'GET',
@@ -302,7 +306,11 @@ export const MOCK_ROUTES = [
   {
     method: 'GET',
     path: '/api/briefings',
-    handle: ({ session }) => (session.loggedIn ? [200, [BRIEFING]] : NOT_LOGGED_IN),
+    // Like the backend: cards only from sources the person may use (the backend also needs them switched on).
+    handle: ({ session }) =>
+      session.loggedIn
+        ? [200, (session.briefings ?? [BRIEFING]).filter((b) => (session.grantedServices ?? []).includes(b.source))]
+        : NOT_LOGGED_IN,
   },
   // Invitations (AGALL-111), invitation links (AGALL-112) and password reset (AGALL-113) are live in the backend.
   // The account endpoints (AGALL-109) answer 501 until AGALL-114 and AGALL-115; the mock already answers like them.
