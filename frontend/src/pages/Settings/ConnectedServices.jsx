@@ -91,8 +91,9 @@ export default function ConnectedServices({ onSaveStatus }) {
     if (notGranted) return 'Von einem Admin freizuschalten';
     if (MICROSOFT_SERVICES.includes(service.id)) {
       if (!microsoft) return null; // still loading or failed; the Microsoft block shows the error
-      return microsoft.state === 'connected'
-        ? MICROSOFT_SERVICE_HINTS[service.id]
+      if (microsoft.state === 'connected') return MICROSOFT_SERVICE_HINTS[service.id];
+      return microsoft.state === 'reconnect_required'
+        ? MICROSOFT_SERVICE_HINTS.reconnect
         : MICROSOFT_SERVICE_HINTS.notConnected;
     }
     return service.available === false ? 'Im Backend nicht eingerichtet' : null;

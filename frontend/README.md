@@ -38,8 +38,8 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 
 The **bell** in the sidebar opens the weekly update panel; below it, the 10 newest hints on mails and appointments
 (`GET /api/briefings`), each opening a new chat with the hint as context. The count on the bell adds hints newer than
-the last time the bell was opened; that time is kept per account in this browser (`smile.briefingsSeenAt.<userId>`
-in `localStorage`, a timestamp only).
+the last time the panel was open (by the bell or by itself for a new weekly update); that time is kept per account in
+this browser (`smile.briefingsSeenAt.<userId>` in `localStorage`, a timestamp only).
 
 Everyone sees only their own conversations. A login lasts 30 days (httpOnly cookie).
 

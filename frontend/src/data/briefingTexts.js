@@ -31,6 +31,7 @@ export function briefingContext(briefing) {
 /** Hint under a granted Outlook or calendar switch, from the Microsoft connection (AGALL-149). */
 export const MICROSOFT_SERVICE_HINTS = {
   notConnected: 'Microsoft-Konto nicht verbunden',
+  reconnect: 'Microsoft-Konto neu verbinden',
   outlook: 'Verbunden – Hinweise zu neuen E-Mails aktiv',
   calendar: 'Verbunden – Hinweise zu neuen Terminen aktiv',
 };

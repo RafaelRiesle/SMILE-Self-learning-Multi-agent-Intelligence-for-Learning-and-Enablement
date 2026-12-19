@@ -36,9 +36,6 @@ export function NotificationsProvider({ children }) {
   const seenKey = userId ? `${SEEN_KEY_PREFIX}${userId}` : null;
   const [data, setData] = useState({ unreadCount: 0, notifications: [] });
   const [briefings, setBriefings] = useState([]);
-  // Opening the bell writes the marker for this account; reading it again picks up a change of account.
-  const [seen, setSeen] = useState({ key: seenKey, at: readSeenAt(seenKey) });
-  const seenAt = seen.key === seenKey ? seen.at : readSeenAt(seenKey);
   const [open, setOpen] = useState(false);
 
   /** Take a fresh answer of GET /api/notifications and open the panel once for a new unread update. */
@@ -77,15 +74,17 @@ export function NotificationsProvider({ children }) {
     return () => window.removeEventListener('focus', load);
   }, [apply, load, loadBriefings]);
 
-  const newBriefings = briefings.filter((b) => !seenAt || timeOf(b.createdAt) > timeOf(seenAt)).length;
-
-  /** Remember the newest hint as seen, so the bell stops counting the current ones. */
-  const markBriefingsSeen = useCallback(() => {
-    if (!seenKey || briefings.length === 0) return;
+  // Whatever the open panel shows counts as seen: opened by the bell or by itself for a new weekly update, and hints
+  // that arrive while it is open. Only the marker in localStorage changes; the count below reads it on each render.
+  useEffect(() => {
+    if (!open || !seenKey || briefings.length === 0) return;
     const newest = briefings.reduce((a, b) => (timeOf(b.createdAt) > timeOf(a.createdAt) ? b : a)).createdAt;
-    localStorage.setItem(seenKey, newest);
-    setSeen({ key: seenKey, at: newest });
-  }, [briefings, seenKey]);
+    if (timeOf(newest) > timeOf(readSeenAt(seenKey))) localStorage.setItem(seenKey, newest);
+  }, [open, briefings, seenKey]);
+
+  const seenAt = readSeenAt(seenKey);
+  // While the panel is open its hints are seen; after closing, the stored marker decides.
+  const newBriefings = open ? 0 : briefings.filter((b) => !seenAt || timeOf(b.createdAt) > timeOf(seenAt)).length;
 
   const latest = data.notifications[0] ?? null;
 
@@ -113,10 +112,7 @@ export function NotificationsProvider({ children }) {
       briefings,
       open,
       /** Bell: open the panel; its hints count as seen from now on. */
-      openPanel: () => {
-        setOpen(true);
-        markBriefingsSeen();
-      },
+      openPanel: () => setOpen(true),
       /** „Später“: close, the update stays unread. */
       later: () => setOpen(false),
       /** Close button or Escape: close and mark read. */
@@ -136,7 +132,7 @@ export function NotificationsProvider({ children }) {
         navigate(ROUTES.chat, { state: { chatContext: briefingContext(briefing) } });
       },
     }),
-    [data.unreadCount, newBriefings, latest, briefings, open, markBriefingsSeen, markRead, navigate],
+    [data.unreadCount, newBriefings, latest, briefings, open, markRead, navigate],
   );
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;

@@ -163,6 +163,7 @@ test('bell counts new hints, lists them and stops counting them once opened', as
   const item = list.getByRole('button', { name: new RegExp(BRIEFING.title) });
   await expect(item).toContainText('Outlook');
   await expect(item).toContainText(BRIEFING.summary);
+  await expect(item).toContainText(/\d{2}:\d{2}/); // time of the mail
   await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen');
 
   await page.reload();
@@ -257,4 +258,14 @@ test('clicking a hint opens the chat with the hint as context', async ({ page })
     title: BRIEFING.title,
     detail: `${BRIEFING.summary} ${BRIEFING.recommendation}`,
   });
+});
+
+test('hints count as seen when the panel opens by itself for a new weekly update', async ({ page }) => {
+  await mockApi(page, { notifications: [WEEKLY_UPDATE], grantedServices: ['outlook'] });
+  await login(page);
+
+  await expect(briefingList(panel(page)).getByRole('listitem')).toHaveCount(1);
+  await panel(page).getByRole('button', { name: 'Später' }).click();
+
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 1 neu'); // only the unread weekly update
 });

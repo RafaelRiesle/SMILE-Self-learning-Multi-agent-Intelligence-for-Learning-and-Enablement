@@ -296,3 +296,14 @@ test('connected microsoft account says hints for mails and appointments are acti
 
   await expect(outlook).toHaveAccessibleDescription('Microsoft-Konto nicht verbunden');
 });
+
+test('expired microsoft sign-in asks to reconnect next to outlook', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.microsoft = { state: 'reconnect_required', accountEmail: 'testperson@example.com', lastCheckedAt: null };
+  await login(page);
+  await page.goto('/einstellungen/datenquellen');
+
+  await expect(page.getByRole('switch', { name: 'Outlook verbinden' })).toHaveAccessibleDescription(
+    'Microsoft-Konto neu verbinden',
+  );
+});
