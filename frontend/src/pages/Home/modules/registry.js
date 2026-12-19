@@ -1,7 +1,5 @@
 import WeekModule from './WeekModule';
 import ImpulseModule from './ImpulseModule';
-import ModelModule from './ModelModule';
-import NewsModule from './NewsModule';
 
 /**
  * @typedef {object} HomeModule
@@ -14,6 +12,4 @@ import NewsModule from './NewsModule';
 export const HOME_MODULES = {
   week: { id: 'week', title: 'Diese Woche', Component: WeekModule },
   impulse: { id: 'impulse', title: 'Impulse aus deinem Alltag', Component: ImpulseModule },
-  models: { id: 'models', title: 'Welches Modell für welche Aufgabe?', Component: ModelModule },
-  news: { id: 'news', title: 'Aktuelle KI-Erkenntnisse', Component: NewsModule },
 };

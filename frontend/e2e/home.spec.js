@@ -20,29 +20,8 @@ test('home shows all modules in the configured order', async ({ page }) => {
 
   await expect(page.getByRole('heading', { level: 2, name: `Hallo ${ME.name}.` })).toBeVisible();
   const headings = page.getByRole('heading', { level: 3 });
-  await expect(headings).toHaveText([
-    'Wochenupdate',
-    'KI-Kompass',
-    'Impulse aus deinem Alltag',
-    'Welches Modell für welche Aufgabe?',
-    'Aktuelle KI-Erkenntnisse',
-  ]);
+  await expect(headings).toHaveText(['Wochenupdate', 'KI-Kompass', 'Impulse aus deinem Alltag']);
   expect(unknownModules).toEqual([]);
-});
-
-test('home with models and news loads insights only once', async ({ page }) => {
-  await mockApi(page);
-  const insightRequests = [];
-  page.on('request', (request) => {
-    if (new URL(request.url()).pathname === '/api/insights') insightRequests.push(request);
-  });
-
-  await loginToHome(page);
-  await expect(page.getByRole('heading', { name: 'Welches Modell für welche Aufgabe?' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Aktuelle KI-Erkenntnisse' })).toBeVisible();
-  await page.waitForLoadState('networkidle');
-
-  expect(insightRequests).toHaveLength(1);
 });
 
 test('impulse module opens the data sources dialog', async ({ page }) => {
@@ -66,8 +45,6 @@ test('home shows hint cards with source, context, next step and why', async ({ p
     'Wochenupdate',
     'KI-Kompass',
     'Impulse aus deinem Alltag',
-    'Welches Modell für welche Aufgabe?',
-    'Aktuelle KI-Erkenntnisse',
   ]);
   await expect(
     impulses(page).getByText('Aus Outlook und Kalender · SMILE liest nur, schreibt oder sendet nichts.'),
@@ -89,7 +66,6 @@ test('home shows hint cards with source, context, next step and why', async ({ p
 test('home shows only the sample impulses without a grant for outlook or calendar', async ({ page }) => {
   await mockApi(page);
   await loginToHome(page);
-  await expect(page.getByRole('heading', { name: 'Aktuelle KI-Erkenntnisse' })).toBeVisible();
   await page.waitForLoadState('networkidle');
 
   await expect(sampleCards(page)).toHaveCount(2);
