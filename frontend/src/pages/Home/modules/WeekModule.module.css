@@ -3,7 +3,7 @@
 .weekRow {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(256px, 1fr);
-  align-items: stretch;
+  align-items: start; /* the compass card stays as tall as its content (AGALL-154) */
   gap: var(--space-24);
 }
 

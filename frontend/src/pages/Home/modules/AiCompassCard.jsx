@@ -19,7 +19,7 @@ export default function AiCompassCard() {
       <div className={styles.metric}>
         <p className="t-display c-ink">{appliedMethods}</p>
         <div>
-          <p className="t-body c-ink">Methoden angewendet</p>
+          <p className="t-body c-ink">{appliedMethods === 1 ? 'Methode angewendet' : 'Methoden angewendet'}</p>
           <p className="t-small c-muted">Im Chat bestätigt und hier für die Woche erfasst.</p>
         </div>
       </div>

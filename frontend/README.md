@@ -21,8 +21,8 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 
 1. **Login** (`/login`): sign in with email and password, or "Konto erstellen" with name, email and password.
 2. **Onboarding** (`/einrichtung`): three questions; every answer is saved to the account immediately.
-3. **Home** (`/`): a list of modules: Wochenupdate (three slides: weekly update, models, insights) with KI-Kompass
-   (this week, from the DB), Impulse (cards on new mails and appointments from `GET /api/briefings` in one row that the
+3. **Home** (`/`): a list of modules: Wochenupdate (three slides: weekly update, models, insights; one button
+   "Im Chat besprechen" on the first, the others link their entries) with KI-Kompass (this week, from the DB), Impulse (cards on new mails and appointments from `GET /api/briefings` in one row that the
    arrows move, with "neu" since the last look into the bell and ✕ to hide a card in this browser,
    `smile.impulsesHidden.<userId>` in `localStorage`; the sample tips without a grant or cards). See "Home modules".
 4. **Chat** (`/chat`): the history on the left (search over the titles, groups "Heute", "Diese Woche", "Älter",
@@ -40,7 +40,9 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 The **bell** in the sidebar opens the weekly update panel; below it, the 10 newest hints on mails and appointments
 (`GET /api/briefings`), each opening a new chat with the hint as context. The count on the bell adds hints newer than
 the last time the panel was open (by the bell or by itself for a new weekly update); that time is kept per account in
-this browser (`smile.briefingsSeenAt.<userId>` in `localStorage`, a timestamp only).
+this browser (`smile.briefingsSeenAt.<userId>` in `localStorage`, a timestamp only). A new unread weekly update opens
+the panel by itself once per tab, but not on Home, which shows the update already. Hint times read "Heute, 19:42",
+"Gestern, 19:42" or "Fr. 18.12., 19:42" on Home and in the bell (`formatBriefingTime` in `src/data/briefingTexts.js`).
 
 Everyone sees only their own conversations. A login lasts 30 days (httpOnly cookie).
 

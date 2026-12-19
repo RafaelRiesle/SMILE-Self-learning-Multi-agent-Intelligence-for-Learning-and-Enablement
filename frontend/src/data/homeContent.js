@@ -60,7 +60,7 @@ export const NEWS_SOURCE = {
 
 /** Slides of the home card „Wochenupdate“ (Figma Home.tsx, AGALL-152), in this order. */
 export const WEEKLY_SLIDES = {
-  update: { eyebrow: '1 · Dein Wochen-Update', action: 'Wie geht das?' },
-  models: { eyebrow: '2 · Änderungen bei den KI-Modellen', source: 'Artificial Analysis', action: 'Modelldaten' },
-  news: { eyebrow: '3 · Aktuelle KI-Erkenntnisse', source: 'Artificial Analysis', action: 'Mehr erfahren' },
+  update: { eyebrow: '1 · Dein Wochen-Update', action: 'Im Chat besprechen' },
+  models: { eyebrow: '2 · Änderungen bei den KI-Modellen', source: 'Artificial Analysis' },
+  news: { eyebrow: '3 · Aktuelle KI-Erkenntnisse', source: 'Artificial Analysis' },
 };

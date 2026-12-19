@@ -4,13 +4,32 @@ export const BRIEFING_SOURCE_LABELS = {
   calendar: 'Kalender',
 };
 
-const TIME_FORMAT = new Intl.DateTimeFormat('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+// Weekday and date together, so German gives „Fr." with its dot (alone it is „Fr").
+const DAY_FORMAT = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+const TIME_FORMAT = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
 
-/** Format when the mail arrived or the appointment starts, e.g. „Fr., 09:30"; empty if unknown. */
+/** Return how many calendar days `date` lies before `now`, in local time (0 today, 1 yesterday, negative ahead). */
+function daysBefore(date, now) {
+  const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((startOf(now) - startOf(date)) / 86400000); // round: a day has 23 or 25 h on DST changes
+}
+
+/**
+ * Format when the mail arrived or the appointment starts (AGALL-154): „Heute, 19:42", „Gestern, 19:42" or else
+ * „Fr. 18.12., 19:42"; empty if unknown. Home and the bell use it, so both read the same.
+ */
 export function formatBriefingTime(iso) {
   if (!iso) return '';
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : TIME_FORMAT.format(date);
+  if (Number.isNaN(date.getTime())) return '';
+  const time = TIME_FORMAT.format(date);
+  const days = daysBefore(date, new Date());
+  if (days === 0) return `Heute, ${time}`;
+  if (days === 1) return `Gestern, ${time}`;
+  const day = DAY_FORMAT.formatToParts(date)
+    .map((part) => (part.type === 'literal' && part.value.startsWith(',') ? ' ' : part.value))
+    .join('');
+  return `${day}, ${time}`;
 }
 
 /** Most hints the bell lists (AGALL-149). */

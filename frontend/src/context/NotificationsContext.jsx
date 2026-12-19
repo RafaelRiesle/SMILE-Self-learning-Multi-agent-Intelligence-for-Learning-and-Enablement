@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/routes';
 import { weeklyUpdateContext } from '@/data/notificationTexts';
 import { BELL_BRIEFING_LIMIT, briefingContext } from '@/data/briefingTexts';
@@ -32,21 +32,15 @@ function shouldOpenByItself(notification) {
  */
 export function NotificationsProvider({ children }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { id: userId } = useSmile();
   const seenKey = userId ? `${SEEN_KEY_PREFIX}${userId}` : null;
   const [data, setData] = useState({ unreadCount: 0, notifications: [] });
   const [briefings, setBriefings] = useState([]);
   const [open, setOpen] = useState(false);
 
-  /** Take a fresh answer of GET /api/notifications and open the panel once for a new unread update. */
-  const apply = useCallback((next) => {
-    setData(next);
-    const newest = next.notifications[0];
-    if (shouldOpenByItself(newest)) {
-      sessionStorage.setItem(SHOWN_KEY, newest.id);
-      setOpen(true);
-    }
-  }, []);
+  /** Take a fresh answer of GET /api/notifications. */
+  const apply = useCallback((next) => setData(next), []);
 
   // The backend returns hints only from granted sources (ADR 0003), newest first.
   const loadBriefings = useCallback(
@@ -91,6 +85,14 @@ export function NotificationsProvider({ children }) {
   const newBriefings = briefings.filter(isNewBriefing).length;
 
   const latest = data.notifications[0] ?? null;
+
+  // Open the panel once for a new unread update, but not on Home: the weekly update card and the impulses already
+  // show it there (AGALL-154). Leaving Home opens it then, as the marker is only set when it really opens.
+  useEffect(() => {
+    if (pathname === ROUTES.home || !shouldOpenByItself(latest)) return;
+    sessionStorage.setItem(SHOWN_KEY, latest.id);
+    setOpen(true); // eslint-disable-line react/set-state-in-effect -- opens once per tab, kept in sessionStorage
+  }, [pathname, latest]);
 
   /** Show the update as read at once, then tell the backend; on failure reload the real state. */
   const markRead = useCallback(

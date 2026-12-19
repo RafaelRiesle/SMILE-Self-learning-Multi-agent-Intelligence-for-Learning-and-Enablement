@@ -10,13 +10,19 @@ async function login(page) {
   await expect(page).toHaveURL(/\/$/);
 }
 
+/** Log in and open the chat: the weekly update opens by itself only outside Home (AGALL-154). */
+async function loginOutsideHome(page) {
+  await login(page);
+  await page.goto('/chat');
+}
+
 // Exact, so the panel's close button „Benachrichtigungen schließen“ does not match too.
 const bell = (page) => page.getByRole('button', { name: /^Benachrichtigungen(, \d+ neu)?$/ });
 const panel = (page) => page.getByRole('dialog', { name: 'Dein Wochen-Update' });
 
 test('unread weekly update shows the count on the bell and opens the panel once', async ({ page }) => {
   await mockApi(page, { notifications: [WEEKLY_UPDATE] });
-  await login(page);
+  await loginOutsideHome(page);
 
   await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 1 neu');
   await expect(panel(page)).toBeVisible();
@@ -29,7 +35,7 @@ test('unread weekly update shows the count on the bell and opens the panel once'
 
 test('later closes the panel and keeps the count', async ({ page }) => {
   await mockApi(page, { notifications: [WEEKLY_UPDATE] });
-  await login(page);
+  await loginOutsideHome(page);
 
   await panel(page).getByRole('button', { name: 'Später' }).click();
 
@@ -41,7 +47,7 @@ test('later closes the panel and keeps the count', async ({ page }) => {
 
 test('close button marks the update read and removes the count', async ({ page }) => {
   const session = await mockApi(page, { notifications: [WEEKLY_UPDATE] });
-  await login(page);
+  await loginOutsideHome(page);
 
   await panel(page).getByRole('button', { name: 'Wochen-Update schließen' }).click();
 
@@ -52,7 +58,7 @@ test('close button marks the update read and removes the count', async ({ page }
 
 test('escape marks the update read', async ({ page }) => {
   const session = await mockApi(page, { notifications: [WEEKLY_UPDATE] });
-  await login(page);
+  await loginOutsideHome(page);
   await expect(panel(page)).toBeVisible();
 
   await page.keyboard.press('Escape');
@@ -95,7 +101,7 @@ test('view marks the update read and opens the chat with the update as context',
       },
     });
   });
-  await login(page);
+  await loginOutsideHome(page);
 
   await panel(page).getByRole('button', { name: 'Ansehen' }).click();
 
@@ -215,7 +221,7 @@ test('bell lists at most 10 hints under the weekly update', async ({ page }) => 
   }));
   const session = await mockApi(page, { notifications: [WEEKLY_UPDATE], grantedServices: ['outlook'] });
   session.briefings = briefings;
-  await login(page);
+  await loginOutsideHome(page);
 
   await expect(panel(page)).toBeVisible();
   await expect(panel(page).getByRole('listitem').first()).toHaveText(WEEKLY_UPDATE.items[0].text);
@@ -262,7 +268,7 @@ test('clicking a hint opens the chat with the hint as context', async ({ page })
 
 test('hints count as seen when the panel opens by itself for a new weekly update', async ({ page }) => {
   await mockApi(page, { notifications: [WEEKLY_UPDATE], grantedServices: ['outlook'] });
-  await login(page);
+  await loginOutsideHome(page);
 
   await expect(briefingList(panel(page)).getByRole('listitem')).toHaveCount(1);
   await panel(page).getByRole('button', { name: 'Später' }).click();
