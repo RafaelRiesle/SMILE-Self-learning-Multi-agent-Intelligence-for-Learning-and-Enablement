@@ -1,8 +1,10 @@
 """Check connected Microsoft accounts for new mails and appointments and turn them into briefing cards (ADR 0006).
 
-One check per interval and process: per person, only the sources ServiceAccess allows are read; Graph delta queries
-say what changed since the last check. The agent is called only when something is new, and never with an open
-database transaction. Tokens are never logged; log lines name the user id only.
+One round per interval and process. Per person, the notification rhythm decides whether the round reads Microsoft
+("event": every round, "hourly"/"daily": once the window since the last check has passed), and only the sources
+ServiceAccess allows are read; Graph delta queries say what changed since the last check. The agent is called only
+when something is new, and never with an open database transaction. Tokens are never logged; log lines name the user
+id only.
 """
 
 import asyncio
@@ -16,16 +18,25 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .access import ServiceAccess
-from .agent_client import AgentBriefingItem, AgentClient, AgentError, AgentProfile
+from .agent_client import AgentBriefing, AgentBriefingItem, AgentClient, AgentError, AgentProfile
 from .catalog import ServiceCatalog
 from .microsoft import DeltaPage, GraphClient, GraphError, GraphItem, MicrosoftAuthError, MicrosoftOAuth, TokenCipher
 from .models import MicrosoftConnection, User, WorkBriefing
-from .schemas import BriefingSource
+from .schemas import BriefingSource, Rhythm
 
 log = logging.getLogger('smile.briefings')
 SOURCES: list[BriefingSource] = ['outlook', 'calendar']
 CALENDAR_WINDOW = timedelta(days=14)
-MAX_ITEMS = 20  # BriefingRequest.items in agent/agent_service/schemas.py
+MAX_ITEMS = 20  # per agent call: BriefingRequest.items in agent/agent_service/schemas.py
+# Per check: an hourly or daily round can bring many mails, so they go to the agent in batches of MAX_ITEMS.
+# The cap bounds paid LLM calls per person and round (5 batches); older items beyond it get no card.
+MAX_ITEMS_PER_CHECK = 100
+# Shortest time between two checks of one account per notification rhythm (AGALL-160); "event" checks every round.
+RHYTHM_WINDOWS: dict[Rhythm, timedelta] = {
+    'event': timedelta(0),
+    'hourly': timedelta(hours=1),
+    'daily': timedelta(days=1),
+}
 
 
 class BriefingWatcher:
@@ -70,8 +81,11 @@ class BriefingWatcher:
             await self.check_all()
             await asyncio.sleep(self._interval)
 
-    async def check_all(self) -> None:
+    async def check_all(self, now: datetime | None = None) -> None:
         """Check every connected account once; one person's failure does not stop the others."""
+        # One time for the whole round: rhythm windows count from round start to round start, so a round exactly one
+        # window later is due (a time taken after the Graph calls would be a few seconds late and skip it).
+        started = now or datetime.now(UTC)
         async with self._lock:
             try:
                 access = ServiceAccess(await self._catalog.entries())
@@ -86,17 +100,19 @@ class BriefingWatcher:
                 return
             for user_id in user_ids:
                 try:
-                    await self._check(user_id, access)
+                    await self._check(user_id, access, started)
                 except Exception as exc:  # noqa: BLE001 – never log the exception text: it could hold Graph data
                     log.warning('Briefings: check failed for user %s (%s)', user_id, type(exc).__name__)
 
-    async def _check(self, user_id: uuid.UUID, access: ServiceAccess) -> None:
+    async def _check(self, user_id: uuid.UUID, access: ServiceAccess, started: datetime) -> None:
         """Check one account: refresh the token, read the deltas and create cards for new items."""
         async with self._sessionmaker() as db:
             user = await db.get(User, user_id)
             connection = await db.get(MicrosoftConnection, user_id)
             if user is None or connection is None or connection.state != 'connected':
                 return
+            if not self._is_due(user.notification_rhythm, connection.last_checked_at, started):
+                return  # the person bundles hints hourly or daily: not even a token refresh before then
             usable = access.usable(user)
             sources = [source for source in SOURCES if source in usable]
             if not sources:
@@ -137,17 +153,23 @@ class BriefingWatcher:
             if self._is_new(item, connected_at)
         ]
         items = await self._without_known(user_id, candidates)
-        now = datetime.now(UTC)
         if not items:
-            await self._update(user_id, connected_at, last_checked_at=now, **new_links)
+            await self._update(user_id, connected_at, last_checked_at=started, **new_links)
             return
 
-        await self._update(user_id, connected_at, last_checked_at=now)
-        try:
-            briefings = await self._agent.briefings(profile=profile, items=[self._agent_item(i) for i in items])
-        except AgentError as exc:
-            # Keep the old delta links: the next check gets the same items again.
-            log.warning('Briefings: agent failed for user %s (%s)', user_id, exc.status_code)
+        await self._update(user_id, connected_at, last_checked_at=started)
+        briefings: list[AgentBriefing] = []
+        failed = False
+        for start in range(0, len(items), MAX_ITEMS):
+            batch = items[start : start + MAX_ITEMS]
+            try:
+                briefings += await self._agent.briefings(profile=profile, items=[self._agent_item(i) for i in batch])
+            except AgentError as exc:
+                # Keep the old delta links: the next check gets the rest again; cards from earlier batches stay.
+                log.warning('Briefings: agent failed for user %s (%s)', user_id, exc.status_code)
+                failed = True
+                break
+        if not briefings:
             return
         by_id = {item.item_id: item for item in items}
         rows = [
@@ -176,7 +198,8 @@ class BriefingWatcher:
                     .values(rows)
                     .on_conflict_do_nothing(constraint='uq_work_briefings_user_source_item')
                 )
-            await self._apply(db, user_id, connected_at, new_links)
+            if not failed:
+                await self._apply(db, user_id, connected_at, new_links)
             await db.commit()
         log.info('Briefings: %d new cards for user %s', len(rows), user_id)
 
@@ -190,12 +213,19 @@ class BriefingWatcher:
         return await self._graph.calendar_delta(access_token, link, start=now, end=now + CALENDAR_WINDOW)
 
     @staticmethod
+    def _is_due(rhythm: Rhythm, last_checked_at: datetime | None, now: datetime) -> bool:
+        """Return True when the account was never checked or its rhythm's window has passed since the last check."""
+        if last_checked_at is None:
+            return True  # a newly connected account gets its baseline at once
+        return now - last_checked_at >= RHYTHM_WINDOWS[rhythm]
+
+    @staticmethod
     def _is_new(item: GraphItem, connected_at: datetime) -> bool:
         """Return True for an item that was added after the account was connected (not a read flag on an old one)."""
         return not item.removed and item.created_at is not None and item.created_at > connected_at
 
     async def _without_known(self, user_id: uuid.UUID, items: list[GraphItem]) -> list[GraphItem]:
-        """Drop items that already have a card and keep the newest MAX_ITEMS."""
+        """Drop items that already have a card and keep the newest MAX_ITEMS_PER_CHECK."""
         if not items:
             return []
         async with self._sessionmaker() as db:
@@ -208,7 +238,7 @@ class BriefingWatcher:
             known = {(source, item_id) for source, item_id in result}
         unique = {(i.source, i.item_id): i for i in items if (i.source, i.item_id) not in known}
         newest = sorted(unique.values(), key=lambda i: i.created_at or datetime.min.replace(tzinfo=UTC), reverse=True)
-        return newest[:MAX_ITEMS]
+        return newest[:MAX_ITEMS_PER_CHECK]
 
     @staticmethod
     def _agent_item(item: GraphItem) -> AgentBriefingItem:
