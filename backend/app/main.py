@@ -136,6 +136,7 @@ def create_app(
             ServiceInfo(
                 id=entry.id,
                 label=entry.label,
+                reads=entry.reads,
                 available=entry.available,
                 granted=access.is_granted(user, entry.id),
                 category=entry.category,

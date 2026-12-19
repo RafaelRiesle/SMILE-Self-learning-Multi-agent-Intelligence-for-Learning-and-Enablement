@@ -110,15 +110,23 @@ def test_admin_user_update_public_or_unknown_service_raises(service_id: str) -> 
         AdminUserUpdate.model_validate({'grantedServices': [service_id]})
 
 
+SERVICE_INFO = {'id': 'jira', 'label': 'Jira', 'reads': 'Tickets aus deinen Projekten', 'available': True}
+
+
 def test_service_info_without_category_raises() -> None:
     with pytest.raises(ValidationError):
-        ServiceInfo.model_validate({'id': 'jira', 'label': 'Jira', 'available': True, 'granted': False})
+        ServiceInfo.model_validate({**SERVICE_INFO, 'granted': False})
 
 
 def test_service_info_unknown_category_raises() -> None:
-    body = {'id': 'jira', 'label': 'Jira', 'available': True, 'granted': False, 'category': 'secret'}
     with pytest.raises(ValidationError):
-        ServiceInfo.model_validate(body)
+        ServiceInfo.model_validate({**SERVICE_INFO, 'granted': False, 'category': 'secret'})
+
+
+@pytest.mark.parametrize('reads', ['', 'x' * 121])
+def test_service_info_empty_or_long_reads_raises(reads: str) -> None:
+    with pytest.raises(ValidationError):
+        ServiceInfo.model_validate({**SERVICE_INFO, 'reads': reads, 'granted': False, 'category': 'work_data'})
 
 
 def test_briefing_out_serializes_camel_case() -> None:

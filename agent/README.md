@@ -6,7 +6,7 @@ history with every call, and the service returns the new messages.
 | Endpoint        | Purpose                                                          |
 | --------------- | ---------------------------------------------------------------- |
 | `POST /run`     | `RunRequest` → `RunResponse`, see `agent_service/schemas.py`     |
-| `GET /services` | every service, whether it is reachable and its ADR 0003 category |
+| `GET /services` | every service, what smile reads there, whether it is reachable and its ADR 0003 category |
 | `POST /briefings` | `BriefingRequest` → `BriefingResponse`: summary and AI recommendation per new mail or appointment (ADR 0006): one model call without tools, results in request order |
 | `GET /health`   | health check (no token)                                          |
 

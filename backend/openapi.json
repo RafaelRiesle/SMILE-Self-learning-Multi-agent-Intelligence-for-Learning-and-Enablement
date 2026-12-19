@@ -1355,11 +1355,19 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "reads": {
+            "description": "What smile reads from this source, one German line",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Reads",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "label",
+          "reads",
           "available",
           "granted",
           "category"

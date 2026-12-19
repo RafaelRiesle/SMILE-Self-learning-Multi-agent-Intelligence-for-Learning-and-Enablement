@@ -9,8 +9,20 @@ from app.agent_client import AgentClient
 from app.catalog import ServiceCatalog
 
 ENTRIES = [
-    {'id': 'jira', 'label': 'Jira', 'available': True, 'category': 'work_data'},
-    {'id': 'artificial_analysis', 'label': 'Artificial Analysis', 'available': False, 'category': 'public'},
+    {
+        'id': 'jira',
+        'label': 'Jira',
+        'reads': 'Tickets aus deinen Projekten',
+        'available': True,
+        'category': 'work_data',
+    },
+    {
+        'id': 'artificial_analysis',
+        'label': 'Artificial Analysis',
+        'reads': 'Öffentliche Modellbewertungen',
+        'available': False,
+        'category': 'public',
+    },
 ]
 
 
@@ -142,7 +154,7 @@ def test_agent_down_is_asked_again_after_retry_time() -> None:
 
 
 def test_unknown_service_id_is_skipped() -> None:
-    entries = [*ENTRIES, {'id': 'wiki', 'label': 'Wiki', 'available': True, 'category': 'public'}]
+    entries = [*ENTRIES, {'id': 'wiki', 'label': 'Wiki', 'reads': 'Seiten', 'available': True, 'category': 'public'}]
     ids = [e.id for e in asyncio.run(make_catalog(Agent(entries), Clock()).entries())]
     assert ids == ['jira', 'artificial_analysis']
 

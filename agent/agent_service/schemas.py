@@ -75,10 +75,11 @@ class RunResponse(SmileAnswer):
 
 
 class ServiceInfo(BaseModel):
-    """Describe one data source: its label, whether the agent can reach it and its ADR 0003 category."""
+    """Describe one data source: label, what smile reads, whether the agent reaches it, ADR 0003 category."""
 
     id: ServiceId
     label: str
+    reads: str = Field(min_length=1, max_length=120)  # what smile reads from this source, one German line
     available: bool
     category: ServiceCategory
 

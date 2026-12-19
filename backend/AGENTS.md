@@ -38,9 +38,10 @@ uv run uvicorn app.main:app --reload --port 8000     # needs DB and agent (agent
 - Whether a person may use a data source is decided only by `ServiceAccess` in `app/access.py`; `/api/services`,
   `/api/me` and `/api/chat` use it. Take it as `access: Access` before `CurrentUser` and `DbSession`, so the catalog
   fetch holds no DB connection. Never pass `user.enabled_services` to the agent directly, only `access.usable(user)`.
-- Names, order and categories of data sources come from the agent's `GET /services`, cached by `ServiceCatalog`
-  (`app/catalog.py`: 5 minutes, 30 seconds after a failure). Public means the agent says `public` and the id is not
-  in `WORK_DATA_SERVICES`; a source missing from the catalog always needs a grant. Keep no label list of your own.
+- Names, `reads` texts, order and categories of data sources come from the agent's `GET /services`, cached by
+  `ServiceCatalog` (`app/catalog.py`: 5 minutes, 30 seconds after a failure). Public means the agent says `public`
+  and the id is not in `WORK_DATA_SERVICES`; a source missing from the catalog always needs a grant. Keep no label
+  list of your own.
 - End the DB transaction with `await db.commit()` before calling the agent; LLM answers take time.
 - Microsoft (ADR 0006): store refresh tokens only encrypted through `TokenCipher` (`app/microsoft.py`); never log a
   token, a Graph answer or Microsoft's error text, only the user id. Graph is read only by `BriefingWatcher`

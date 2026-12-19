@@ -3,6 +3,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, Tool
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_service.agents.smile import SmileAgent
+from agent_service.catalog import SERVICE_CATALOG
 
 from .conftest import HEADERS, run_body
 
@@ -92,6 +93,11 @@ def test_services(client):
         'jira': True,
         'confluence': False,
     }
+
+
+def test_services_name_what_they_read(client):
+    reads = {s['id']: s['reads'] for s in client.get('/services', headers=HEADERS).json()}
+    assert reads == {spec.id: spec.reads for spec in SERVICE_CATALOG}
 
 
 def test_services_have_category(client):

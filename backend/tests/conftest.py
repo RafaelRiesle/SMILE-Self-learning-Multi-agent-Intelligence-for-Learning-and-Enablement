@@ -41,6 +41,7 @@ class FakeAgent:
         self.fail_with: tuple[int, str] | None = None
         self.down = False
         self.catalog_down = False  # only GET /services fails, /run still answers
+        self.reads: dict[str, str] = {}  # what a source reads; default: derived from its label
         # The catalog GET /services returns, in this order; tests may rename, drop or reorder sources.
         self.labels = {
             'artificial_analysis': 'Artificial Analysis',
@@ -82,6 +83,7 @@ class FakeAgent:
                     {
                         'id': i,
                         'label': label,
+                        'reads': self.reads.get(i, f'Inhalte aus {label}'),
                         'available': i in self.available,
                         'category': 'public' if i == 'artificial_analysis' else 'work_data',
                     }

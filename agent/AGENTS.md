@@ -44,16 +44,18 @@ uv run python -m agent_service.check_mcp jira   # check an MCP connection, no LL
 4. Create it in `create_app` and make it injectable as a parameter.
 
 **New MCP service** (service catalog, ADR 0005; AGALL-129 turns this into /add-service)
-1. Agent: one `ServiceSpec` in `SERVICE_CATALOG` (`agent_service/catalog.py`) with `id`, `name`, `llm_label`,
-   `category` (the ADR 0003 classification) and `url_setting`. Keep the safe defaults; setting `namespaced`,
-   `server_instructions`, `read_only_service` or `read_only_allowlist` is "Ask first" (root `AGENTS.md`).
+1. Agent: one `ServiceSpec` in `SERVICE_CATALOG` (`agent_service/catalog.py`) with `id`, `name`, `reads` (one
+   German line: what smile reads there), `llm_label`, `category` (the ADR 0003 classification) and `url_setting`.
+   Keep the safe defaults; setting `namespaced`, `server_instructions`, `read_only_service` or
+   `read_only_allowlist` is "Ask first" (root `AGENTS.md`).
 2. Agent: field `mcp_<id>` in `Settings` (`settings.py`) and `SMILE_MCP_<ID>` in `.env.example`; Compose variable
    and the service's own container in `docker-compose.yaml` (ask first).
 3. Contract: the id in `SERVICE_IDS` in `agent_service/schemas.py` and `backend/app/schemas.py`; for work data also
    in `WORK_DATA_SERVICES` (backend). The e2e mock `frontend/e2e/mockApi.js` lists it in `SERVICES` and, for work
    data, in `WORK_DATA_SERVICES`.
 
-Backend and frontend need no further change: they take names and categories from `GET /services` (AGALL-127, 128).
+Backend and frontend need no further change: they take names, `reads` texts and categories from `GET /services`
+(AGALL-127, 128, 150).
 
 `make check-contracts` names every id list that is missing the id; the agent's `tests/test_catalog.py` names a
 missing `Settings` field. Compose is not checked.
