@@ -36,6 +36,10 @@ UI texts are German; labels in quotes are shown as they appear in the app.
    Outlook or the calendar; the sign-in runs on Microsoft's page and returns with `?microsoft=connected|error`.
    Granted Outlook and calendar show the Microsoft connection as their hint, not "Im Backend nicht eingerichtet".
    The old addresses `/profil` and `/benachrichtigungen` redirect to the matching section.
+   "Verwaltung" sits in its own group "Nur für Admins" and shows the badge "Admin-Ansicht". It has three entries:
+   "Person einladen", "Offene Einladungen" and "Personen", a table with one grant switch per work data source from
+   `GET /api/services` plus the admin role, searchable by name or email (filtered in the browser). On narrow screens
+   the table scrolls sideways and the name column stays in view.
 
 The **bell** in the sidebar leads to Home, where the weekly update and the hints are; there is no pop-up (AGALL-155).
 Its count is an unread weekly update plus hints (`GET /api/briefings`) newer than the last visit of Home and not hidden
@@ -131,6 +135,7 @@ Figma frame names are kept as they are in Figma.
 | Chat · Eingabe (`Composer.tsx`)                     | `pages/Chat/parts/ChatComposer.jsx`                     |
 | Profil & Einstellungen                              | `pages/Settings/SettingsPage.jsx` + `*Section.jsx`      |
 | Datenquellen (one row per source)                   | `pages/Settings/ConnectedServices.jsx`                  |
+| Verwaltung (`controls.tsx`: Invite, Invites, People) | `pages/Settings/AdminSection.jsx` + `Invitations.jsx`, `UserManagement.jsx` |
 | (no frame) Microsoft-Konto, row style as above      | `pages/Settings/MicrosoftAccount.jsx`                   |
 | Impulse · ImpulseCard (Make `Impulses.tsx`)         | `pages/Home/modules/ImpulseCard.jsx`                    |
 | Datenquellen · Nur lesender Zugriff                 | `components/dialogs/DataSourcesDialog.jsx`              |

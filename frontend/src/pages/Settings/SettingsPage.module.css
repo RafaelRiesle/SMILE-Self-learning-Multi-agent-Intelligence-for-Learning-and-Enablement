@@ -38,6 +38,31 @@
   color: var(--color-akzent);
 }
 
+/* Figma: admin sections in their own group below a divider */
+.adminGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-16);
+  padding: var(--space-16) var(--space-12) var(--space-4);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-akzent);
+  text-transform: uppercase;
+}
+
+.adminBadge {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--color-akzent);
+  border-radius: var(--radius-4);
+  color: var(--color-akzent);
+  text-transform: uppercase;
+}
+
 /* Middle: the section's settings */
 .main {
   display: flex;

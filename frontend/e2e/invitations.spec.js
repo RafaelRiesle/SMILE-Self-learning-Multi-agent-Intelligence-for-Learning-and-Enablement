@@ -12,12 +12,13 @@ async function openProfileAsAdmin(page) {
   await page.goto('/einstellungen/verwaltung');
 }
 
-const invitations = (page) => page.getByRole('region', { name: 'Einladungen' });
+const inviteForm = (page) => page.getByRole('region', { name: 'Person einladen' });
+const invitations = (page) => page.getByRole('region', { name: 'Offene Einladungen' });
 
 /** Type `email` into the invitation form and send it. */
 async function invite(page, email) {
-  await invitations(page).getByLabel('E-Mail-Adresse').fill(email);
-  await invitations(page).getByRole('button', { name: 'Einladen' }).click();
+  await inviteForm(page).getByLabel('E-Mail-Adresse').fill(email);
+  await inviteForm(page).getByRole('button', { name: 'Einladen' }).click();
 }
 
 test('admin sees open invitations with their expiry date', async ({ page }) => {
@@ -37,9 +38,9 @@ test('admin inviting an allowed address sends it and adds it to the list', async
   await invite(page, 'kim.neu@example.com');
 
   expect((await requestPromise).postDataJSON()).toEqual({ email: 'kim.neu@example.com' });
-  await expect(invitations(page).getByRole('status')).toHaveText('Einladung an kim.neu@example.com verschickt.');
+  await expect(inviteForm(page).getByRole('status')).toHaveText('Einladung an kim.neu@example.com verschickt.');
   await expect(invitations(page).getByRole('listitem').filter({ hasText: 'kim.neu@example.com' })).toBeVisible();
-  await expect(invitations(page).getByLabel('E-Mail-Adresse')).toHaveValue('');
+  await expect(inviteForm(page).getByLabel('E-Mail-Adresse')).toHaveValue('');
 });
 
 test('admin inviting another domain sees the hint and nothing is added', async ({ page }) => {
@@ -47,11 +48,9 @@ test('admin inviting another domain sees the hint and nothing is added', async (
 
   await invite(page, 'jemand@fremd.org');
 
-  await expect(invitations(page).getByRole('alert')).toHaveText(
-    'Diese Adresse liegt nicht in einer erlaubten Domain.',
-  );
+  await expect(inviteForm(page).getByRole('alert')).toHaveText('Diese Adresse liegt nicht in einer erlaubten Domain.');
   await expect(invitations(page).getByRole('listitem')).toHaveCount(1);
-  await expect(invitations(page).getByLabel('E-Mail-Adresse')).toHaveValue('jemand@fremd.org');
+  await expect(inviteForm(page).getByLabel('E-Mail-Adresse')).toHaveValue('jemand@fremd.org');
 });
 
 test('admin inviting an existing account sees the hint', async ({ page }) => {
@@ -59,14 +58,16 @@ test('admin inviting an existing account sees the hint', async ({ page }) => {
 
   await invite(page, ME.email);
 
-  await expect(invitations(page).getByRole('alert')).toHaveText('Für diese Adresse gibt es schon ein Konto.');
+  await expect(inviteForm(page).getByRole('alert')).toHaveText('Für diese Adresse gibt es schon ein Konto.');
 });
 
 test('admin resending an invitation calls resend and confirms it', async ({ page }) => {
   await openProfileAsAdmin(page);
   const requestPromise = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/resend'));
 
-  await invitations(page).getByRole('button', { name: `Einladung an ${INVITATION.email} erneut senden` }).click();
+  await invitations(page)
+    .getByRole('button', { name: `Einladung an ${INVITATION.email} erneut senden` })
+    .click();
 
   expect(new URL((await requestPromise).url()).pathname).toBe(`/api/admin/invitations/${INVITATION.id}/resend`);
   await expect(invitations(page).getByRole('status')).toHaveText(`Neuer Link an ${INVITATION.email} verschickt.`);
@@ -76,7 +77,9 @@ test('admin revoking an invitation removes it from the list', async ({ page }) =
   await openProfileAsAdmin(page);
   const requestPromise = page.waitForRequest((r) => r.method() === 'DELETE');
 
-  await invitations(page).getByRole('button', { name: `Einladung an ${INVITATION.email} widerrufen` }).click();
+  await invitations(page)
+    .getByRole('button', { name: `Einladung an ${INVITATION.email} widerrufen` })
+    .click();
 
   expect(new URL((await requestPromise).url()).pathname).toBe(`/api/admin/invitations/${INVITATION.id}`);
   await expect(invitations(page).getByRole('listitem')).toHaveCount(0);
@@ -93,5 +96,22 @@ test('mail failure shows the backend message', async ({ page }) => {
 
   await invite(page, 'kim.neu@example.com');
 
-  await expect(invitations(page).getByRole('alert')).toHaveText('Die Mail konnte gerade nicht verschickt werden.');
+  await expect(inviteForm(page).getByRole('alert')).toHaveText('Die Mail konnte gerade nicht verschickt werden.');
+});
+
+test('failed list load disappears once an invitation was sent', async ({ page }) => {
+  await openProfileAsAdmin(page);
+  // Registered after the shared mock, so it answers first; then reload the page to load the list again.
+  await page.route('**/api/admin/invitations', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ status: 500, json: { detail: 'Einladungen konnten nicht geladen werden.' } })
+      : route.fallback(),
+  );
+  await page.reload();
+  await expect(invitations(page).getByRole('alert')).toHaveText('Einladungen konnten nicht geladen werden.');
+
+  await invite(page, 'kim.neu@example.com');
+
+  await expect(invitations(page).getByRole('listitem').filter({ hasText: 'kim.neu@example.com' })).toBeVisible();
+  await expect(invitations(page).getByRole('alert')).toHaveCount(0);
 });
