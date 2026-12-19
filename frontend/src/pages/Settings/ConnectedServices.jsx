@@ -1,16 +1,21 @@
 import { useEffect, useId, useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
-import { getServices } from '@/services/smileApi';
+import { getMicrosoftConnection, getServices } from '@/services/smileApi';
+import { MICROSOFT_SERVICE_HINTS } from '@/data/briefingTexts';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 import MicrosoftAccount from './MicrosoftAccount';
 import styles from './ConnectedServices.module.css';
+
+// Work data sources read through the Microsoft account (ADR 0006).
+const MICROSOFT_SERVICES = ['outlook', 'calendar'];
 
 /**
  * Figma: „Verbundene Services".
  * The switches come from GET /api/services (the agent's service catalog), so a new data source needs no frontend
  * change. Work data sources stay locked until the service list confirms an admin granted them.
  * `onSaveStatus(status)` reports each switch change to the page: 'saving', then 'saved' or, on an error (shown here),
- * 'idle'. Once Outlook or the calendar is granted, the Microsoft account block appears below the list.
+ * 'idle'. Once Outlook or the calendar is granted, the Microsoft account block appears below the list, and their
+ * hint shows the Microsoft connection instead of the MCP catalog's `available` (AGALL-149).
  */
 export default function ConnectedServices({ onSaveStatus }) {
   const { services, toggleService, reloadMe } = useSmile();
@@ -20,6 +25,8 @@ export default function ConnectedServices({ onSaveStatus }) {
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
   const [pending, setPending] = useState(false); // a toggle is in flight; each PATCH sends the whole list
+  const [microsoft, setMicrosoft] = useState(null); // last GET /api/microsoft answer; null = none yet
+  const [microsoftFailed, setMicrosoftFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,7 +67,37 @@ export default function ConnectedServices({ onSaveStatus }) {
 
   // Outlook and the calendar read through one Microsoft account; show it once an admin granted either.
   const microsoftGranted =
-    !loadFailed && (serviceList ?? []).some((s) => ['outlook', 'calendar'].includes(s.id) && s.granted);
+    !loadFailed && (serviceList ?? []).some((s) => MICROSOFT_SERVICES.includes(s.id) && s.granted);
+
+  useEffect(() => {
+    if (!microsoftGranted) return undefined;
+    let cancelled = false;
+    getMicrosoftConnection()
+      .then((answer) => {
+        if (cancelled) return;
+        setMicrosoft(answer);
+        setMicrosoftFailed(false);
+      })
+      .catch(() => {
+        if (!cancelled) setMicrosoftFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [microsoftGranted]);
+
+  /** Return the hint under a switch: missing grant, Microsoft connection (Outlook, calendar) or missing setup. */
+  const hintFor = (service, notGranted) => {
+    if (notGranted) return 'Von einem Admin freizuschalten';
+    if (MICROSOFT_SERVICES.includes(service.id)) {
+      if (!microsoft) return null; // still loading or failed; the Microsoft block shows the error
+      if (microsoft.state === 'connected') return MICROSOFT_SERVICE_HINTS[service.id];
+      return microsoft.state === 'reconnect_required'
+        ? MICROSOFT_SERVICE_HINTS.reconnect
+        : MICROSOFT_SERVICE_HINTS.notConnected;
+    }
+    return service.available === false ? 'Im Backend nicht eingerichtet' : null;
+  };
 
   return (
     <section className={styles.services} aria-labelledby="verbundene-services">
@@ -83,11 +120,7 @@ export default function ConnectedServices({ onSaveStatus }) {
             const notGranted = !loadFailed && !service.granted;
             // Grants unknown (reload failed): lock work data without claiming it is not granted.
             const locked = notGranted || (loadFailed && service.category === 'work_data');
-            const hint = notGranted
-              ? 'Von einem Admin freizuschalten'
-              : service.available === false
-                ? 'Im Backend nicht eingerichtet'
-                : null;
+            const hint = hintFor(service, notGranted);
             const serviceHintId = `${hintId}-${service.id}`;
             return (
               <li key={service.id} className={styles.serviceRow}>
@@ -112,7 +145,9 @@ export default function ConnectedServices({ onSaveStatus }) {
         </ul>
       )}
 
-      {microsoftGranted && <MicrosoftAccount />}
+      {microsoftGranted && (
+        <MicrosoftAccount connection={microsoft} loadFailed={microsoftFailed} onChange={setMicrosoft} />
+      )}
 
       {loadFailed && (
         <p className={`t-small c-danger ${styles.servicesError}`} role="alert">

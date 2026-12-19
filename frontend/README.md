@@ -33,7 +33,13 @@ UI texts are German; labels in quotes are shown as they appear in the app.
    help on the right explains the setting under the mouse or keyboard focus. Texts live in `src/data/settingsItems.js`.
    Under "Datenquellen", the block "Microsoft-Konto" (connect, disconnect, reconnect) appears once an admin granted
    Outlook or the calendar; the sign-in runs on Microsoft's page and returns with `?microsoft=connected|error`.
+   Granted Outlook and calendar show the Microsoft connection as their hint, not "Im Backend nicht eingerichtet".
    The old addresses `/profil` and `/benachrichtigungen` redirect to the matching section.
+
+The **bell** in the sidebar opens the weekly update panel; below it, the 10 newest hints on mails and appointments
+(`GET /api/briefings`), each opening a new chat with the hint as context. The count on the bell adds hints newer than
+the last time the panel was open (by the bell or by itself for a new weekly update); that time is kept per account in
+this browser (`smile.briefingsSeenAt.<userId>` in `localStorage`, a timestamp only).
 
 Everyone sees only their own conversations. A login lasts 30 days (httpOnly cookie).
 
@@ -127,6 +133,8 @@ Figma frame names are kept as they are in Figma.
 | Datenquellen · Nur lesender Zugriff                 | `components/dialogs/DataSourcesDialog.jsx`              |
 | Benachrichtigungen                                  | `pages/Settings/NotificationsSection.jsx`               |
 | Benachrichtigungen · Erlaubnis                      | `components/dialogs/NotificationPermissionDialog.jsx`   |
+| Wochen-Update (Overlays.tsx)                        | `components/notifications/WeeklyUpdate.jsx`             |
+| Wochen-Update · neue Hinweise (no frame)            | `components/notifications/BriefingList.jsx`             |
 | Seitenleiste                                        | `components/layout/Sidebar.jsx`                         |
 
 ## Assets: replacing placeholders

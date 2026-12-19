@@ -1,17 +1,8 @@
 import { useEffect, useId, useState } from 'react';
 import { getBriefings } from '@/services/smileApi';
-import { BRIEFING_SOURCE_LABELS } from '@/data/briefingTexts';
+import { BRIEFING_SOURCE_LABELS, formatBriefingTime } from '@/data/briefingTexts';
 import homeStyles from '../HomePage.module.css';
 import styles from './BriefingsModule.module.css';
-
-const TIME_FORMAT = new Intl.DateTimeFormat('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-
-/** Format when the mail arrived or the appointment starts, e.g. „Fr., 09:30"; empty if unknown. */
-function formatTime(iso) {
-  if (!iso) return '';
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : TIME_FORMAT.format(date);
-}
 
 /** One briefing card (Figma Make: ImpulseCard): source, time, title, summary, recommendation, optional „Warum?". */
 function BriefingCard({ briefing }) {
@@ -19,7 +10,7 @@ function BriefingCard({ briefing }) {
   const whyId = useId();
   const [whyOpen, setWhyOpen] = useState(false);
   const hasWhy = Boolean(briefing.method || briefing.recommendedModel);
-  const time = formatTime(briefing.occurredAt);
+  const time = formatBriefingTime(briefing.occurredAt);
 
   return (
     <article className={styles.card} aria-labelledby={titleId}>

@@ -260,3 +260,50 @@ test('microsoft account asks to reconnect when the sign-in expired', async ({ pa
   await expect(microsoftAccount(page).getByText('Bitte verbinde dein Konto neu.')).toBeVisible();
   await expect(microsoftAccount(page).getByRole('button', { name: 'Neu verbinden' })).toBeVisible();
 });
+
+// Status of Outlook and calendar comes from the Microsoft connection, not from the MCP catalog (AGALL-149).
+test('granted outlook says the microsoft account is not connected instead of not set up', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await login(page);
+  await page.goto('/einstellungen/datenquellen');
+
+  await expect(page.getByRole('switch', { name: 'Outlook verbinden' })).toHaveAccessibleDescription(
+    'Microsoft-Konto nicht verbunden',
+  );
+  await expect(page.getByRole('switch', { name: 'Kalender verbinden' })).toHaveAccessibleDescription(
+    'Von einem Admin freizuschalten',
+  );
+  await expect(page.getByText('Im Backend nicht eingerichtet')).toHaveCount(0);
+});
+
+test('connected microsoft account says hints for mails and appointments are active', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook', 'calendar'] });
+  session.microsoft = { state: 'connected', accountEmail: 'testperson@example.com', lastCheckedAt: null };
+  await login(page);
+  await page.goto('/einstellungen/datenquellen');
+
+  const outlook = page.getByRole('switch', { name: 'Outlook verbinden' });
+  await expect(outlook).toHaveAccessibleDescription('Verbunden – Hinweise zu neuen E-Mails aktiv');
+  await expect(page.getByRole('switch', { name: 'Kalender verbinden' })).toHaveAccessibleDescription(
+    'Verbunden – Hinweise zu neuen Terminen aktiv',
+  );
+
+  await microsoftAccount(page).getByRole('button', { name: 'Trennen' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Microsoft-Konto trennen?' })
+    .getByRole('button', { name: 'Trennen' })
+    .click();
+
+  await expect(outlook).toHaveAccessibleDescription('Microsoft-Konto nicht verbunden');
+});
+
+test('expired microsoft sign-in asks to reconnect next to outlook', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.microsoft = { state: 'reconnect_required', accountEmail: 'testperson@example.com', lastCheckedAt: null };
+  await login(page);
+  await page.goto('/einstellungen/datenquellen');
+
+  await expect(page.getByRole('switch', { name: 'Outlook verbinden' })).toHaveAccessibleDescription(
+    'Microsoft-Konto neu verbinden',
+  );
+});
