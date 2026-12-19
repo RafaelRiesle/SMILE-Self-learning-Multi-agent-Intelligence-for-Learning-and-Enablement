@@ -144,6 +144,9 @@ export const listAdminUsers = () => request('/admin/users');
 export const updateAdminUser = (id, changes) =>
   request(`/admin/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: changes });
 
+/** Delete another person's account with all their data; the own account is deleted under „Konto“ instead. */
+export const deleteAdminUser = (id) => request(`/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
 /* ---------- Home: Überblick aus Artificial Analysis ---------- */
 
 /**
