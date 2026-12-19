@@ -209,6 +209,7 @@ class ServiceInfo(CamelModel):
 
     id: ServiceId
     label: str
+    reads: str = Field(min_length=1, max_length=120, description='What smile reads from this source, one German line')
     available: bool
     granted: bool = Field(description='True for public sources and for work data sources an admin granted to this user')
     category: ServiceCategory

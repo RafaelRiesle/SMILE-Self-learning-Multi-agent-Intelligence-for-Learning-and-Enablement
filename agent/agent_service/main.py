@@ -80,7 +80,13 @@ def create_app(
     async def services(request: Request) -> list[ServiceInfo]:
         available = set(request.app.state.registry.available)
         return [
-            ServiceInfo(id=spec.id, label=spec.name, available=spec.id in available, category=spec.category)
+            ServiceInfo(
+                id=spec.id,
+                label=spec.name,
+                reads=spec.reads,
+                available=spec.id in available,
+                category=spec.category,
+            )
             for spec in SERVICE_CATALOG
         ]
 

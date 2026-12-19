@@ -19,14 +19,26 @@ def test_run_request_known_service_ids_accepted() -> None:
     assert request.enabled_services == ['jira', 'artificial_analysis']
 
 
+SERVICE_INFO = {'id': 'jira', 'label': 'Jira', 'reads': 'Tickets aus deinen Projekten', 'available': True}
+
+
 def test_service_info_without_category_rejected() -> None:
     with pytest.raises(ValidationError):
-        ServiceInfo.model_validate({'id': 'jira', 'label': 'Jira', 'available': True})
+        ServiceInfo.model_validate(SERVICE_INFO)
 
 
 def test_service_info_unknown_category_rejected() -> None:
     with pytest.raises(ValidationError):
-        ServiceInfo.model_validate({'id': 'jira', 'label': 'Jira', 'available': True, 'category': 'secret'})
+        ServiceInfo.model_validate({**SERVICE_INFO, 'category': 'secret'})
+
+
+@pytest.mark.parametrize('reads', [None, '', 'x' * 121])
+def test_service_info_without_valid_reads_rejected(reads: str | None) -> None:
+    info = {**SERVICE_INFO, 'category': 'work_data', 'reads': reads}
+    if reads is None:
+        del info['reads']
+    with pytest.raises(ValidationError):
+        ServiceInfo.model_validate(info)
 
 
 def _briefing_item(**overrides: object) -> dict[str, object]:

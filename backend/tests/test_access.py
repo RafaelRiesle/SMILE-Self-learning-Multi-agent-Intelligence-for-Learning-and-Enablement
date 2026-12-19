@@ -10,7 +10,9 @@ from app.schemas import ServiceId, WorkDataServiceId
 
 def entry(service_id: ServiceId, label: str, category: str = 'work_data') -> CatalogEntry:
     """Build one catalog entry as the agent would report it."""
-    return CatalogEntry.model_validate({'id': service_id, 'label': label, 'available': True, 'category': category})
+    return CatalogEntry.model_validate(
+        {'id': service_id, 'label': label, 'reads': f'Inhalte aus {label}', 'available': True, 'category': category}
+    )
 
 
 # The agent's catalog as the tests expect it; its order is the order of sources in messages.

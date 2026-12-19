@@ -23,6 +23,7 @@ class ServiceSpec:
 
     id: ServiceId
     name: str  # shown in the frontend
+    reads: str  # one German line for the frontend: what smile reads from this source
     llm_label: str  # fixed text for the agent's instructions
     category: ServiceCategory
     url_setting: str  # Settings field with the server URL; the service is available only when it is set
@@ -40,6 +41,7 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
     ServiceSpec(
         id='confluence',
         name='Confluence',
+        reads='Seiten in freigegebenen Bereichen',
         llm_label='Confluence (Seiten, nur lesen)',
         category='work_data',
         url_setting='mcp_confluence',
@@ -47,6 +49,7 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
     ServiceSpec(
         id='jira',
         name='Jira',
+        reads='Tickets aus deinen Projekten',
         llm_label='Jira (Tickets, nur lesen)',
         category='work_data',
         url_setting='mcp_jira',
@@ -54,6 +57,7 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
     ServiceSpec(
         id='artificial_analysis',
         name='Artificial Analysis',
+        reads='Öffentliche Modellbewertungen',
         llm_label='Artificial Analysis (Modellbewertungen)',
         category='public',
         url_setting='mcp_artificial_analysis',
@@ -69,6 +73,7 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
     ServiceSpec(
         id='microsoft_learn',
         name='Microsoft Learn',
+        reads='Öffentliche Dokumentation',
         llm_label='Microsoft Learn (offizielle Microsoft-Doku, nur lesen)',
         category='public',
         url_setting='mcp_microsoft_learn',
@@ -76,6 +81,7 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
     ServiceSpec(
         id='microsoft_roadmap',
         name='Microsoft Roadmap & Azure Updates',
+        reads='Öffentliche Ankündigungen',
         llm_label='Microsoft Roadmap & Azure Updates (geplante Microsoft-365-Funktionen, Azure-Neuerungen, nur lesen)',
         category='public',
         url_setting='mcp_microsoft_roadmap',
@@ -87,6 +93,7 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
     ServiceSpec(
         id='openai_docs',
         name='OpenAI Docs',
+        reads='Öffentliche Dokumentation',
         llm_label='OpenAI Docs (offizielle OpenAI-Doku und API-Referenz, nur lesen)',
         category='public',
         url_setting='mcp_openai_docs',
@@ -94,6 +101,7 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
     ServiceSpec(
         id='claude_docs',
         name='Claude Docs',
+        reads='Öffentliche Dokumentation',
         llm_label='Claude Docs (offizielle Claude-Doku und API-Referenz, nur lesen)',
         category='public',
         url_setting='mcp_claude_docs',
@@ -101,6 +109,7 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
     ServiceSpec(
         id='outlook',
         name='Outlook',
+        reads='Betreff und Inhalt freigegebener Nachrichten',
         llm_label='Outlook (E-Mails, nur lesen)',
         category='work_data',
         url_setting='mcp_outlook',
@@ -108,6 +117,7 @@ SERVICE_CATALOG: tuple[ServiceSpec, ...] = (
     ServiceSpec(
         id='calendar',
         name='Kalender',
+        reads='Titel, Zeit und Beschreibung freigegebener Termine',
         llm_label='Kalender (Termine, nur lesen)',
         category='work_data',
         url_setting='mcp_calendar',

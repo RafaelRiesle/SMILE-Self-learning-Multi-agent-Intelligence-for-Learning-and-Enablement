@@ -19,6 +19,7 @@ class CatalogEntry(BaseModel):
 
     id: ServiceId
     label: str
+    reads: str
     available: bool
     category: ServiceCategory
 

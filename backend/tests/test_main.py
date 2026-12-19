@@ -56,6 +56,14 @@ def test_services_labels_come_from_the_agent_catalog(client: TestClient, agent: 
     assert services == [('jira', 'Jira Cloud', 'work_data'), ('artificial_analysis', 'KI-Modelle', 'public')]
 
 
+def test_services_pass_through_what_the_agent_says_they_read(client: TestClient, agent: FakeAgent) -> None:
+    agent.labels = {'jira': 'Jira'}
+    agent.reads = {'jira': 'Tickets aus deinen Projekten'}
+    register(client)
+    services = [(s['id'], s['reads']) for s in client.get('/api/services').json()]
+    assert services == [('jira', 'Tickets aus deinen Projekten')]
+
+
 def test_services_have_category(client: TestClient) -> None:
     register(client)
     categories = {s['id']: s['category'] for s in client.get('/api/services').json()}

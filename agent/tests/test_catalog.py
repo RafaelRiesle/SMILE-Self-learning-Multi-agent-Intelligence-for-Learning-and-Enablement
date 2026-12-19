@@ -43,6 +43,22 @@ def test_service_names_and_labels_come_from_catalog() -> None:
     assert SERVICE_CATEGORIES == {spec.id: spec.category for spec in SERVICE_CATALOG}
 
 
+def test_every_catalog_entry_names_what_it_reads() -> None:
+    for spec in SERVICE_CATALOG:
+        assert spec.reads.strip(), spec.id
+        assert len(spec.reads) <= 120, spec.id
+
+
+def test_work_data_sources_read_the_texts_from_figma() -> None:
+    reads = {spec.id: spec.reads for spec in SERVICE_CATALOG if spec.category == 'work_data'}
+    assert reads == {
+        'outlook': 'Betreff und Inhalt freigegebener Nachrichten',
+        'calendar': 'Titel, Zeit und Beschreibung freigegebener Termine',
+        'confluence': 'Seiten in freigegebenen Bereichen',
+        'jira': 'Tickets aus deinen Projekten',
+    }
+
+
 def test_catalog_flags_match_registry() -> None:
     assert NAMESPACED_SERVICES == {spec.id for spec in SERVICE_CATALOG if spec.namespaced}
     assert SERVER_INSTRUCTIONS_SERVICES == {spec.id for spec in SERVICE_CATALOG if spec.server_instructions}
