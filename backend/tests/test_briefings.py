@@ -1,7 +1,9 @@
 """BriefingWatcher: check Graph for new mails and appointments and call the agent only when something is new."""
 
 import logging
+import threading
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
@@ -209,3 +211,35 @@ def test_watcher_graph_down_changes_nothing(
     check(connected)
     row = connection(settings)
     assert (row.state, row.mail_delta_link, row.last_checked_at) == ('connected', None, None)
+
+
+def test_watcher_writes_no_cards_when_disconnected_during_agent_call(
+    connected: TestClient, settings: Settings, microsoft: FakeMicrosoft, agent: FakeAgent
+) -> None:
+    check(connected)
+    microsoft.mail_changes = [graph_mail('m-neu')]
+
+    def disconnect(request: httpx.Request) -> None:
+        if request.url.path == '/briefings':
+            # The disconnect runs while the watcher waits for the model; own thread, as execute starts its own loop.
+            worker = threading.Thread(target=execute, args=(settings, delete(MicrosoftConnection)))
+            worker.start()
+            worker.join()
+
+    agent.on_request = disconnect
+    check(connected)
+    assert len(briefing_calls(agent)) == 1
+    assert cards(settings) == []
+
+
+def test_watcher_checks_nothing_after_disconnect(
+    connected: TestClient, settings: Settings, microsoft: FakeMicrosoft, agent: FakeAgent
+) -> None:
+    check(connected)
+    microsoft.mail_changes = [graph_mail('m-neu')]
+    assert connected.delete('/api/microsoft').status_code == 204
+    microsoft.requests.clear()
+    check(connected)
+    assert microsoft.requests == []  # no token refresh, no Graph call
+    assert briefing_calls(agent) == []
+    assert cards(settings) == []

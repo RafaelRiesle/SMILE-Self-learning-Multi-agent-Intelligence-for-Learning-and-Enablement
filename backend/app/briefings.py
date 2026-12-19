@@ -166,6 +166,10 @@ class BriefingWatcher:
             if b.item_id in by_id
         ]
         async with self._sessionmaker() as db:
+            # Lock the connection: a disconnect or reconnect during the agent call must not get cards back.
+            connection = await db.get(MicrosoftConnection, user_id, with_for_update=True)
+            if connection is None or connection.created_at != connected_at:
+                return
             if rows:
                 await db.execute(
                     insert(WorkBriefing)

@@ -281,8 +281,8 @@ export const MOCK_ROUTES = [
     path: '/api/admin/users/{user_id}',
     handle: ({ session, body }) => asAdmin(session, () => updateAdminUser(body)),
   },
-  // Microsoft connection and briefings (AGALL-145): stubs answer 501 until AGALL-146; the mock answers like the
-  // finished backend. GET /api/microsoft/callback is a browser navigation with a 302, so it is not mocked.
+  // Microsoft connection and briefings (AGALL-145, ADR 0006): the mock answers like the backend.
+  // GET /api/microsoft/callback is a browser navigation with a 302, so it is not mocked.
   {
     method: 'GET',
     path: '/api/microsoft',
