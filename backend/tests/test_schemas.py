@@ -1,13 +1,18 @@
 """Request schemas reject invalid input before it reaches an endpoint or the database."""
 
+import uuid
+from datetime import UTC, datetime
+
 import pytest
 from pydantic import BaseModel, ValidationError
 
 from app.schemas import (
     AdminUserUpdate,
+    BriefingOut,
     InvitationAcceptRequest,
     InvitationCreate,
     MeUpdate,
+    MicrosoftConnectionOut,
     PasswordChangeRequest,
     PasswordResetConfirm,
     PasswordResetRequest,
@@ -114,3 +119,38 @@ def test_service_info_unknown_category_raises() -> None:
     body = {'id': 'jira', 'label': 'Jira', 'available': True, 'granted': False, 'category': 'secret'}
     with pytest.raises(ValidationError):
         ServiceInfo.model_validate(body)
+
+
+def test_briefing_out_serializes_camel_case() -> None:
+    card = BriefingOut(
+        id=uuid.UUID(int=1),
+        source='outlook',
+        title='Angebot bis Freitag',
+        occurred_at=None,
+        summary='Kim fragt nach dem Angebot.',
+        recommendation='Lass dir eine Antwort entwerfen.',
+        method=None,
+        recommended_model=None,
+        created_at=datetime(2026, 12, 18, tzinfo=UTC),
+    )
+    body = card.model_dump(by_alias=True)
+    assert {'occurredAt', 'recommendedModel', 'createdAt'} <= body.keys()
+
+
+def test_briefing_out_unknown_source_raises() -> None:
+    with pytest.raises(ValidationError):
+        BriefingOut.model_validate(
+            {
+                'id': str(uuid.UUID(int=1)),
+                'source': 'jira',
+                'title': 'x',
+                'summary': 'x',
+                'recommendation': 'x',
+                'createdAt': '2026-12-18T00:00:00Z',
+            }
+        )
+
+
+def test_microsoft_connection_unknown_state_raises() -> None:
+    with pytest.raises(ValidationError):
+        MicrosoftConnectionOut.model_validate({'state': 'pending'})

@@ -7,6 +7,7 @@ history with every call, and the service returns the new messages.
 | --------------- | ---------------------------------------------------------------- |
 | `POST /run`     | `RunRequest` → `RunResponse`, see `agent_service/schemas.py`     |
 | `GET /services` | every service, whether it is reachable and its ADR 0003 category |
+| `POST /briefings` | `BriefingRequest` → `BriefingResponse`: summary and AI recommendation per new mail or appointment (ADR 0006): one model call without tools, results in request order |
 | `GET /health`   | health check (no token)                                          |
 
 The contract lives in `agent_service/schemas.py`; its counterpart in the backend is `backend/app/agent_client.py`.

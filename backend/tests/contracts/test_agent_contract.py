@@ -7,13 +7,14 @@ is needed. No DB, no network: AgentClient talks to FakeAgent through httpx.MockT
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 import pytest
 from pydantic import BaseModel
 
-from app.agent_client import AgentClient
+from app.agent_client import AgentBriefing, AgentBriefingItem, AgentClient, AgentError, AgentProfile
 from app.catalog import CatalogEntry
 from app.schemas import ServiceId
 from tests.conftest import FakeAgent
@@ -33,6 +34,10 @@ class AgentContract:
     user_profile: type[BaseModel]
     service_info: type[BaseModel]
     insights_result: type[BaseModel]
+    briefing_request: type[BaseModel]
+    briefing_response: type[BaseModel]
+    briefing_item: type[BaseModel]
+    briefing: type[BaseModel]
 
 
 @pytest.fixture(scope='module')
@@ -46,6 +51,10 @@ def contract() -> AgentContract:
         user_profile=loader.model(schemas, 'UserProfile'),
         service_info=loader.model(schemas, 'ServiceInfo'),
         insights_result=loader.model(insights, 'InsightsResult'),
+        briefing_request=loader.model(schemas, 'BriefingRequest'),
+        briefing_response=loader.model(schemas, 'BriefingResponse'),
+        briefing_item=loader.model(schemas, 'BriefingItem'),
+        briefing=loader.model(schemas, 'Briefing'),
     )
 
 
@@ -101,6 +110,54 @@ def test_catalog_entry_fields_match_service_info(contract: AgentContract) -> Non
 def test_fake_agent_insights_match_insights_result(contract: AgentContract) -> None:
     result = _through_client(FakeAgent(), lambda c: c.insights())
     assert ShapeChecker().problems(contract.insights_result, result) == []
+
+
+SAMPLE_BRIEFING_ITEMS = [
+    AgentBriefingItem(
+        item_id='AAMkAGI2THVSAAA=',
+        source='outlook',
+        subject='Angebot bis Freitag',
+        sender='Kim Muster',
+        occurred_at=datetime(2026, 12, 18, 9, 30, tzinfo=UTC),
+        preview='Kannst du mir das Angebot bis Freitag schicken?',
+    )
+]
+
+
+def _briefings(fake: FakeAgent) -> list[AgentBriefing]:
+    """Ask for briefings through the real AgentClient, like the BriefingWatcher does."""
+    profile = AgentProfile.model_validate(SAMPLE_PROFILE)
+    return _through_client(fake, lambda c: c.briefings(profile=profile, items=SAMPLE_BRIEFING_ITEMS))
+
+
+def test_fake_agent_briefings_match_briefing_response(contract: AgentContract) -> None:
+    result = {'briefings': [b.model_dump(mode='json') for b in _briefings(FakeAgent())]}
+    assert result['briefings'], 'FakeAgent returned no briefings'
+    assert ShapeChecker().problems(contract.briefing_response, result) == []
+
+
+def test_agent_client_briefings_body_matches_briefing_request(contract: AgentContract) -> None:
+    fake = FakeAgent()
+    _briefings(fake)
+    assert ShapeChecker().problems(contract.briefing_request, fake.last) == []
+
+
+@pytest.mark.parametrize(
+    ('backend_model', 'agent_model'),
+    [(AgentBriefingItem, 'briefing_item'), (AgentBriefing, 'briefing'), (AgentProfile, 'user_profile')],
+    ids=['BriefingItem', 'Briefing', 'UserProfile'],
+)
+def test_agent_client_briefing_models_match_agent_fields(
+    contract: AgentContract, backend_model: type[BaseModel], agent_model: str
+) -> None:
+    assert set(backend_model.model_fields) == set(getattr(contract, agent_model).model_fields)
+
+
+def test_agent_client_briefings_unexpected_answer_raises_agent_error() -> None:
+    fake = FakeAgent()
+    fake._briefing = staticmethod(lambda item: {'item_id': item['item_id']})  # summary and recommendation missing
+    with pytest.raises(AgentError):
+        _briefings(fake)
 
 
 # Where the backend reads agent JSON: file in backend/app/, variable holding the answer, agent model.

@@ -5,11 +5,13 @@ import { useNotifications } from '@/context/notificationsContext';
 import { NOTIFICATION_TITLES, formatDate, formatDayAndDate } from '@/data/notificationTexts';
 import { settingsSection } from '@/routes';
 import Button from '@/components/ui/Button';
+import BriefingList from './BriefingList';
 import styles from './WeeklyUpdate.module.css';
 
 /**
  * Figma „Wochen-Update“ (Overlays.tsx): panel at the bottom right, not modal, so the page stays usable.
  * Close button and Escape mark the update read; „Später“ only closes; „Ansehen“ opens the chat (AGALL-143).
+ * Below it: the newest hints on mails and appointments (AGALL-149).
  */
 export default function WeeklyUpdate() {
   const { latest, open, later, dismiss, view } = useNotifications();
@@ -84,6 +86,8 @@ export default function WeeklyUpdate() {
           </div>
         </>
       )}
+
+      <BriefingList />
     </aside>
   );
 }

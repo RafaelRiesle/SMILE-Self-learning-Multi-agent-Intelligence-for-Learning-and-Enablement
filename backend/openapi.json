@@ -75,6 +75,85 @@
         "title": "AdminUserUpdate",
         "type": "object"
       },
+      "BriefingOut": {
+        "description": "Describe one card on the home page: what a new mail or appointment is about and how AI can help.",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "occurredAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurredat"
+          },
+          "recommendation": {
+            "title": "Recommendation",
+            "type": "string"
+          },
+          "recommendedModel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendedmodel"
+          },
+          "source": {
+            "enum": [
+              "outlook",
+              "calendar"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "title",
+          "summary",
+          "recommendation",
+          "createdAt"
+        ],
+        "title": "BriefingOut",
+        "type": "object"
+      },
       "ChatContext": {
         "description": "Beispiel-Anlass aus dem Frontend (E-Mail/Termin). Wird NICHT in die Instructions übernommen.",
         "properties": {
@@ -950,6 +1029,62 @@
         "title": "MethodAppliedResponse",
         "type": "object"
       },
+      "MicrosoftConnectStart": {
+        "description": "Give the frontend the Microsoft sign-in address to navigate to.",
+        "properties": {
+          "authorizationUrl": {
+            "title": "Authorizationurl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorizationUrl"
+        ],
+        "title": "MicrosoftConnectStart",
+        "type": "object"
+      },
+      "MicrosoftConnectionOut": {
+        "description": "Tell the profile whether the person's Microsoft account is connected; never contains a token.",
+        "properties": {
+          "accountEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accountemail"
+          },
+          "lastCheckedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastcheckedat"
+          },
+          "state": {
+            "enum": [
+              "not_connected",
+              "connected",
+              "reconnect_required"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "MicrosoftConnectionOut",
+        "type": "object"
+      },
       "NotificationItem": {
         "description": "Hold one point of a notification; why is only set with detail level 'reasoned'.",
         "properties": {
@@ -1779,6 +1914,32 @@
         ]
       }
     },
+    "/api/briefings": {
+      "get": {
+        "description": "Return the person's newest 20 cards from sources they may use, newest first.",
+        "operationId": "list_briefings_api_briefings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BriefingOut"
+                  },
+                  "title": "Response List Briefings Api Briefings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Briefings",
+        "tags": [
+          "briefings"
+        ]
+      }
+    },
     "/api/chat": {
       "post": {
         "description": "Answer a chat message via the agent with the profile and usable data sources from the DB, then store it.",
@@ -2176,6 +2337,147 @@
         "summary": "Method Applied",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/api/microsoft": {
+      "delete": {
+        "description": "Disconnect the account and delete its tokens, pending sign-ins and briefings.",
+        "operationId": "disconnect_api_microsoft_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Disconnect",
+        "tags": [
+          "microsoft"
+        ]
+      },
+      "get": {
+        "description": "Return whether the person's Microsoft account is connected; never a token.",
+        "operationId": "get_connection_api_microsoft_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MicrosoftConnectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Connection",
+        "tags": [
+          "microsoft"
+        ]
+      }
+    },
+    "/api/microsoft/callback": {
+      "get": {
+        "description": "Finish the Microsoft sign-in and redirect back to the data sources settings.",
+        "operationId": "finish_connect_api_microsoft_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Back to /einstellungen/datenquellen?microsoft=connected or /einstellungen/datenquellen?microsoft=error."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Finish Connect",
+        "tags": [
+          "microsoft"
+        ]
+      }
+    },
+    "/api/microsoft/connect": {
+      "post": {
+        "description": "Start the Microsoft sign-in and return the address to navigate to.",
+        "operationId": "start_connect_api_microsoft_connect_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MicrosoftConnectStart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "No admin grant for Outlook or calendar."
+          },
+          "503": {
+            "description": "Microsoft sign-in is not configured on this server."
+          }
+        },
+        "summary": "Start Connect",
+        "tags": [
+          "microsoft"
         ]
       }
     },

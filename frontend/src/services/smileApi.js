@@ -198,3 +198,30 @@ export const markNotificationRead = (id) =>
 
 /** Mark every own notification read. */
 export const markAllNotificationsRead = () => request('/notifications/read-all', { method: 'POST' });
+
+/* ---------- Microsoft account and briefings (ADR 0006) ---------- */
+
+/**
+ * Whether the person's Microsoft account is connected; the frontend never sees a token.
+ * @typedef {{ state: 'not_connected'|'connected'|'reconnect_required', accountEmail: ?string,
+ *   lastCheckedAt: ?string }} MicrosoftConnection
+ * @returns {Promise<MicrosoftConnection>}
+ */
+export const getMicrosoftConnection = () => request('/microsoft');
+
+/**
+ * Start the Microsoft sign-in; 403 without a grant for Outlook or calendar, 503 if the server has no Microsoft setup.
+ * @returns {Promise<{ authorizationUrl: string }>} address of Microsoft's sign-in page to navigate to
+ */
+export const connectMicrosoft = () => request('/microsoft/connect', { method: 'POST' });
+
+/** Disconnect the account; the backend deletes its tokens and cards. @returns {Promise<null>} */
+export const disconnectMicrosoft = () => request('/microsoft', { method: 'DELETE' });
+
+/**
+ * Cards on new mails and appointments, newest first, only from sources the person may use.
+ * @typedef {{ id: string, source: 'outlook'|'calendar', title: string, occurredAt: ?string, summary: string,
+ *   recommendation: string, method: ?string, recommendedModel: ?string, createdAt: string }} Briefing
+ * @returns {Promise<Briefing[]>}
+ */
+export const getBriefings = () => request('/briefings');

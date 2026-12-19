@@ -33,6 +33,7 @@ Category 5 does not lift the "Never" rule on write access to Jira and Confluence
 **Data sources** (`ServiceId` in `backend/app/schemas.py` and `agent/agent_service/schemas.py`):
 
 - Work data: `jira`, `confluence`, `outlook`, `calendar`.
+  Briefings on new Outlook mails and appointments (AGALL-144, ADR 0006) are category 4.
 - Public: `artificial_analysis`, `microsoft_learn`, `microsoft_roadmap`, `openai_docs` , `claude_docs`.
 
 A PR that adds a `ServiceId` classifies it here in the same PR. For new sources, ADR 0005 moves this

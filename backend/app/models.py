@@ -14,6 +14,9 @@ insights_snapshots    Home-Überblick aus Artificial Analysis (JSONB, der neuest
 invitations           personal invitation links (only the SHA-256 hash of the token is stored)
 password_reset_tokens single-use password reset links (only the hash is stored)
 notifications         notifications per user, e.g. the weekly update (at most one per kind and week)
+microsoft_connections  a person's Microsoft account for briefings (refresh token only encrypted, ADR 0006)
+microsoft_oauth_states pending Microsoft sign-ins (only the hash of the OAuth state is stored)
+work_briefings         cards on new mails and appointments (no raw mail text, ADR 0006)
 """
 
 import uuid
@@ -39,6 +42,7 @@ from .db import Base
 from .schemas import (
     AnswerStyle,
     AuditAction,
+    BriefingSource,
     DetailLevel,
     NotificationKind,
     Position,
@@ -252,3 +256,54 @@ class Notification(Base):
     sources: Mapped[list[str]] = mapped_column(ARRAY(String(64)))
     created_at: Mapped[datetime] = _now_column()
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MicrosoftConnection(Base):
+    """Store one person's connected Microsoft account and where the last check for new items stopped."""
+
+    __tablename__ = 'microsoft_connections'
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    account_email: Mapped[str | None] = mapped_column(String(254))
+    # Never store the token in plain text: encrypted with MS_TOKEN_KEY (AGALL-146).
+    refresh_token_encrypted: Mapped[str] = mapped_column(Text)
+    # Graph deltaLinks: the next check asks only for what changed since then (ADR 0006).
+    mail_delta_link: Mapped[str | None] = mapped_column(Text)
+    calendar_delta_link: Mapped[str | None] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(String(24))  # 'connected' | 'reconnect_required'
+    created_at: Mapped[datetime] = _now_column()
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MicrosoftOAuthState(Base):
+    """Store one pending Microsoft sign-in, so the callback can check it belongs to this person (CSRF, PKCE)."""
+
+    __tablename__ = 'microsoft_oauth_states'
+
+    state_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    code_verifier: Mapped[str] = mapped_column(String(128))
+    created_at: Mapped[datetime] = _now_column()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class WorkBriefing(Base):
+    """Store one card on a new mail or appointment; one Graph item gives at most one card."""
+
+    __tablename__ = 'work_briefings'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'source', 'graph_item_id', name='uq_work_briefings_user_source_item'),
+        Index('ix_work_briefings_user_created', 'user_id', 'created_at'),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    source: Mapped[BriefingSource] = mapped_column(String(16))
+    graph_item_id: Mapped[str] = mapped_column(String(512))
+    title: Mapped[str] = mapped_column(String(255))
+    occurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    summary: Mapped[str] = mapped_column(Text)
+    recommendation: Mapped[str] = mapped_column(Text)
+    method: Mapped[str | None] = mapped_column(String(200))
+    recommended_model: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = _now_column()

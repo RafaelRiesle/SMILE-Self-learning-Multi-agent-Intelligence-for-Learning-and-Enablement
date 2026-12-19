@@ -12,6 +12,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import {
   ADMIN_USER,
+  BRIEFING,
   INVITATION,
   ME,
   MOCK_ROUTES,
@@ -187,6 +188,34 @@ test('mock answers protected routes like the backend: 401 logged out, 403 for ad
   expect(statusOf('GET', '/api/admin/users', user)).toBe(403);
   expect(statusOf('PATCH', '/api/admin/users/abc', user, { isAdmin: true })).toBe(403);
   expect(statusOf('GET', '/api/admin/users', admin)).toBe(200);
+});
+
+test('mock answers GET /api/briefings with sample cards only from granted sources (ADR 0003)', () => {
+  const route = findRoute('GET', '/api/briefings');
+  const session = (grantedServices) => ({ session: { loggedIn: true, isAdmin: false, grantedServices } });
+
+  expect(route.handle(session(['outlook']))).toEqual([200, [BRIEFING]]);
+  expect(route.handle(session([]))).toEqual([200, []]);
+  expect(route.handle({ session: { loggedIn: false, isAdmin: false } })[0]).toBe(401);
+});
+
+test('mock marks a work data source as granted only after an admin granted it', () => {
+  const route = findRoute('GET', '/api/services');
+  const outlook = (grantedServices) =>
+    route.handle({ session: { loggedIn: true, isAdmin: false, grantedServices } })[1].find((s) => s.id === 'outlook');
+
+  expect(outlook([]).granted).toBe(false);
+  expect(outlook(['outlook']).granted).toBe(true);
+});
+
+test('mock answers POST /api/microsoft/connect with 403 without a grant and 200 with one (ADR 0003)', () => {
+  const route = findRoute('POST', '/api/microsoft/connect');
+  const statusOf = (session) => route.handle({ session, password: PASSWORD })[0];
+
+  expect(statusOf({ loggedIn: false, isAdmin: false })).toBe(401);
+  expect(statusOf({ loggedIn: true, isAdmin: false })).toBe(403);
+  expect(statusOf({ loggedIn: true, isAdmin: false, grantedServices: ['jira'] })).toBe(403);
+  expect(statusOf({ loggedIn: true, isAdmin: false, grantedServices: ['calendar'] })).toBe(200);
 });
 
 test('mock answers GET /api/conversations with 401 when logged out', () => {
