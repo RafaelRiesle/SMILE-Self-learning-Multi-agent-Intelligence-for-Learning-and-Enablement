@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/routes';
 import { weeklyUpdateContext } from '@/data/notificationTexts';
@@ -44,8 +44,9 @@ export function NotificationsProvider({ children }) {
   const [briefings, setBriefings] = useState([]);
   const [open, setOpen] = useState(false);
 
-  /** Take a fresh answer of GET /api/notifications. */
-  const apply = useCallback((next) => setData(next), []);
+  // Number of the newest request or local change; an older answer of GET /api/notifications is dropped, so it cannot
+  // undo „read“ that the person set while it was on its way (e.g. the focus reload right after the first load).
+  const version = useRef(0);
 
   // The backend returns hints only from granted sources (ADR 0003), newest first.
   const loadBriefings = useCallback(
@@ -58,20 +59,20 @@ export function NotificationsProvider({ children }) {
 
   // The bell is not essential: on failure keep the last state and try again on the next focus.
   const load = useCallback(() => {
+    const request = ++version.current;
     getNotifications()
-      .then(apply)
+      .then((next) => {
+        if (request === version.current) setData(next);
+      })
       .catch(() => {});
     loadBriefings();
-  }, [apply, loadBriefings]);
+  }, [loadBriefings]);
 
   useEffect(() => {
-    getNotifications()
-      .then(apply)
-      .catch(() => {});
-    loadBriefings();
+    load();
     window.addEventListener('focus', load);
     return () => window.removeEventListener('focus', load);
-  }, [apply, load, loadBriefings]);
+  }, [load]);
 
   // Whatever the open panel shows counts as seen: opened by the bell or by itself for a new weekly update, and hints
   // that arrive while it is open. Only the marker in localStorage changes; the count below reads it on each render.
@@ -108,6 +109,7 @@ export function NotificationsProvider({ children }) {
   const markRead = useCallback(
     async (notification) => {
       if (!notification || notification.read) return;
+      version.current += 1; // answers already on their way still say „unread“
       setData((d) => ({
         unreadCount: Math.max(0, d.unreadCount - 1),
         notifications: d.notifications.map((n) => (n.id === notification.id ? { ...n, read: true } : n)),

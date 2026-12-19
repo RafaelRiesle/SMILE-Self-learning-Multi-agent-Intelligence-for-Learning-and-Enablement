@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react';
+import { useId, useLayoutEffect } from 'react';
 import { Link } from 'react-router-dom';
 import avatarUrl from '@/assets/brand/smile-avatar.svg';
 import { useNotifications } from '@/context/notificationsContext';
@@ -17,7 +17,8 @@ export default function WeeklyUpdate() {
   const { latest, open, later, dismiss, view } = useNotifications();
   const titleId = useId();
 
-  useEffect(() => {
+  // Layout effect: the Escape listener is in place before the panel is painted, so an early Escape is not lost.
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => {
       if (event.key === 'Escape') (latest ? dismiss : later)();

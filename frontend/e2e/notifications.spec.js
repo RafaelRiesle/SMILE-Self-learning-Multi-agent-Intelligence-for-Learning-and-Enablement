@@ -68,6 +68,30 @@ test('escape marks the update read', async ({ page }) => {
   expect(session.notifications[0].read).toBe(true);
 });
 
+test('a late answer of an older reload does not undo marking the update read', async ({ page }) => {
+  const session = await mockApi(page, { notifications: [WEEKLY_UPDATE] });
+  await loginOutsideHome(page);
+  await expect(panel(page)).toBeVisible();
+
+  // Hold the next reload with the old, unread state until the person has closed the panel.
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  const stale = { unreadCount: 1, notifications: [WEEKLY_UPDATE] };
+  await page.route('**/api/notifications', async (route) => {
+    await held;
+    await route.fulfill({ json: stale });
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toBeHidden();
+  const lateAnswer = page.waitForResponse('**/api/notifications');
+  release();
+  await lateAnswer;
+
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen');
+  expect(session.notifications[0].read).toBe(true);
+});
+
 test('bell reopens a read update', async ({ page }) => {
   await mockApi(page, { notifications: [{ ...WEEKLY_UPDATE, read: true }] });
   await login(page);
