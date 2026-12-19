@@ -59,3 +59,10 @@ export const NEWS_SOURCE = {
   note: 'Artificial Analysis · Stand: 29.11.2026 · Modellzuordnung als Anwendungsidee, kein Live-Feed',
   modelsHref: 'https://artificialanalysis.ai/models',
 };
+
+/** Slides of the home card „Wochenupdate“ (Figma Home.tsx, AGALL-152), in this order. */
+export const WEEKLY_SLIDES = {
+  update: { eyebrow: '1 · Dein Wochen-Update', action: 'Wie geht das?' },
+  models: { eyebrow: '2 · Änderungen bei den KI-Modellen', source: 'Artificial Analysis', action: 'Modelldaten' },
+  news: { eyebrow: '3 · Aktuelle KI-Erkenntnisse', source: 'Artificial Analysis', action: 'Mehr erfahren' },
+};

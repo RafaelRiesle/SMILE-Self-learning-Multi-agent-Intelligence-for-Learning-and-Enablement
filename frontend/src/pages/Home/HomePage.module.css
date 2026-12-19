@@ -103,13 +103,6 @@
   text-underline-offset: 3px;
 }
 
-/* Wochen-Update */
-.updateRhythm {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-}
-
 /* Modelle */
 .modelCard {
   min-height: 216px;

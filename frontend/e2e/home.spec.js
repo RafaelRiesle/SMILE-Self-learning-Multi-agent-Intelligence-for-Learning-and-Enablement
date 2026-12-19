@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BRIEFING, ME, mockApi } from './mockApi';
+import { BRIEFING, ME, WEEKLY_UPDATE, mockApi } from './mockApi';
 
 /** Log in through the form and land on the Home page. */
 async function loginToHome(page) {
@@ -21,8 +21,8 @@ test('home shows all modules in the configured order', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: `Hallo ${ME.name}.` })).toBeVisible();
   const headings = page.getByRole('heading', { level: 3 });
   await expect(headings).toHaveText([
+    'Wochenupdate',
     'KI-Kompass',
-    'Dein Wochen-Update',
     'Impulse aus deinem Alltag',
     'Welches Modell für welche Aufgabe?',
     'Aktuelle KI-Erkenntnisse',
@@ -60,8 +60,8 @@ test('home shows briefing cards with source, summary and recommendation', async 
   await loginToHome(page);
 
   await expect(page.getByRole('heading', { level: 3 })).toHaveText([
+    'Wochenupdate',
     'KI-Kompass',
-    'Dein Wochen-Update',
     'Neu für dich',
     'Impulse aus deinem Alltag',
     'Welches Modell für welche Aufgabe?',
@@ -114,4 +114,93 @@ test('home shows a new card when the window gets focus again', async ({ page }) 
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
   await expect(briefings(page).getByRole('article', { name: BRIEFING.title })).toBeVisible();
+});
+
+// Figma „Wochenupdate“: card with three slides next to the AI compass (AGALL-152).
+const weeklyCard = (page) => page.getByRole('region', { name: 'Wochenupdate' });
+const slide = (page) => weeklyCard(page).getByTestId('weekly-slide');
+const LIVE_INSIGHTS = {
+  status: 'ok',
+  asOf: '2026-12-16T06:00:00Z',
+  message: null,
+  models: [
+    {
+      useCase: 'texts',
+      model: 'Live-Modell Text',
+      creator: 'Anbieter A',
+      highlight: 'Intelligence Index 70',
+      description: 'Für Texte.',
+      url: null,
+    },
+  ],
+  news: [{ date: '2026-12-15', title: 'Live-Erkenntnis', description: 'Neu bewertet.', url: 'https://example.com/n' }],
+};
+
+test('weekly update card pages through its slides with buttons and dots', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-17T10:00:00'));
+  await mockApi(page, { notifications: [{ ...WEEKLY_UPDATE, read: true }] });
+  await loginToHome(page);
+
+  await expect(weeklyCard(page).getByText(/^KW 51/)).toBeVisible();
+  await expect(slide(page)).toHaveAttribute('aria-live', 'polite');
+  await expect(slide(page).getByText('1 · Dein Wochen-Update')).toBeVisible();
+  await expect(slide(page).getByText('GPT-6.3 Astra von OpenAI: stark, aber langsam.')).toBeVisible();
+  await expect(slide(page).getByText('Quelle: Artificial Analysis')).toBeVisible();
+  const dot = (n) => weeklyCard(page).getByRole('button', { name: `Wochenupdate ${n} anzeigen` });
+  await expect(dot(1)).toHaveAttribute('aria-current', 'true');
+
+  await weeklyCard(page).getByRole('button', { name: 'Nächstes Wochenupdate' }).press('Enter');
+  await expect(slide(page).getByText('2 · Änderungen bei den KI-Modellen')).toBeVisible();
+  await expect(dot(2)).toHaveAttribute('aria-current', 'true');
+  await expect(dot(1)).toHaveAttribute('aria-current', 'false');
+
+  await dot(3).press('Enter');
+  await expect(slide(page).getByText('3 · Aktuelle KI-Erkenntnisse')).toBeVisible();
+  await weeklyCard(page).getByRole('button', { name: 'Nächstes Wochenupdate' }).click();
+  await expect(slide(page).getByText('1 · Dein Wochen-Update')).toBeVisible();
+  await weeklyCard(page).getByRole('button', { name: 'Vorheriges Wochenupdate' }).click();
+  await expect(slide(page).getByText('3 · Aktuelle KI-Erkenntnisse')).toBeVisible();
+});
+
+test('weekly update slide opens the chat with the update', async ({ page }) => {
+  await mockApi(page, { notifications: [{ ...WEEKLY_UPDATE, read: true }] });
+  await loginToHome(page);
+
+  await slide(page)
+    .getByRole('button', { name: /Wie geht das\?/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByText(/Dein Wochen-Update vom/)).toBeVisible();
+});
+
+test('weekly update without an update points to the update day and shows sample data', async ({ page }) => {
+  await mockApi(page);
+  await loginToHome(page);
+
+  await expect(weeklyCard(page).getByText(/^KW \d+ · Beispieldaten$/)).toBeVisible();
+  await expect(slide(page).getByText(/^Noch kein Wochen-Update\. Es kommt an deinem Update-Tag/)).toBeVisible();
+  await expect(weeklyCard(page).getByRole('button', { name: 'Wochenupdate im Chat ansehen' })).toHaveCount(0);
+
+  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
+  await expect(slide(page).getByText('Claude Sonnet 5.5')).toBeVisible();
+});
+
+test('weekly update shows live models and insights from artificial analysis', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/insights', (route) => route.fulfill({ json: LIVE_INSIGHTS }));
+  await loginToHome(page);
+
+  await expect(weeklyCard(page).getByText(/^KW \d+$/)).toBeVisible();
+  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
+  await expect(slide(page).getByText('E-Mails & Texte')).toBeVisible();
+  await expect(slide(page).getByText('Live-Modell Text')).toBeVisible();
+  await expect(slide(page).getByText('Quelle: Artificial Analysis')).toBeVisible();
+
+  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
+  await expect(slide(page).getByText('Live-Erkenntnis')).toBeVisible();
+  await expect(slide(page).getByRole('link', { name: /Mehr erfahren/ })).toHaveAttribute(
+    'href',
+    'https://example.com/n',
+  );
 });
