@@ -1,6 +1,6 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { connectMicrosoft, disconnectMicrosoft, getMicrosoftConnection } from '@/services/smileApi';
+import { connectMicrosoft, disconnectMicrosoft } from '@/services/smileApi';
 import { MICROSOFT_TEXTS as T } from '@/data/briefingTexts';
 import Button from '@/components/ui/Button';
 import ConfirmDialog from '@/pages/Chat/parts/ConfirmDialog';
@@ -10,30 +10,16 @@ import styles from './MicrosoftAccount.module.css';
  * Connect or disconnect the Microsoft account that feeds „Neu für dich" (ADR 0006).
  * Rendered only if an admin granted Outlook or the calendar. The sign-in runs on Microsoft's page; the backend
  * callback sends the browser back here with `?microsoft=connected` or `?microsoft=error`.
+ * `connection` (GET /api/microsoft, null while loading) and `loadFailed` come from ConnectedServices, which also
+ * shows the status next to Outlook and calendar; `onChange(connection)` reports a disconnect.
  */
-export default function MicrosoftAccount() {
+export default function MicrosoftAccount({ connection, loadFailed, onChange }) {
   const headingId = useId();
   const [searchParams] = useSearchParams();
   const result = searchParams.get('microsoft');
-  const [connection, setConnection] = useState(null); // last GET /api/microsoft answer; null = none yet
-  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    getMicrosoftConnection()
-      .then((answer) => {
-        if (!cancelled) setConnection(answer);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const handleConnect = async () => {
     setError('');
@@ -52,7 +38,7 @@ export default function MicrosoftAccount() {
     setBusy(true);
     try {
       await disconnectMicrosoft();
-      setConnection({ state: 'not_connected', accountEmail: null, lastCheckedAt: null });
+      onChange({ state: 'not_connected', accountEmail: null, lastCheckedAt: null });
       setConfirmOpen(false);
     } catch (err) {
       setError(err.message);

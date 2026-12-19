@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ME, WEEKLY_UPDATE, mockApi } from './mockApi';
+import { BRIEFING, ME, WEEKLY_UPDATE, mockApi } from './mockApi';
 
 /** Log in through the form and land on the Home page. */
 async function login(page) {
@@ -10,7 +10,8 @@ async function login(page) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-const bell = (page) => page.getByRole('button', { name: /^Benachrichtigungen/ });
+// Exact, so the panel's close button „Benachrichtigungen schließen“ does not match too.
+const bell = (page) => page.getByRole('button', { name: /^Benachrichtigungen(, \d+ neu)?$/ });
 const panel = (page) => page.getByRole('dialog', { name: 'Dein Wochen-Update' });
 
 test('unread weekly update shows the count on the bell and opens the panel once', async ({ page }) => {
@@ -133,4 +134,127 @@ test('bell without notifications says there is no weekly update yet', async ({ p
   await expect(empty).toContainText('Noch kein Wochen-Update');
   await empty.getByRole('link', { name: 'Einstellungen öffnen' }).click();
   await expect(page).toHaveURL(/\/einstellungen\/benachrichtigungen$/);
+});
+
+// New mails and appointments in the bell (AGALL-149).
+const briefingList = (dialog) => dialog.getByRole('region', { name: 'Neu aus E-Mail und Kalender' });
+const emptyPanel = (page) => page.getByRole('dialog', { name: 'Benachrichtigungen' });
+
+test('bell shows no mail or appointment hints without a grant for outlook or calendar (ADR 0003)', async ({ page }) => {
+  await mockApi(page, { grantedServices: [] });
+  await login(page);
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen');
+
+  await bell(page).click();
+
+  await expect(emptyPanel(page)).toContainText('Noch kein Wochen-Update');
+  await expect(briefingList(emptyPanel(page))).toHaveCount(0);
+});
+
+test('bell counts new hints, lists them and stops counting them once opened', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await login(page);
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 1 neu');
+
+  await bell(page).click();
+
+  const list = briefingList(emptyPanel(page));
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  const item = list.getByRole('button', { name: new RegExp(BRIEFING.title) });
+  await expect(item).toContainText('Outlook');
+  await expect(item).toContainText(BRIEFING.summary);
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen');
+
+  await page.reload();
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen');
+});
+
+test('a newer hint counts again after the bell was opened', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  await login(page);
+  await bell(page).click();
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen');
+
+  session.briefings = [
+    {
+      ...BRIEFING,
+      id: '00000000-0000-0000-0000-000000000021',
+      title: 'Neue Rückfrage',
+      createdAt: '2026-12-18T10:00:00Z',
+    },
+    BRIEFING,
+  ];
+  await page.reload();
+
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 1 neu');
+});
+
+test('the seen marker belongs to one account, not to the whole browser', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, '2026-12-31T00:00:00Z'),
+    `smile.briefingsSeenAt.${ME.id}`,
+  );
+  await login(page);
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen');
+});
+
+test('a seen marker of another account does not hide new hints', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await page.addInitScript(() => localStorage.setItem('smile.briefingsSeenAt.someone-else', '2026-12-31T00:00:00Z'));
+  await login(page);
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 1 neu');
+});
+
+test('bell lists at most 10 hints under the weekly update', async ({ page }) => {
+  const briefings = Array.from({ length: 12 }, (_, i) => ({
+    ...BRIEFING,
+    id: `00000000-0000-0000-0000-0000000001${String(i).padStart(2, '0')}`,
+    title: `Mail ${i + 1}`,
+  }));
+  const session = await mockApi(page, { notifications: [WEEKLY_UPDATE], grantedServices: ['outlook'] });
+  session.briefings = briefings;
+  await login(page);
+
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page).getByRole('listitem').first()).toHaveText(WEEKLY_UPDATE.items[0].text);
+  await expect(briefingList(panel(page)).getByRole('listitem')).toHaveCount(10);
+});
+
+test('clicking a hint opens the chat with the hint as context', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  const sent = [];
+  await page.route('**/api/chat', (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: {
+        text: 'Schreib zuerst einen Entwurf.',
+        why: null,
+        method: null,
+        recommendedModel: null,
+        activeServices: [],
+        conversationId: CONVERSATION_ID,
+      },
+    });
+  });
+  await login(page);
+  await bell(page).click();
+
+  await briefingList(emptyPanel(page))
+    .getByRole('button', { name: new RegExp(BRIEFING.title) })
+    .click();
+
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(emptyPanel(page)).toBeHidden();
+  const contextBar = page.getByRole('button', { name: /^Kontext:/ });
+  await expect(contextBar).toContainText(`Outlook · ${BRIEFING.title}`);
+
+  await page.getByLabel('Nachricht an SMILE').fill('Hilf mir bei der Antwort.');
+  await page.getByRole('button', { name: 'Nachricht senden' }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0].context).toEqual({
+    source: 'Outlook',
+    title: BRIEFING.title,
+    detail: `${BRIEFING.summary} ${BRIEFING.recommendation}`,
+  });
 });
