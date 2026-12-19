@@ -20,29 +20,8 @@ test('home shows all modules in the configured order', async ({ page }) => {
 
   await expect(page.getByRole('heading', { level: 2, name: `Hallo ${ME.name}.` })).toBeVisible();
   const headings = page.getByRole('heading', { level: 3 });
-  await expect(headings).toHaveText([
-    'Wochenupdate',
-    'KI-Kompass',
-    'Impulse aus deinem Alltag',
-    'Welches Modell für welche Aufgabe?',
-    'Aktuelle KI-Erkenntnisse',
-  ]);
+  await expect(headings).toHaveText(['Wochenupdate', 'KI-Kompass', 'Impulse aus deinem Alltag']);
   expect(unknownModules).toEqual([]);
-});
-
-test('home with models and news loads insights only once', async ({ page }) => {
-  await mockApi(page);
-  const insightRequests = [];
-  page.on('request', (request) => {
-    if (new URL(request.url()).pathname === '/api/insights') insightRequests.push(request);
-  });
-
-  await loginToHome(page);
-  await expect(page.getByRole('heading', { name: 'Welches Modell für welche Aufgabe?' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Aktuelle KI-Erkenntnisse' })).toBeVisible();
-  await page.waitForLoadState('networkidle');
-
-  expect(insightRequests).toHaveLength(1);
 });
 
 test('impulse module opens the data sources dialog', async ({ page }) => {
@@ -53,24 +32,29 @@ test('impulse module opens the data sources dialog', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
-const briefings = (page) => page.getByRole('region', { name: 'Neu für dich' });
+// „Impulse aus deinem Alltag“: real hints on mails and appointments, else the sample cards (AGALL-153).
+const impulses = (page) => page.getByRole('region', { name: 'Impulse aus deinem Alltag' });
+const sampleCards = (page) => impulses(page).getByRole('article').filter({ hasText: 'Beispiel' });
+const SEEN_KEY = `smile.briefingsSeenAt.${ME.id}`;
 
-test('home shows briefing cards with source, summary and recommendation', async ({ page }) => {
+test('home shows hint cards with source, context, next step and why', async ({ page }) => {
   await mockApi(page, { grantedServices: ['outlook'] });
   await loginToHome(page);
 
   await expect(page.getByRole('heading', { level: 3 })).toHaveText([
     'Wochenupdate',
     'KI-Kompass',
-    'Neu für dich',
     'Impulse aus deinem Alltag',
-    'Welches Modell für welche Aufgabe?',
-    'Aktuelle KI-Erkenntnisse',
   ]);
-  const card = briefings(page).getByRole('article', { name: BRIEFING.title });
+  await expect(
+    impulses(page).getByText('Aus Outlook und Kalender · SMILE liest nur, schreibt oder sendet nichts.'),
+  ).toBeVisible();
+  const card = impulses(page).getByRole('article', { name: BRIEFING.title });
   await expect(card.getByText('Outlook', { exact: true })).toBeVisible();
   await expect(card.getByText(BRIEFING.summary)).toBeVisible();
+  await expect(card.getByText('Dein nächster Schritt')).toBeVisible();
   await expect(card.getByText(BRIEFING.recommendation)).toBeVisible();
+  await expect(sampleCards(page)).toHaveCount(0);
 
   const why = card.getByRole('button', { name: 'Warum?' });
   await expect(why).toHaveAttribute('aria-expanded', 'false');
@@ -79,17 +63,14 @@ test('home shows briefing cards with source, summary and recommendation', async 
   await expect(card.getByText('Methode: Rollen-Prompt')).toBeVisible();
 });
 
-test('home shows no briefings without a grant for outlook or calendar', async ({ page }) => {
+test('home shows only the sample impulses without a grant for outlook or calendar', async ({ page }) => {
   await mockApi(page);
-  const briefingRequests = [];
-  page.on('response', (response) => {
-    if (new URL(response.url()).pathname === '/api/briefings') briefingRequests.push(response);
-  });
   await loginToHome(page);
-  await expect(page.getByRole('heading', { name: 'Aktuelle KI-Erkenntnisse' })).toBeVisible();
   await page.waitForLoadState('networkidle');
 
-  await expect(briefings(page)).toHaveCount(0);
+  await expect(sampleCards(page)).toHaveCount(2);
+  await expect(impulses(page).getByRole('article', { name: BRIEFING.title })).toHaveCount(0);
+  await expect(impulses(page).getByRole('button', { name: 'Im Chat ausprobieren' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Neu für dich' })).toHaveCount(0);
 });
 
@@ -98,22 +79,125 @@ test('home shows an appointment card with the calendar as source', async ({ page
   session.briefings = [{ ...BRIEFING, source: 'calendar', title: 'Workshop KI', method: null }];
   await loginToHome(page);
 
-  const card = briefings(page).getByRole('article', { name: 'Workshop KI' });
+  const card = impulses(page).getByRole('article', { name: 'Workshop KI' });
   await expect(card.getByText('Kalender', { exact: true })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Warum?' })).toHaveCount(0); // nothing to explain
+});
+
+test('hint card opens the chat with the hint as context', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await loginToHome(page);
+
+  await impulses(page)
+    .getByRole('article', { name: BRIEFING.title })
+    .getByRole('button', { name: 'Im Chat ausprobieren' })
+    .click();
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByRole('button', { name: /^Kontext:/ })).toContainText(`Outlook · ${BRIEFING.title}`);
+});
+
+test('hints newer than the last look into the bell are counted and marked as new', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await loginToHome(page);
+
+  await expect(impulses(page).getByText('1 neu', { exact: true })).toBeVisible();
+  const card = impulses(page).getByRole('article', { name: BRIEFING.title });
+  await expect(card.getByText('neu', { exact: true })).toBeAttached(); // screen reader text of the dot
+
+  await page.evaluate(([key, at]) => localStorage.setItem(key, at), [SEEN_KEY, BRIEFING.createdAt]);
+  await page.reload();
+  await expect(card).toBeVisible();
+  await expect(impulses(page).getByText('1 neu', { exact: true })).toHaveCount(0);
+  await expect(card.getByText('neu', { exact: true })).toHaveCount(0);
+});
+
+/** Return `count` hints with their own ids and titles, newest first. */
+const hintsOf = (count) =>
+  Array.from({ length: count }, (_, i) => ({
+    ...BRIEFING,
+    id: `${BRIEFING.id.slice(0, -2)}${String(i + 10)}`,
+    title: `Mail ${i + 1}`,
+  }));
+
+test('one hint shows no arrows and says that new ones appear by themselves', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await loginToHome(page);
+
+  await expect(impulses(page).getByRole('article')).toHaveCount(1);
+  await expect(impulses(page).getByText(/Neue Impulse erscheinen hier automatisch\.$/)).toBeVisible();
+  await expect(impulses(page).getByRole('button', { name: 'Nächste Impulse' })).toHaveCount(0);
+  await expect(impulses(page).getByText('Mehr kommt automatisch')).toHaveCount(0);
+});
+
+test('more hints than fit stay in one row that the arrows move', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.briefings = hintsOf(5);
+  await loginToHome(page);
+
+  await expect(impulses(page).getByRole('article')).toHaveCount(5);
+  await expect(impulses(page).getByText(/1–3 von 5$/)).toBeVisible();
+  const previous = impulses(page).getByRole('button', { name: 'Vorherige Impulse' });
+  const next = impulses(page).getByRole('button', { name: 'Nächste Impulse' });
+  await expect(previous).toBeDisabled();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 5' })).not.toBeInViewport();
+
+  await next.click();
+  await expect(impulses(page).getByText(/3–5 von 5$/)).toBeVisible();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 5' })).toBeInViewport();
+  await expect(next).toBeDisabled();
+  await previous.click();
+  await expect(impulses(page).getByText(/1–3 von 5$/)).toBeVisible();
+});
+
+test('a narrow screen shows one hint at a time and names its position', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.briefings = hintsOf(5);
+  await loginToHome(page);
+
+  await expect(impulses(page).getByText(/Impuls 1 von 5$/)).toBeVisible();
+});
+
+test('a hidden hint stays hidden after a reload and can be brought back at once', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.briefings = hintsOf(2);
+  await loginToHome(page);
+
+  await impulses(page).getByRole('button', { name: 'Mail 1 ausblenden' }).click();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 1' })).toHaveCount(0);
+  const undo = page.getByRole('status').filter({ hasText: '„Mail 1“ ausgeblendet' });
+  await undo.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 1' })).toBeVisible();
+
+  await impulses(page).getByRole('button', { name: 'Mail 1 ausblenden' }).click();
+  await expect(impulses(page).getByText('1 neu', { exact: true })).toBeVisible(); // only the visible hint counts
+  await page.reload();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 2' })).toBeVisible();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 1' })).toHaveCount(0);
+});
+
+test('hiding every hint leaves a short note instead of the sample cards', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await loginToHome(page);
+
+  await impulses(page)
+    .getByRole('button', { name: `${BRIEFING.title} ausblenden` })
+    .click();
+  await expect(impulses(page).getByText('Alle Impulse ausgeblendet. Neue erscheinen hier automatisch.')).toBeVisible();
+  await expect(sampleCards(page)).toHaveCount(0);
 });
 
 test('home shows a new card when the window gets focus again', async ({ page }) => {
   const session = await mockApi(page, { grantedServices: ['outlook'] });
   session.briefings = [];
   await loginToHome(page);
-  await expect(page.getByRole('heading', { name: 'Aktuelle KI-Erkenntnisse' })).toBeVisible();
-  await expect(briefings(page)).toHaveCount(0);
+  await expect(sampleCards(page)).toHaveCount(2);
 
   session.briefings = [BRIEFING]; // the watcher found a new mail while the page stayed open
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
-  await expect(briefings(page).getByRole('article', { name: BRIEFING.title })).toBeVisible();
+  await expect(impulses(page).getByRole('article', { name: BRIEFING.title })).toBeVisible();
+  await expect(sampleCards(page)).toHaveCount(0);
 });
 
 // Figma „Wochenupdate“: card with three slides next to the AI compass (AGALL-152).

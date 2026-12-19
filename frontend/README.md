@@ -22,9 +22,9 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 1. **Login** (`/login`): sign in with email and password, or "Konto erstellen" with name, email and password.
 2. **Onboarding** (`/einrichtung`): three questions; every answer is saved to the account immediately.
 3. **Home** (`/`): a list of modules: Wochenupdate (three slides: weekly update, models, insights) with KI-Kompass
-   (this week, from the DB), "Neu für dich"
-   (cards on new mails and appointments from `GET /api/briefings`; hidden without a grant or cards), Impulse, Modelle,
-   News (see "Home modules").
+   (this week, from the DB), Impulse (cards on new mails and appointments from `GET /api/briefings` in one row that the
+   arrows move, with "neu" since the last look into the bell and ✕ to hide a card in this browser,
+   `smile.impulsesHidden.<userId>` in `localStorage`; the sample tips without a grant or cards). See "Home modules".
 4. **Chat** (`/chat`): the history on the left (search over the titles, groups "Heute", "Diese Woche", "Älter",
    collapsible) and the conversation on the right. A new conversation gets the URL `/chat/verlauf/<id>`, so it can
    be linked and survives a reload. Conversations can be deleted after a confirmation. Answers with a method show
@@ -79,7 +79,7 @@ frontend/
     └── pages/
         ├── Login/
         ├── Onboarding/
-        ├── Home/modules/     # module registry, active list and the modules (week, briefings, impulse, models, news)
+        ├── Home/modules/     # module registry, active list and the modules (week, impulse)
         ├── Chat/parts/       # history, empty state, context bar, messages, input field, delete dialog
         └── Settings/         # "Profil & Einstellungen": SettingsPage, one *Section.jsx per section, context help
 ```
@@ -130,7 +130,7 @@ Figma frame names are kept as they are in Figma.
 | Profil & Einstellungen                              | `pages/Settings/SettingsPage.jsx` + `*Section.jsx`      |
 | Datenquellen (one row per source)                   | `pages/Settings/ConnectedServices.jsx`                  |
 | (no frame) Microsoft-Konto, row style as above      | `pages/Settings/MicrosoftAccount.jsx`                   |
-| Impulse · ImpulseCard (Make `Impulses.tsx`)         | `pages/Home/modules/BriefingsModule.jsx`                |
+| Impulse · ImpulseCard (Make `Impulses.tsx`)         | `pages/Home/modules/ImpulseCard.jsx`                    |
 | Datenquellen · Nur lesender Zugriff                 | `components/dialogs/DataSourcesDialog.jsx`              |
 | Benachrichtigungen                                  | `pages/Settings/NotificationsSection.jsx`               |
 | Benachrichtigungen · Erlaubnis                      | `components/dialogs/NotificationPermissionDialog.jsx`   |

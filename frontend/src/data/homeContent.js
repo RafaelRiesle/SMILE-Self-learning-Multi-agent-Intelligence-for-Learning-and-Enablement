@@ -1,7 +1,7 @@
 /**
  * Inhalte der Home-Seite.
- * MODEL_RECOMMENDATIONS und AI_NEWS sind Beispieldaten – sie erscheinen nur, solange noch kein
- * Live-Überblick aus Artificial Analysis vorliegt (GET /api/insights, siehe useInsights.js).
+ * MODEL_RECOMMENDATIONS und AI_NEWS sind Beispieldaten für die Wochenupdate-Karte – sie erscheinen nur, solange
+ * noch kein Live-Überblick aus Artificial Analysis vorliegt (GET /api/insights, siehe useInsights.js).
  */
 
 /** Einsatzzwecke der Modellkarten (IDs wie im Agent: agent_service/insights.py) */
@@ -53,10 +53,8 @@ export const AI_NEWS = [
   },
 ];
 
+/** Fallback link for model tiles and insights without an own URL. */
 export const NEWS_SOURCE = {
-  label: 'Artificial Analysis',
-  href: 'https://artificialanalysis.ai',
-  note: 'Artificial Analysis · Stand: 29.11.2026 · Modellzuordnung als Anwendungsidee, kein Live-Feed',
   modelsHref: 'https://artificialanalysis.ai/models',
 };
 

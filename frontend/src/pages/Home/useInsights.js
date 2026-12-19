@@ -58,8 +58,8 @@ function subscribe(listener) {
 const getSnapshot = () => insights;
 
 /**
- * Live overview from Artificial Analysis for the Home modules.
- * Returns null while nothing is there; the modules then show their sample data.
+ * Live overview from Artificial Analysis for the weekly update card on Home.
+ * Returns null while nothing is there; the card then shows its sample data.
  */
 export default function useInsights() {
   return useSyncExternalStore(subscribe, getSnapshot);

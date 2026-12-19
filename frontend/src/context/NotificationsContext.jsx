@@ -84,7 +84,11 @@ export function NotificationsProvider({ children }) {
 
   const seenAt = readSeenAt(seenKey);
   // While the panel is open its hints are seen; after closing, the stored marker decides.
-  const newBriefings = open ? 0 : briefings.filter((b) => !seenAt || timeOf(b.createdAt) > timeOf(seenAt)).length;
+  const isNewBriefing = useCallback(
+    (briefing) => !open && (!seenAt || timeOf(briefing.createdAt) > timeOf(seenAt)),
+    [open, seenAt],
+  );
+  const newBriefings = briefings.filter(isNewBriefing).length;
 
   const latest = data.notifications[0] ?? null;
 
@@ -110,6 +114,8 @@ export function NotificationsProvider({ children }) {
       unreadCount: data.unreadCount + newBriefings,
       latest,
       briefings,
+      /** Return whether a hint is newer than the last look into the bell (AGALL-153: dot and count on Home). */
+      isNewBriefing,
       open,
       /** Bell: open the panel; its hints count as seen from now on. */
       openPanel: () => setOpen(true),
@@ -132,7 +138,7 @@ export function NotificationsProvider({ children }) {
         navigate(ROUTES.chat, { state: { chatContext: briefingContext(briefing) } });
       },
     }),
-    [data.unreadCount, newBriefings, latest, briefings, open, markRead, navigate],
+    [data.unreadCount, newBriefings, latest, briefings, isNewBriefing, open, markRead, navigate],
   );
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
