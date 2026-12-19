@@ -125,7 +125,7 @@ def create_app(
         return sanitize(result.output)
 
     @app.post('/briefings', response_model=BriefingResponse, dependencies=authorized)
-    async def briefings(body: BriefingRequest):
+    async def briefings(body: BriefingRequest) -> BriefingResponse | JSONResponse:
         """Summarize new mails and appointments in one model call; the model gets no tools (untrusted text)."""
         try:
             result = await briefing_ai.ask(build_prompt(body.items), deps=BriefingDeps(profile=body.profile))

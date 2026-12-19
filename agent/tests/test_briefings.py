@@ -8,10 +8,10 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, User
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_service.agents.briefing import BriefingAgent
-from agent_service.briefings import BriefingDraft, BriefingDrafts, build_prompt, sanitize
+from agent_service.briefings import LIMITS, BriefingDraft, BriefingDrafts, build_prompt, max_length, sanitize
 from agent_service.main import create_app
 from agent_service.mcp_registry import build_registry
-from agent_service.schemas import BriefingItem
+from agent_service.schemas import Briefing, BriefingItem
 from agent_service.settings import Settings
 
 from .conftest import HEADERS, TOKEN
@@ -53,6 +53,17 @@ def test_sanitize_cuts_texts_to_contract_limits() -> None:
     [briefing] = sanitize(BriefingDrafts(briefings=[long]), ITEMS).briefings
     assert (len(briefing.summary), len(briefing.recommendation)) == (300, 400)
     assert (len(briefing.method or ''), len(briefing.recommended_model or '')) == (200, 200)
+
+
+def test_limits_follow_briefing_schema() -> None:
+    schema = Briefing.model_json_schema()['properties']
+    for field, limit in LIMITS.items():
+        options = schema[field].get('anyOf', [schema[field]])
+        assert limit == next(o['maxLength'] for o in options if 'maxLength' in o), field
+
+
+def test_max_length_reads_contract_value() -> None:
+    assert max_length('item_id') == 512
 
 
 def test_sanitize_turns_blank_method_into_none() -> None:
