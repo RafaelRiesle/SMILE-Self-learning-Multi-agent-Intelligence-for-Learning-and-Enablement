@@ -102,3 +102,16 @@ test('home shows an appointment card with the calendar as source', async ({ page
   await expect(card.getByText('Kalender', { exact: true })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Warum?' })).toHaveCount(0); // nothing to explain
 });
+
+test('home shows a new card when the window gets focus again', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.briefings = [];
+  await loginToHome(page);
+  await expect(page.getByRole('heading', { name: 'Aktuelle KI-Erkenntnisse' })).toBeVisible();
+  await expect(briefings(page)).toHaveCount(0);
+
+  session.briefings = [BRIEFING]; // the watcher found a new mail while the page stayed open
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+  await expect(briefings(page).getByRole('article', { name: BRIEFING.title })).toBeVisible();
+});

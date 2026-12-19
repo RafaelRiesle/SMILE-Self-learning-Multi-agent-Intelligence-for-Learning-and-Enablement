@@ -49,22 +49,27 @@ function BriefingCard({ briefing }) {
 /**
  * „Neu für dich": cards on new mails and appointments from GET /api/briefings.
  * The backend returns only cards of sources an admin granted (ADR 0003), so the module shows nothing without a grant,
- * without cards or on an error.
+ * without cards or on an error. It reloads when the window gets focus again, so a page left open shows new cards.
  */
 export default function BriefingsModule() {
   const [briefings, setBriefings] = useState([]);
 
+  // Load on start and whenever the window gets focus again, like the bell; no polling.
   useEffect(() => {
     let cancelled = false;
-    getBriefings()
-      .then((list) => {
-        if (!cancelled) setBriefings(list ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setBriefings([]);
-      });
+    const load = () =>
+      getBriefings()
+        .then((list) => {
+          if (!cancelled) setBriefings(list ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) setBriefings([]);
+        });
+    load();
+    window.addEventListener('focus', load);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', load);
     };
   }, []);
 
