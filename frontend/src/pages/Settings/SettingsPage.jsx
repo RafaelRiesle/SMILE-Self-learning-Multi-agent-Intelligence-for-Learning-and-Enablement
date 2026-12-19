@@ -78,7 +78,8 @@ function SectionView({ section }) {
 
   const setSaveStatus = useCallback((status) => setSaveState({ status, message: '' }), []);
   const reloadOwnAccess = useCallback(() => reloadMe().catch(() => {}), [reloadMe]);
-  const context = useMemo(() => ({ showHelp: setHelpItem, save }), [save]);
+  const helpKey = typeof helpItem === 'string' ? helpItem : helpItem?.key;
+  const context = useMemo(() => ({ showHelp: setHelpItem, helpKey, save }), [helpKey, save]);
 
   return (
     <SettingsPageContext.Provider value={context}>
@@ -94,11 +95,7 @@ function SectionView({ section }) {
         <div className={styles.items}>
           {section.id === 'ueber-dich' && <AboutSection />}
           {section.id === 'benachrichtigungen' && <NotificationsSection />}
-          {section.id === 'datenquellen' && (
-            <SettingItem itemId="dataSources">
-              <ConnectedServices onSaveStatus={setSaveStatus} />
-            </SettingItem>
-          )}
+          {section.id === 'datenquellen' && <ConnectedServices onSaveStatus={setSaveStatus} />}
           {section.id === 'konto' && <AccountSection />}
           {section.id === 'verwaltung' && (
             <SettingItem itemId="userManagement">
@@ -108,7 +105,7 @@ function SectionView({ section }) {
         </div>
       </div>
 
-      <ContextHelp itemId={helpItem} />
+      <ContextHelp item={helpItem} />
     </SettingsPageContext.Provider>
   );
 }

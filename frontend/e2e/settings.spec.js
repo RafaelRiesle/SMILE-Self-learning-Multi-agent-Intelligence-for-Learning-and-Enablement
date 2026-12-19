@@ -279,6 +279,7 @@ test('granted outlook says the microsoft account is not connected instead of not
 test('connected microsoft account says hints for mails and appointments are active', async ({ page }) => {
   const session = await mockApi(page, { grantedServices: ['outlook', 'calendar'] });
   session.microsoft = { state: 'connected', accountEmail: 'testperson@example.com', lastCheckedAt: null };
+  session.account = { enabledServices: ['outlook', 'calendar'] }; // hints only run for switched-on sources
   await login(page);
   await page.goto('/einstellungen/datenquellen');
 
@@ -306,4 +307,64 @@ test('expired microsoft sign-in asks to reconnect next to outlook', async ({ pag
   await expect(page.getByRole('switch', { name: 'Outlook verbinden' })).toHaveAccessibleDescription(
     'Microsoft-Konto neu verbinden',
   );
+});
+
+// Figma „Datenquellen“: one row per source with what smile reads, status and switch (AGALL-151).
+const dataSources = (page) => page.getByRole('list', { name: 'Datenquellen' });
+const sourceRow = (page, name) =>
+  dataSources(page)
+    .getByRole('listitem')
+    .filter({ hasText: new RegExp(`^${name}`) });
+
+test('data sources show one row per source with what smile reads and its status', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.account = { enabledServices: ['artificial_analysis'] };
+  await login(page);
+  await page.goto('/einstellungen/datenquellen');
+
+  await expect(page.getByText('Was SMILE als Kontext lesen darf. Immer nur lesen.')).toBeVisible();
+  await expect(dataSources(page).getByRole('listitem')).toHaveCount(9);
+  const jira = sourceRow(page, 'Jira');
+  await expect(jira.getByText('Liest: Tickets aus deinen Projekten')).toBeVisible();
+  await expect(jira.getByText('Nur lesen')).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Jira verbinden' })).toBeDisabled();
+  await expect(page.getByRole('switch', { name: 'Jira verbinden' })).toHaveAccessibleDescription(
+    'Von einem Admin freizuschalten',
+  );
+  await expect(page.getByRole('switch', { name: 'Artificial Analysis verbinden' })).toHaveAccessibleDescription(
+    'Verbunden',
+  );
+  await expect(page.getByRole('switch', { name: 'Microsoft Learn verbinden' })).toHaveAccessibleDescription('Aus');
+  await expect(
+    sourceRow(page, 'Outlook').getByText('Liest: Betreff und Inhalt freigegebener Nachrichten'),
+  ).toBeVisible();
+});
+
+test('context help explains the data source under the mouse or keyboard focus', async ({ page }) => {
+  const session = await mockApi(page);
+  session.account = { enabledServices: ['artificial_analysis'] };
+  await login(page);
+  await page.goto('/einstellungen/datenquellen');
+
+  await sourceRow(page, 'Jira').hover();
+  await expect(contextHelp(page).getByRole('heading', { name: 'Jira' })).toBeVisible();
+  await expect(contextHelp(page).getByText('Damit Impulse zu deinen echten Aufgaben passen.')).toBeVisible();
+  await expect(
+    contextHelp(page).getByText(/^SMILE liest nur\. .* Diese Quelle muss zuerst ein Admin für dich freischalten\.$/),
+  ).toBeVisible();
+  await expect(
+    contextHelp(page).getByText('Erst nach Freischaltung durch einen Admin. Bis dahin liest SMILE hier nichts.'),
+  ).toBeVisible();
+
+  await sourceRow(page, 'Artificial Analysis').hover();
+  await expect(contextHelp(page).getByRole('heading', { name: 'Artificial Analysis' })).toBeVisible();
+  await expect(
+    contextHelp(page).getByText('Damit Empfehlungen auf aktuellen, öffentlichen Daten beruhen.'),
+  ).toBeVisible();
+  await expect(contextHelp(page).getByText('Artificial Analysis · Beispiel')).toBeVisible();
+  await expect(contextHelp(page).getByText('Der Impuls nennt die Quelle immer oben in der Karte.')).toBeVisible();
+
+  await page.getByRole('switch', { name: 'Microsoft Learn verbinden' }).focus();
+  await expect(contextHelp(page).getByRole('heading', { name: 'Microsoft Learn' })).toBeVisible();
+  await expect(contextHelp(page).getByText('Die Quelle ist aus. Es erscheinen keine Impulse daraus.')).toBeVisible();
 });

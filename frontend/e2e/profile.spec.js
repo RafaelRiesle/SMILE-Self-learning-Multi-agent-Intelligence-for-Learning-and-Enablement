@@ -38,7 +38,7 @@ const servicesWithJira = (granted) => [
 
 /** The admin's own row in the user management list. */
 const SELF = { id: ME.id, email: ME.email, name: ME.name, isAdmin: true, grantedServices: [] };
-const connectedServices = (page) => page.getByRole('region', { name: 'Verbundene Services' });
+const connectedServices = (page) => page.getByRole('region', { name: 'Datenquellen' });
 const userManagement = (page) => page.getByRole('region', { name: 'Nutzerverwaltung' });
 const LOCK_HINT = 'Von einem Admin freizuschalten';
 

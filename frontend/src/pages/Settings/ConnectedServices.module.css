@@ -1,14 +1,8 @@
-/* Connected services */
+/* Data sources (Figma „Datenquellen“, AGALL-151) */
 .services {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-}
-
-.servicesHeading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
 }
 
 .serviceList {
@@ -18,21 +12,68 @@
 }
 
 .serviceRow {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-12);
+  gap: var(--space-12) var(--space-24);
   min-height: 52px;
-  padding: var(--space-8) var(--space-16);
-  border: 1px solid var(--color-line-strong);
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-6);
+}
+
+/* The row whose text the context help shows: accent bar on the left, as in Figma. */
+.active::before {
+  content: '';
+  position: absolute;
+  top: var(--space-8);
+  bottom: var(--space-8);
+  left: -1px;
+  width: 2px;
+  background: var(--color-akzent);
 }
 
 .serviceLabel {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-4) var(--space-12);
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Moves below the label as one group when the middle column is narrow, so nothing runs under the context help. */
+.serviceControls {
+  display: flex;
+  flex: 1 1 340px;
+  align-items: center;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+.serviceControls > :last-child {
+  margin-left: auto;
+}
+
+.readOnly {
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-4);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.success {
+  color: var(--color-success);
 }
 
 .servicesError {

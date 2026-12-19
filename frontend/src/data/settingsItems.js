@@ -21,7 +21,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: 'datenquellen',
     label: 'Datenquellen',
-    intro: 'Welche Dienste SMILE lesend als Kontext nutzen darf.',
+    intro: 'Was SMILE als Kontext lesen darf. Immer nur lesen.',
     items: ['dataSources'],
   },
   {
@@ -83,10 +83,10 @@ export const SETTINGS_ITEMS = {
     effect: 'Dein Wochen-Update auf der Startseite erscheint an diesem Tag.',
   },
   dataSources: {
-    label: 'Verbundene Services',
+    label: 'Datenquellen',
     why: 'Mit Zugriff auf deine Arbeitsdaten kann SMILE Fragen zu deinen Tickets oder Seiten beantworten.',
     effect:
-      'Eingeschaltete Dienste darf SMILE im Chat lesen, nie ändern. Jira und Confluence sind aus, bis ein Admin sie für dich freigibt.',
+      'Eingeschaltete Quellen darf SMILE lesen, nie ändern. Arbeitsdaten sind aus, bis ein Admin sie für dich freigibt.',
   },
   account: {
     label: 'Anmeldung',
@@ -110,6 +110,40 @@ export const SETTINGS_ITEMS = {
     effect: 'Freigegebene Personen können den Dienst selbst einschalten. Neue Personen bekommen einen Einladungslink.',
   },
 };
+
+/**
+ * Context help for one data source row, per category of GET /api/services (Figma items.ts); the sources themselves
+ * come only from the API (frontend/AGENTS.md).
+ */
+export const SOURCE_HELP = {
+  work_data: {
+    why: 'Damit Impulse zu deinen echten Aufgaben passen.',
+    effect:
+      'SMILE liest nur. Nichts wird gesendet, geändert oder gelöscht, und Inhalte gehen nicht automatisch an externe Modelle.',
+  },
+  public: {
+    why: 'Damit Empfehlungen auf aktuellen, öffentlichen Daten beruhen.',
+    effect: 'Öffentliche Daten ohne persönliche Inhalte. SMILE aktualisiert sie täglich.',
+  },
+  lockedEffect: 'Diese Quelle muss zuerst ein Admin für dich freischalten.',
+  preview: {
+    locked: 'Erst nach Freischaltung durch einen Admin. Bis dahin liest SMILE hier nichts.',
+    on: 'Der Impuls nennt die Quelle immer oben in der Karte.',
+    off: 'Die Quelle ist aus. Es erscheinen keine Impulse daraus.',
+  },
+};
+
+/** Return the context help of a data source row: its label, why, effect and preview state. */
+export function sourceHelp({ id, label, category }, { locked, on }) {
+  const texts = SOURCE_HELP[category] ?? SOURCE_HELP.work_data;
+  return {
+    key: `src-${id}`,
+    label,
+    why: texts.why,
+    effect: locked ? `${texts.effect} ${SOURCE_HELP.lockedEffect}` : texts.effect,
+    preview: { label, state: locked ? 'locked' : on ? 'on' : 'off' },
+  };
+}
 
 /** Return the section with this ID, or undefined. */
 export const getSettingsSection = (id) => SETTINGS_SECTIONS.find((section) => section.id === id);
