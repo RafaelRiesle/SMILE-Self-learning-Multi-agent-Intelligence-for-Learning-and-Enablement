@@ -211,3 +211,10 @@ def test_error_answer_with_a_json_list_counts_as_agent_down() -> None:
     agent = Agent(ENTRIES)
     agent.answer = httpx.Response(503, json=['kaputt'])
     assert asyncio.run(make_catalog(agent, Clock()).entries()) == []
+
+
+@pytest.mark.parametrize('reads', ['', 'x' * 121])
+def test_entry_with_empty_or_too_long_reads_is_skipped(reads: str) -> None:
+    entries = [{**ENTRIES[0], 'reads': reads}, ENTRIES[1]]
+    ids = [e.id for e in asyncio.run(make_catalog(Agent(entries), Clock()).entries())]
+    assert ids == ['artificial_analysis']

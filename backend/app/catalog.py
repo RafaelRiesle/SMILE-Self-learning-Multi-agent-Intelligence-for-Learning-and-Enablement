@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from .agent_client import AgentClient, AgentError
 from .schemas import ServiceCategory, ServiceId
@@ -19,7 +19,7 @@ class CatalogEntry(BaseModel):
 
     id: ServiceId
     label: str
-    reads: str
+    reads: str = Field(min_length=1, max_length=120)  # same bounds as ServiceInfo, so one bad entry is skipped
     available: bool
     category: ServiceCategory
 

@@ -40,8 +40,9 @@ Every data source in `GET /api/services` carries a German one-line `reads` text,
 ## Migration and risk
 - No DB change. No security impact: fixed texts from the catalog, no user data.
 - Rollout: agent and backend deploy together from one compose file. A backend that meets an agent without
-  `reads` fails to parse the catalog and falls back to its empty/old catalog (existing behaviour of
-  `ServiceCatalog`), so the order only matters for a few seconds during a deploy.
+  `reads` skips every catalog entry as malformed and caches the empty list for the catalog TTL (300 s), so
+  `/api/services` can show no data sources for up to five minutes after a deploy in the wrong order (corrected after
+  the review of `dev`).
 - The frontend ignores the new field until AGALL-151.
 
 ## Technical checks
