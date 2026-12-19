@@ -175,7 +175,14 @@ test('admin grant switches are exactly the work data services from the API', asy
   await expect(row.getByRole('switch', { name: 'Jira für Kim freigeben' })).toBeVisible();
   await expect(row.getByRole('switch', { name: 'Wiki für Kim freigeben' })).toBeVisible();
   await expect(row.getByRole('switch', { name: 'Admin-Rolle für Kim' })).toBeVisible();
-  await expect(userManagement(page).getByRole('columnheader')).toHaveText(['Name', 'E-Mail', 'Jira', 'Wiki', 'Admin']);
+  await expect(userManagement(page).getByRole('columnheader')).toHaveText([
+    'Name',
+    'E-Mail',
+    'Jira',
+    'Wiki',
+    'Admin',
+    'Aktionen',
+  ]);
 });
 
 test('admin search filters people by name or email and says when nobody matches', async ({ page }) => {
@@ -229,6 +236,55 @@ test('failed grant change shows the error and keeps the switch', async ({ page }
 
   await expect(userManagement(page).getByRole('alert')).toHaveText('Es muss mindestens einen Admin geben.');
   await expect(admin).toHaveAttribute('aria-checked', 'false');
+});
+
+test('admin deletes an account only after confirming in the dialog', async ({ page }) => {
+  await mockApi(page, { isAdmin: true });
+  await loginToProfile(page, 'verwaltung');
+  const people = userManagement(page);
+  const kim = people.getByRole('rowheader', { name: 'Kim' });
+  const dialog = page.getByRole('alertdialog', { name: 'Konto löschen?' });
+
+  await people.getByRole('button', { name: 'Konto von Kim löschen' }).click();
+  await expect(dialog).toContainText('Kims Konto wird endgültig gelöscht');
+  await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(kim).toBeVisible();
+
+  await people.getByRole('button', { name: 'Konto von Kim löschen' }).click();
+  await dialog.getByRole('button', { name: 'Konto löschen' }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(kim).toHaveCount(0);
+});
+
+test('own row in the admin table has no delete button', async ({ page }) => {
+  await mockApi(page, { isAdmin: true });
+  await login(page);
+  await page.route('**/api/admin/users', (route) => route.fulfill({ json: [SELF, ADMIN_USER] }));
+  await openProfile(page, 'verwaltung');
+  const people = userManagement(page);
+
+  await expect(people.getByRole('button', { name: 'Konto von Kim löschen' })).toBeVisible();
+  await expect(people.getByRole('button', { name: /^Konto von .* löschen$/ })).toHaveCount(1);
+});
+
+test('refused account deletion shows the backend message below the table and keeps the person', async ({ page }) => {
+  await mockApi(page, { isAdmin: true });
+  await page.route('**/api/admin/users/*', (route) =>
+    route.request().method() === 'DELETE'
+      ? route.fulfill({ status: 409, json: { detail: 'Es muss mindestens einen Admin geben.' } })
+      : route.fallback(),
+  );
+  await loginToProfile(page, 'verwaltung');
+  const people = userManagement(page);
+
+  await people.getByRole('button', { name: 'Konto von Kim löschen' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Konto löschen' }).click();
+
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(people.getByRole('alert')).toHaveText('Es muss mindestens einen Admin geben.');
+  await expect(people.getByRole('rowheader', { name: 'Kim' })).toBeVisible();
 });
 
 test('admin granting jira to themselves unlocks their own jira switch', async ({ page }) => {
