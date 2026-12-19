@@ -1630,6 +1630,53 @@
       }
     },
     "/api/admin/users/{user_id}": {
+      "delete": {
+        "description": "Delete another person's account with all their data; contract stub until AGALL-158.",
+        "operationId": "delete_user_api_admin_users__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The admin chose their own account; that is deleted with a password via POST /api/me/delete."
+          },
+          "403": {
+            "description": "The logged-in user is not an admin (\"Nur für Admins.\")."
+          },
+          "404": {
+            "description": "No person with this id."
+          },
+          "409": {
+            "description": "The person is the last admin; nothing was deleted."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete User",
+        "tags": [
+          "admin"
+        ]
+      },
       "patch": {
         "description": "Change a person's admin role or granted work data sources; revoking a source also switches it off.",
         "operationId": "update_user_api_admin_users__user_id__patch",

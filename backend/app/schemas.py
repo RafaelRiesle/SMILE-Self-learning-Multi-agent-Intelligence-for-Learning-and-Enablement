@@ -58,10 +58,18 @@ WorkDataServiceId = Annotated[str, Field(pattern=SERVICE_ID_PATTERN), AfterValid
 ServiceCategory = Literal['public', 'work_data']
 # What an admin_audit_log row records: a granted/revoked data source, a granted/revoked admin role,
 # a deleted account (old_value True -> new_value False) or an invitation action (AGALL-117).
+# Deleted accounts keep no reference to the person: 'account_deleted' (by the person, actor_id NULL) and
+# 'account_deleted_by_admin' (actor_id is the admin, AGALL-157) both have target_user_id NULL.
 # Invitation rows have target_user_id NULL (no account yet) and invitation_id set:
 #   invitation_sent False -> True, invitation_resent True -> True, invitation_revoked True -> False.
 AuditAction = Literal[
-    'service_grant', 'admin_role', 'account_deleted', 'invitation_sent', 'invitation_resent', 'invitation_revoked'
+    'service_grant',
+    'admin_role',
+    'account_deleted',
+    'account_deleted_by_admin',
+    'invitation_sent',
+    'invitation_resent',
+    'invitation_revoked',
 ]
 Rhythm = Literal['event', 'hourly', 'daily']
 DetailLevel = Literal['short', 'reasoned']

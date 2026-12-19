@@ -188,6 +188,20 @@ test('mock answers protected routes like the backend: 401 logged out, 403 for ad
   expect(statusOf('GET', '/api/admin/users', user)).toBe(403);
   expect(statusOf('PATCH', '/api/admin/users/abc', user, { isAdmin: true })).toBe(403);
   expect(statusOf('GET', '/api/admin/users', admin)).toBe(200);
+  expect(statusOf('DELETE', `/api/admin/users/${ADMIN_USER.id}`, user)).toBe(403);
+});
+
+test('mock DELETE /api/admin/users removes the person from the list', () => {
+  const session = { loggedIn: true, isAdmin: true };
+  const remove = (id) =>
+    findRoute('DELETE', `/api/admin/users/${id}`).handle({ session, path: `/api/admin/users/${id}` });
+  const list = () => findRoute('GET', '/api/admin/users').handle({ session });
+
+  expect(list()).toEqual([200, [ADMIN_USER]]);
+  expect(remove(ADMIN_USER.id)).toEqual([204]);
+  expect(list()).toEqual([200, []]);
+  expect(remove(ADMIN_USER.id)[0]).toBe(404);
+  expect(remove(ME.id)[0]).toBe(400);
 });
 
 test('mock answers GET /api/briefings with sample cards only from granted sources (ADR 0003)', () => {
