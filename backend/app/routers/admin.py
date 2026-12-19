@@ -7,8 +7,10 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, status
 
+from ..account_deletion import AccountDeletion, OwnAccountError
 from ..admin import ActorNotAdminError, LastAdminError, UnknownUserError, UserAdministration
 from ..db import DbSession
+from ..mail import MailerDep, MailError
 from ..schemas import AdminUserSummary, AdminUserUpdate
 from ..security import CurrentAdmin
 
@@ -61,6 +63,21 @@ async def update_user(
         409: {'description': 'The person is the last admin; nothing was deleted.'},
     },
 )
-async def delete_user(user_id: uuid.UUID, admin: CurrentAdmin, db: DbSession) -> None:
-    """Delete another person's account with all their data; contract stub until AGALL-158."""
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, 'Noch nicht verfügbar.')
+async def delete_user(user_id: uuid.UUID, admin: CurrentAdmin, db: DbSession, mailer: MailerDep) -> None:
+    """Delete another person's account with all their data, which logs them out everywhere, and tell them by mail."""
+    deletion = AccountDeletion(db, mailer)
+    try:
+        deleted = await deletion.delete_by_admin(user_id, actor_id=admin.id)
+    except OwnAccountError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, 'Dein eigenes Konto löschst du unter „Konto“.') from None
+    except ActorNotAdminError:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, 'Nur für Admins.') from None
+    except UnknownUserError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, 'Person nicht gefunden.') from None
+    except LastAdminError:
+        raise HTTPException(status.HTTP_409_CONFLICT, 'Es muss mindestens einen Admin geben.') from None
+    await db.commit()
+    try:
+        await deletion.confirm(deleted)
+    except MailError:
+        pass  # The account is gone either way; SmtpMailer has already logged the error type.

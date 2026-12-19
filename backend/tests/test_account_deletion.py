@@ -1,6 +1,7 @@
 """AccountDeletion: delete the own account and all its data after checking the password (AGALL-115)."""
 
 import asyncio
+import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
@@ -8,8 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, select, update
 
-from app.account_deletion import AccountDeletion, DeletedAccount
-from app.admin import LastAdminError
+from app.account_deletion import AccountDeletion, DeletedAccount, OwnAccountError
+from app.admin import ActorNotAdminError, LastAdminError, UnknownUserError
 from app.db import make_engine, make_sessionmaker
 from app.models import (
     AdminAuditEntry,
@@ -179,3 +180,85 @@ def test_confirm_mails_old_address(account: TestClient, settings: Settings, mail
     assert mailer.last.to == EMAIL
     assert 'gelöscht' in mailer.last.subject
     assert 'Hallo Alex' in mailer.last.text
+
+
+# --- Deletion by an admin (AGALL-158) ---------------------------------------------------------------------------
+KIM = 'kim@example.com'
+
+
+def user_id(settings: Settings, email: str) -> uuid.UUID:
+    """Return the id of the account with `email`."""
+    [user] = fetch_all(settings, select(User).where(User.email == email))
+    return user.id
+
+
+def test_delete_by_admin_removes_account_and_all_its_data(
+    account: TestClient, settings: Settings, mailer: FakeMailer
+) -> None:
+    register(account, email=KIM, name='Kim')
+    make_admin(settings, KIM)
+    alex, kim = user_id(settings, EMAIL), user_id(settings, KIM)
+
+    deleted = run(settings, mailer, lambda deletion, _user: deletion.delete_by_admin(alex, kim))
+
+    assert deleted == DeletedAccount(email=EMAIL, name='Alex', by_admin=True)
+    assert [u.email for u in fetch_all(settings, select(User))] == [KIM]
+    for model in (Conversation, ChatMessage, MethodApplication, UserService, UserServiceGrant, Invitation):
+        assert fetch_all(settings, select(model)) == [], model.__tablename__
+
+
+def test_delete_by_admin_of_own_account_raises_before_writing(
+    account: TestClient, settings: Settings, mailer: FakeMailer
+) -> None:
+    make_admin(settings, EMAIL)
+    alex = user_id(settings, EMAIL)
+
+    with pytest.raises(OwnAccountError):
+        run(settings, mailer, lambda deletion, _user: deletion.delete_by_admin(alex, alex))
+    assert len(fetch_all(settings, select(User))) == 1
+
+
+def test_delete_by_admin_of_unknown_person_raises(account: TestClient, settings: Settings, mailer: FakeMailer) -> None:
+    make_admin(settings, EMAIL)
+    alex = user_id(settings, EMAIL)
+
+    with pytest.raises(UnknownUserError):
+        run(settings, mailer, lambda deletion, _user: deletion.delete_by_admin(uuid.uuid4(), alex))
+
+
+def test_delete_by_actor_who_lost_admin_role_raises(
+    account: TestClient, settings: Settings, mailer: FakeMailer
+) -> None:
+    # Like an admin demoted by someone else after current_admin let the request through.
+    register(account, email=KIM, name='Kim')
+    alex, kim = user_id(settings, EMAIL), user_id(settings, KIM)
+
+    with pytest.raises(ActorNotAdminError):
+        run(settings, mailer, lambda deletion, _user: deletion.delete_by_admin(alex, kim))
+    assert len(fetch_all(settings, select(User))) == 2
+
+
+def test_delete_by_admin_of_last_admin_raises_and_keeps_account(
+    account: TestClient, settings: Settings, mailer: FakeMailer
+) -> None:
+    # Over HTTP the acting admin is always a second admin; this guards races where the actor lost the role meanwhile.
+    make_admin(settings, EMAIL)
+    register(account, email=KIM, name='Kim')
+    alex, kim = user_id(settings, EMAIL), user_id(settings, KIM)
+    before = len(fetch_all(settings, select(AdminAuditEntry)))
+
+    with pytest.raises(LastAdminError):
+        run(settings, mailer, lambda deletion, _user: deletion.delete_by_admin(alex, kim))
+    assert len(fetch_all(settings, select(User))) == 2
+    assert len(fetch_all(settings, select(AdminAuditEntry))) == before
+
+
+def test_confirm_after_admin_deletion_names_the_admin(
+    account: TestClient, settings: Settings, mailer: FakeMailer
+) -> None:
+    account_ = DeletedAccount(email=EMAIL, name='Alex', by_admin=True)
+    run(settings, mailer, lambda deletion, _user: deletion.confirm(account_))
+
+    assert mailer.last.subject == 'Dein smile-Konto wurde von einem Admin gelöscht'
+    assert 'Hallo Alex' in mailer.last.text
+    assert 'Admin hat gerade dein smile-Konto gelöscht' in mailer.last.text

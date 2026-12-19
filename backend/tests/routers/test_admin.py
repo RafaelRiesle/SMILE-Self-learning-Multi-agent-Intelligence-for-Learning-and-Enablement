@@ -1,13 +1,16 @@
-"""Admin user management: only admins may list people, grant work data sources and assign the admin role."""
+"""Admin user management: only admins may list people, grant work data sources, assign roles and delete accounts."""
+
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, select
 
-from app.models import AdminAuditEntry, User, UserService, UserServiceGrant
+from app.account_deletion import ADMIN_DELETED_SUBJECT
+from app.models import AdminAuditEntry, AuthSession, Conversation, Invitation, User, UserService, UserServiceGrant
 from app.settings import Settings
 
-from ..conftest import execute, fetch_all, make_admin, register
+from ..conftest import FakeMailer, execute, fetch_all, grant_services, make_admin, register
 
 UNKNOWN_ID = '00000000-0000-0000-0000-000000000001'
 ROUTES = [
@@ -51,15 +54,106 @@ def test_admin_route_as_non_admin_returns_403(client: TestClient, method: str, p
     assert res.json() == {'detail': 'Nur für Admins.'}
 
 
-def test_delete_user_stub_returns_501(client: TestClient, settings: Settings) -> None:
-    # Contract stub until AGALL-158: the admin check runs, nothing is deleted.
+def person_with_data(client: TestClient, settings: Settings) -> str:
+    """Give kim@ a chat, a grant and an invitation, log in as the admin again and return kim's id."""
     person_id = setup_admin_and_person(client, settings)
-    audit_before = len(audit_rows(settings))
+    login_as(client, 'kim@example.com')
+    assert client.post('/api/chat', json={'message': 'Hallo smile'}).is_success
+    login_as(client, 'alex@example.com')
+    grant_services(settings, 'kim@example.com', ['jira'])
+    later = datetime.now(UTC) + timedelta(hours=1)
+    execute(settings, insert(Invitation).values(email='kim@example.com', token_hash='k' * 64, expires_at=later))
+    return person_id
+
+
+def emails(settings: Settings) -> list[str]:
+    """Return the email of every account, sorted."""
+    return sorted(u.email for u in fetch_all(settings, select(User)))
+
+
+def test_delete_user_removes_account_and_all_its_data(client: TestClient, settings: Settings) -> None:
+    person_id = person_with_data(client, settings)
+
     res = client.delete(f'/api/admin/users/{person_id}')
-    assert res.status_code == 501
-    assert res.json() == {'detail': 'Noch nicht verfügbar.'}
-    assert [u['email'] for u in client.get('/api/admin/users').json()] == ['alex@example.com', 'kim@example.com']
-    assert len(audit_rows(settings)) == audit_before
+
+    assert res.status_code == 204
+    assert emails(settings) == ['alex@example.com']
+    assert {s.user_id for s in fetch_all(settings, select(AuthSession))} == {
+        u.id for u in fetch_all(settings, select(User))
+    }
+    assert fetch_all(settings, select(Conversation)) == []
+    assert fetch_all(settings, select(UserServiceGrant)) == []
+    assert fetch_all(settings, select(Invitation)) == []
+    # Kim is logged out everywhere and cannot log in again; the admin stays logged in.
+    client.post('/api/auth/logout')
+    res = client.post('/api/auth/login', json={'email': 'kim@example.com', 'password': 'sehr-geheim-123'})
+    assert res.status_code == 401
+
+
+def test_delete_user_mails_the_old_address(client: TestClient, settings: Settings, mailer: FakeMailer) -> None:
+    person_id = setup_admin_and_person(client, settings)
+
+    assert client.delete(f'/api/admin/users/{person_id}').status_code == 204
+
+    assert mailer.last.to == 'kim@example.com'
+    assert mailer.last.subject == ADMIN_DELETED_SUBJECT == 'Dein smile-Konto wurde von einem Admin gelöscht'
+    assert 'Hallo Kim' in mailer.last.text
+
+
+def test_delete_user_when_mail_fails_still_deletes(client: TestClient, settings: Settings, mailer: FakeMailer) -> None:
+    person_id = setup_admin_and_person(client, settings)
+    mailer.down = True
+
+    assert client.delete(f'/api/admin/users/{person_id}').status_code == 204
+    assert emails(settings) == ['alex@example.com']
+
+
+def test_delete_user_writes_audit_row_with_admin_and_without_person(client: TestClient, settings: Settings) -> None:
+    person_id = setup_admin_and_person(client, settings)
+    [admin] = fetch_all(settings, select(User).where(User.email == 'alex@example.com'))
+    before = len(audit_rows(settings))
+
+    client.delete(f'/api/admin/users/{person_id}')
+
+    [entry] = audit_rows(settings)[before:]
+    assert entry.action == 'account_deleted_by_admin'
+    assert entry.actor_id == admin.id
+    assert (entry.target_user_id, entry.service_id, entry.invitation_id) == (None, None, None)
+    assert (entry.old_value, entry.new_value) == (True, False)
+
+
+def test_delete_own_account_returns_400_and_deletes_nothing(
+    client: TestClient, settings: Settings, mailer: FakeMailer
+) -> None:
+    setup_admin_and_person(client, settings)
+    [admin] = fetch_all(settings, select(User).where(User.email == 'alex@example.com'))
+    before = len(audit_rows(settings))
+
+    res = client.delete(f'/api/admin/users/{admin.id}')
+
+    assert res.status_code == 400
+    assert res.json() == {'detail': 'Dein eigenes Konto löschst du unter „Konto“.'}
+    assert emails(settings) == ['alex@example.com', 'kim@example.com']
+    assert len(audit_rows(settings)) == before
+    assert mailer.sent == []
+
+
+def test_delete_unknown_user_returns_404(client: TestClient, settings: Settings) -> None:
+    setup_admin_and_person(client, settings)
+
+    res = client.delete(f'/api/admin/users/{UNKNOWN_ID}')
+
+    assert res.status_code == 404
+    assert res.json() == {'detail': 'Person nicht gefunden.'}
+    assert emails(settings) == ['alex@example.com', 'kim@example.com']
+
+
+def test_delete_other_admin_succeeds(client: TestClient, settings: Settings) -> None:
+    person_id = setup_admin_and_person(client, settings)
+    make_admin(settings, 'kim@example.com')
+
+    assert client.delete(f'/api/admin/users/{person_id}').status_code == 204
+    assert emails(settings) == ['alex@example.com']
 
 
 def test_admin_update_with_public_service_returns_422(client: TestClient, settings: Settings) -> None:

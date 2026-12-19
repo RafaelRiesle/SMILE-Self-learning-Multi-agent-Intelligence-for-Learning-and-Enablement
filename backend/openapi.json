@@ -1631,7 +1631,7 @@
     },
     "/api/admin/users/{user_id}": {
       "delete": {
-        "description": "Delete another person's account with all their data; contract stub until AGALL-158.",
+        "description": "Delete another person's account with all their data, which logs them out everywhere, and tell them by mail.",
         "operationId": "delete_user_api_admin_users__user_id__delete",
         "parameters": [
           {
