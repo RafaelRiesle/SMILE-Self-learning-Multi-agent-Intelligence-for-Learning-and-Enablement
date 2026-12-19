@@ -167,8 +167,22 @@ test('failed data source switch replaces an earlier saved notice', async ({ page
   await page.route('**/api/services', (route) =>
     route.fulfill({
       json: [
-        { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true, category: 'public' },
-        { id: 'jira', label: 'Jira', available: true, granted: true, category: 'work_data' },
+        {
+          id: 'artificial_analysis',
+          label: 'Artificial Analysis',
+          reads: 'Öffentliche Modellbewertungen',
+          available: true,
+          granted: true,
+          category: 'public',
+        },
+        {
+          id: 'jira',
+          label: 'Jira',
+          reads: 'Tickets aus deinen Projekten',
+          available: true,
+          granted: true,
+          category: 'work_data',
+        },
       ],
     }),
   );
@@ -310,7 +324,7 @@ test('expired microsoft sign-in asks to reconnect next to outlook', async ({ pag
 });
 
 // Figma „Datenquellen“: one row per source with what smile reads, status and switch (AGALL-151).
-const dataSources = (page) => page.getByRole('list', { name: 'Datenquellen' });
+const dataSources = (page) => page.getByRole('region', { name: 'Datenquellen' }).getByRole('list');
 const sourceRow = (page, name) =>
   dataSources(page)
     .getByRole('listitem')
@@ -324,6 +338,8 @@ test('data sources show one row per source with what smile reads and its status'
 
   await expect(page.getByText('Was SMILE als Kontext lesen darf. Immer nur lesen.')).toBeVisible();
   await expect(dataSources(page).getByRole('listitem')).toHaveCount(9);
+  // One name for the section, not three: heading and region carry it, the list inside needs none.
+  await expect(page.getByRole('list', { name: 'Datenquellen' })).toHaveCount(0);
   const jira = sourceRow(page, 'Jira');
   await expect(jira.getByText('Liest: Tickets aus deinen Projekten')).toBeVisible();
   await expect(jira.getByText('Nur lesen')).toBeVisible();
@@ -344,6 +360,7 @@ test('context help explains the data source under the mouse or keyboard focus', 
   const session = await mockApi(page);
   session.account = { enabledServices: ['artificial_analysis'] };
   await login(page);
+  await acceptProfileChanges(page);
   await page.goto('/einstellungen/datenquellen');
 
   await sourceRow(page, 'Jira').hover();
@@ -367,4 +384,10 @@ test('context help explains the data source under the mouse or keyboard focus', 
   await page.getByRole('switch', { name: 'Microsoft Learn verbinden' }).focus();
   await expect(contextHelp(page).getByRole('heading', { name: 'Microsoft Learn' })).toBeVisible();
   await expect(contextHelp(page).getByText('Die Quelle ist aus. Es erscheinen keine Impulse daraus.')).toBeVisible();
+
+  // Switching the source under the focus updates the preview without moving the focus away.
+  await page.getByRole('switch', { name: 'Microsoft Learn verbinden' }).press('Space');
+  await expect(page.getByRole('switch', { name: 'Microsoft Learn verbinden' })).toBeChecked();
+  await expect(contextHelp(page).getByText('Microsoft Learn · Beispiel')).toBeVisible();
+  await expect(contextHelp(page).getByText('Die Quelle ist aus. Es erscheinen keine Impulse daraus.')).toHaveCount(0);
 });

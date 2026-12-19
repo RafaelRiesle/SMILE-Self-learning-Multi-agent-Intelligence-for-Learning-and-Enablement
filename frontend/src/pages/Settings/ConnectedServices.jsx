@@ -93,6 +93,22 @@ export default function ConnectedServices({ onSaveStatus }) {
     };
   }, [microsoftGranted]);
 
+  /** Return whether a row is locked, missing its grant, and switched on. */
+  const rowState = (service) => {
+    const notGranted = !loadFailed && !service.granted;
+    // Grants unknown (reload failed): lock work data without claiming it is not granted.
+    const locked = notGranted || (loadFailed && service.category === 'work_data');
+    return { notGranted, locked, on: !notGranted && Boolean(services[service.id]) };
+  };
+
+  // Keep the context help of the row it shows in step with that row, e.g. after its switch was toggled.
+  const shown = serviceList?.find((service) => helpKey === sourceHelp(service, rowState(service)).key);
+  const shownState = shown ? rowState(shown) : null;
+  const shownHelp = shown ? `${shown.id}:${shownState.locked}:${shownState.on}` : null;
+  useEffect(() => {
+    if (shown) showHelp(sourceHelp(shown, shownState));
+  }, [shownHelp]); // eslint-disable-line react-hooks/exhaustive-deps -- shownHelp sums up shown and shownState; showHelp is a state setter
+
   /**
    * Return the status next to a switch as `{ text, icon, tone }`, or null while it is unknown: missing grant,
    * Microsoft connection (Outlook, calendar), missing setup, else on or off.
@@ -120,12 +136,9 @@ export default function ConnectedServices({ onSaveStatus }) {
       )}
 
       {serviceList && (
-        <ul className={styles.serviceList} aria-label="Datenquellen">
+        <ul className={styles.serviceList}>
           {serviceList.map((service) => {
-            const notGranted = !loadFailed && !service.granted;
-            // Grants unknown (reload failed): lock work data without claiming it is not granted.
-            const locked = notGranted || (loadFailed && service.category === 'work_data');
-            const on = !notGranted && Boolean(services[service.id]);
+            const { notGranted, locked, on } = rowState(service);
             const status = statusFor(service, notGranted, on);
             const statusId = `${hintId}-${service.id}`;
             const help = sourceHelp(service, { locked, on });

@@ -1,0 +1,4 @@
+/* Icons keep their size inside flex rows (status, preview). */
+.icon {
+  flex-shrink: 0;
+}
