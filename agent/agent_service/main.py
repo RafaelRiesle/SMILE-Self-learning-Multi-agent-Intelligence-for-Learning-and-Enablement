@@ -4,6 +4,7 @@ Agent-Service: führt PydanticAI-Runs aus und hält die MCP-Verbindungen.
 Nur intern erreichbar (Docker-Netz), Aufrufer ist ausschließlich das Backend:
   POST /run        Prompt + Profil + Dienste + Verlauf  ->  Antwort + neue Verlaufs-Nachrichten
   POST /insights   Home-Überblick aus Artificial Analysis (Modelle je Einsatzzweck + Meldungen)
+  POST /briefings  summary and AI recommendation per new mail or appointment (ADR 0006, no tools)
   GET  /services   welche MCP-Dienste es gibt, ob sie erreichbar sind und ihre Kategorie (ADR 0003)
   GET  /health
 
@@ -21,13 +22,16 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 
+from .agents.briefing import BriefingAgent, BriefingDeps
 from .agents.insights import INSIGHTS_PROMPT, InsightsAgent
 from .agents.smile import SmileAgent, SmileDeps
+from .briefings import build_prompt
+from .briefings import sanitize as sanitize_briefings
 from .catalog import SERVICE_CATALOG
 from .errors import model_error_message
 from .insights import InsightsResult, sanitize
 from .mcp_registry import McpRegistry, build_registry
-from .schemas import RunRequest, RunResponse, ServiceInfo
+from .schemas import BriefingRequest, BriefingResponse, RunRequest, RunResponse, ServiceInfo
 from .settings import Settings, get_settings
 
 log = logging.getLogger('smile.agent')
@@ -38,11 +42,13 @@ def create_app(
     registry: McpRegistry | None = None,
     smile_agent: SmileAgent | None = None,
     insights_agent: InsightsAgent | None = None,
+    briefing_agent: BriefingAgent | None = None,
 ) -> FastAPI:
     """Build the app; registry and agents are injectable for tests."""
     settings = settings or get_settings()
     smile = smile_agent or SmileAgent(settings.model)
     insights_ai = insights_agent or InsightsAgent(settings.insights_model or settings.model)
+    briefing_ai = briefing_agent or BriefingAgent(settings.model)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -117,6 +123,16 @@ def create_app(
             log.exception('Insights-Run fehlgeschlagen')
             return JSONResponse({'detail': model_error_message(exc)}, status_code=502)
         return sanitize(result.output)
+
+    @app.post('/briefings', response_model=BriefingResponse, dependencies=authorized)
+    async def briefings(body: BriefingRequest):
+        """Summarize new mails and appointments in one model call; the model gets no tools (untrusted text)."""
+        try:
+            result = await briefing_ai.ask(build_prompt(body.items), deps=BriefingDeps(profile=body.profile))
+        except Exception as exc:  # noqa: BLE001 – log the type only: the text may quote mail content
+            log.warning('Briefing-Run fehlgeschlagen (%s)', type(exc).__name__)
+            return JSONResponse({'detail': model_error_message(exc)}, status_code=502)
+        return sanitize_briefings(result.output, body.items)
 
     return app
 
