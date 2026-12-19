@@ -14,7 +14,7 @@ export const ME = {
   isAdmin: false,
 };
 
-/** One person in the admin user management list (GET/PATCH /api/admin/users). */
+/** One person in the admin user management list (GET/PATCH/DELETE /api/admin/users). */
 export const ADMIN_USER = {
   id: '00000000-0000-0000-0000-000000000002',
   email: 'kim@example.com',
@@ -185,6 +185,18 @@ const asAdmin = (session, answer) => {
   return session.isAdmin ? answer() : NOT_ADMIN;
 };
 
+/** Answer DELETE /api/admin/users/{user_id} like the backend: 400 for the own account, 404 for an unknown id. */
+function deleteAdminUser(session, userId) {
+  if (userId === ME.id) return [400, { detail: 'Dein eigenes Konto löschst du unter „Konto“.' }];
+  const deleted = session.deletedUsers ?? [];
+  if (userId !== ADMIN_USER.id || deleted.includes(userId)) return [404, { detail: 'Person nicht gefunden.' }];
+  session.deletedUsers = [...deleted, userId];
+  return [204];
+}
+
+/** People in the admin list without those deleted in this session. */
+const adminUsersOf = (session) => [ADMIN_USER].filter((user) => !session.deletedUsers?.includes(user.id));
+
 /** A 422 answer in FastAPI's shape for a request body field at `field`. */
 const invalid = (field, msg) => [422, { detail: [{ loc: ['body', field], msg, type: 'value_error' }] }];
 
@@ -331,12 +343,18 @@ export const MOCK_ROUTES = [
   {
     method: 'GET',
     path: '/api/admin/users',
-    handle: ({ session }) => asAdmin(session, () => [200, [ADMIN_USER]]),
+    handle: ({ session }) => asAdmin(session, () => [200, adminUsersOf(session)]),
   },
   {
     method: 'PATCH',
     path: '/api/admin/users/{user_id}',
     handle: ({ session, body }) => asAdmin(session, () => updateAdminUser(body)),
+  },
+  // AGALL-157: the mock has no second admin, so it never answers 409 (last admin).
+  {
+    method: 'DELETE',
+    path: '/api/admin/users/{user_id}',
+    handle: ({ session, path }) => asAdmin(session, () => deleteAdminUser(session, path?.split('/')[4])),
   },
   // Microsoft connection and briefings (AGALL-145, ADR 0006): the mock answers like the backend.
   // GET /api/microsoft/callback is a browser navigation with a 302, so it is not mocked.

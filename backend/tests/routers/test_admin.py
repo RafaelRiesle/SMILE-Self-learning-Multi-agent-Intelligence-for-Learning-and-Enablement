@@ -13,6 +13,7 @@ UNKNOWN_ID = '00000000-0000-0000-0000-000000000001'
 ROUTES = [
     ('GET', '/api/admin/users', None),
     ('PATCH', f'/api/admin/users/{UNKNOWN_ID}', {'grantedServices': ['jira']}),
+    ('DELETE', f'/api/admin/users/{UNKNOWN_ID}', None),
 ]
 
 
@@ -48,6 +49,17 @@ def test_admin_route_as_non_admin_returns_403(client: TestClient, method: str, p
     res = client.request(method, path, json=body)
     assert res.status_code == 403
     assert res.json() == {'detail': 'Nur für Admins.'}
+
+
+def test_delete_user_stub_returns_501(client: TestClient, settings: Settings) -> None:
+    # Contract stub until AGALL-158: the admin check runs, nothing is deleted.
+    person_id = setup_admin_and_person(client, settings)
+    audit_before = len(audit_rows(settings))
+    res = client.delete(f'/api/admin/users/{person_id}')
+    assert res.status_code == 501
+    assert res.json() == {'detail': 'Noch nicht verfügbar.'}
+    assert [u['email'] for u in client.get('/api/admin/users').json()] == ['alex@example.com', 'kim@example.com']
+    assert len(audit_rows(settings)) == audit_before
 
 
 def test_admin_update_with_public_service_returns_422(client: TestClient, settings: Settings) -> None:
