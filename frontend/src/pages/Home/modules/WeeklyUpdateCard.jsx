@@ -9,7 +9,7 @@ import ArrowLink from '@/components/ui/ArrowLink';
 import useInsights from '../useInsights';
 import styles from './WeeklyUpdateCard.module.css';
 
-// Figma icons (ui.tsx), drawn here until the shared Icon component (AGALL-151) is in dev.
+// Figma icons (ui.tsx) only this card uses; the shared Icon component holds the settings icons.
 const ICONS = {
   wand: <path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5" />,
   chevronLeft: <path d="m15 18-6-6 6-6" />,
@@ -43,6 +43,12 @@ function isoWeek(date) {
   day.setUTCDate(day.getUTCDate() + 3 - ((day.getUTCDay() + 6) % 7)); // Thursday of this week decides the year
   const firstThursday = new Date(Date.UTC(day.getUTCFullYear(), 0, 4));
   return 1 + Math.round((day - firstThursday) / 86400000 / 7 - 3 / 7 + ((firstThursday.getUTCDay() + 6) % 7) / 7);
+}
+
+/** Return the ISO calendar week of a `YYYY-MM-DD` date, read as a local date. */
+function isoWeekOf(isoDate) {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return isoWeek(new Date(year, month - 1, day));
 }
 
 /** One line of a slide: title, info and an action (button or link). */
@@ -86,9 +92,9 @@ function UpdateSlide({ latest, view, updateDay }) {
   }
   return (
     <div className={styles.rows}>
-      {latest.items.map((item) => (
+      {latest.items.map((item, i) => (
         <UpdateRow
-          key={item.text}
+          key={i} // texts can repeat; the list never reorders
           title={item.text}
           meta={item.why}
           action={WEEKLY_SLIDES.update.action}
@@ -103,13 +109,14 @@ function UpdateSlide({ latest, view, updateDay }) {
 function ModelSlide({ models }) {
   return (
     <div className={styles.tiles}>
-      {models.map((m) => (
-        <div key={m.key} className={styles.tile}>
+      {models.map((m, i) => (
+        <div key={i} className={styles.tile}>
           <p className="t-small c-muted">{m.useCase}</p>
           <p className="t-body c-ink">
             <strong>{m.model}</strong>
           </p>
           {m.highlight && <p className={`t-small ${styles.success}`}>{m.highlight}</p>}
+          {m.description && <p className={`t-small c-muted ${styles.clamp}`}>{m.description}</p>}
           <a href={m.href} target="_blank" rel="noreferrer" className={`t-label ${styles.action} ${styles.tileAction}`}>
             {WEEKLY_SLIDES.models.action}
             <SlideIcon name="arrowRight" size={16} />
@@ -129,22 +136,29 @@ export default function WeeklyUpdateCard() {
   const { latest, view } = useNotifications();
   const insights = useInsights();
   const [index, setIndex] = useState(0);
-  const [week] = useState(() => isoWeek(new Date())); // fixed while the page is open
+  const [thisWeek] = useState(() => isoWeek(new Date())); // fixed while the page is open
+  // The week of the update shown, so the Monday before a new update still says which week it covers.
+  const week = latest?.periodStart ? isoWeekOf(latest.periodStart) : thisWeek;
 
   const modelsLive = insights?.models?.length > 0;
   const newsLive = insights?.news?.length > 0;
   const models = modelsLive
     ? insights.models.map((m) => ({
-        key: m.useCase,
         useCase: USE_CASE_LABELS[m.useCase] ?? m.useCase,
         model: m.model,
         highlight: [m.creator, m.highlight].filter(Boolean).join(' · '),
+        description: m.description,
         href: m.url ?? NEWS_SOURCE.modelsHref,
       }))
-    : MODEL_RECOMMENDATIONS.map((m) => ({ key: m.model, useCase: m.useCase, model: m.model, href: m.href }));
+    : MODEL_RECOMMENDATIONS.map((m) => ({
+        useCase: m.useCase,
+        model: m.model,
+        description: m.description,
+        href: m.href,
+      }));
   const news = newsLive
-    ? insights.news.map((n) => ({ key: n.title, title: n.title, description: n.description, href: n.url }))
-    : AI_NEWS.map((n) => ({ key: n.title, title: n.title, description: n.description, href: n.href }));
+    ? insights.news.map((n) => ({ title: n.title, description: n.description, href: n.url }))
+    : AI_NEWS.map((n) => ({ title: n.title, description: n.description, href: n.href }));
 
   const slides = [
     {
@@ -153,15 +167,16 @@ export default function WeeklyUpdateCard() {
       tone: styles.toneAkzent,
       content: <UpdateSlide latest={latest} view={view} updateDay={updateDayLabel(profile.updateDay) || 'Montag'} />,
     },
-    { ...WEEKLY_SLIDES.models, tone: styles.toneSuccess, content: <ModelSlide models={models} /> },
+    { ...WEEKLY_SLIDES.models, sample: !modelsLive, tone: styles.toneSuccess, content: <ModelSlide models={models} /> },
     {
       ...WEEKLY_SLIDES.news,
+      sample: !newsLive,
       tone: styles.toneAkzent,
       content: (
         <div className={styles.rows}>
-          {news.map((n) => (
+          {news.map((n, i) => (
             <UpdateRow
-              key={n.key}
+              key={i}
               title={n.title}
               meta={n.description}
               action={WEEKLY_SLIDES.news.action}
@@ -174,7 +189,6 @@ export default function WeeklyUpdateCard() {
   ];
   const slide = slides[index];
   const go = (next) => setIndex((next + slides.length) % slides.length);
-  const sample = !modelsLive || !newsLive;
 
   return (
     <section className={styles.card} aria-labelledby="wochenupdate">
@@ -187,10 +201,7 @@ export default function WeeklyUpdateCard() {
             <h3 id="wochenupdate" className="t-heading c-ink">
               Wochenupdate
             </h3>
-            <p className="t-small c-muted">
-              KW {week}
-              {sample && ' · Beispieldaten'}
-            </p>
+            <p className="t-small c-muted">KW {week}</p>
           </div>
         </div>
         <div className={styles.arrows}>
@@ -216,7 +227,10 @@ export default function WeeklyUpdateCard() {
       <div className={`${styles.slide} ${slide.tone}`} aria-live="polite" data-testid="weekly-slide">
         <div className={styles.slideHead}>
           <p className={`t-mono c-akzent ${styles.eyebrow}`}>{slide.eyebrow}</p>
-          <p className="t-small c-muted">Quelle: {slide.source}</p>
+          <p className="t-small c-muted">
+            Quelle: {slide.source}
+            {slide.sample && ' · Beispieldaten'}
+          </p>
         </div>
         {slide.content}
       </div>
@@ -235,11 +249,6 @@ export default function WeeklyUpdateCard() {
           </button>
         ))}
       </div>
-      {latest && (
-        <button type="button" onClick={view} className="visually-hidden">
-          Wochenupdate im Chat ansehen
-        </button>
-      )}
     </section>
   );
 }

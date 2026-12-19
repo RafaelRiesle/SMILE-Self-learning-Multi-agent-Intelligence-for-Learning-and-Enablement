@@ -1,3 +1,5 @@
+import styles from './Icon.module.css';
+
 /** Stroke icons from the Figma prototype (ui.tsx); they take the text colour and are hidden from screen readers. */
 const PATHS = {
   lock: (
@@ -33,8 +35,7 @@ export default function Icon({ name, size = 20, className = '' }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={className}
-      style={{ flexShrink: 0 }}
+      className={`${styles.icon} ${className}`.trim()}
     >
       {PATHS[name]}
     </svg>

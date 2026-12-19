@@ -32,8 +32,15 @@ async function loginToProfile(page, section) {
 
 /** A GET /api/services answer with Jira granted or not. */
 const servicesWithJira = (granted) => [
-  { id: 'artificial_analysis', label: 'Artificial Analysis', available: true, granted: true, category: 'public' },
-  { id: 'jira', label: 'Jira', available: true, granted, category: 'work_data' },
+  {
+    id: 'artificial_analysis',
+    label: 'Artificial Analysis',
+    reads: 'Öffentliche Modellbewertungen',
+    available: true,
+    granted: true,
+    category: 'public',
+  },
+  { id: 'jira', label: 'Jira', reads: 'Tickets aus deinen Projekten', available: true, granted, category: 'work_data' },
 ];
 
 /** The admin's own row in the user management list. */
@@ -81,11 +88,12 @@ test('services that cannot be loaded show an error and no switches', async ({ pa
 test('service the API adds shows its switch without a frontend change', async ({ page }) => {
   await mockApi(page);
   await login(page);
-  const wiki = { id: 'wiki', label: 'Wiki', available: true, granted: true, category: 'public' };
+  const wiki = { id: 'wiki', label: 'Wiki', reads: 'Seiten im Wiki', available: true, granted: true, category: 'public' };
   await page.route('**/api/services', (route) => route.fulfill({ json: [...servicesWithJira(false), wiki] }));
   await openProfile(page);
 
   await expect(page.getByRole('switch', { name: 'Wiki verbinden' })).toBeEnabled();
+  await expect(connectedServices(page).getByText('Liest: Seiten im Wiki')).toBeVisible();
   await expect(connectedServices(page).getByRole('switch')).toHaveCount(3);
 });
 
@@ -142,7 +150,7 @@ test('admin granting and revoking for a person sends the full list and shows it'
 test('admin grant switches are exactly the work data services from the API', async ({ page }) => {
   await mockApi(page, { isAdmin: true });
   await login(page);
-  const wiki = { id: 'wiki', label: 'Wiki', available: true, granted: false, category: 'work_data' };
+  const wiki = { id: 'wiki', label: 'Wiki', reads: 'Seiten im Wiki', available: true, granted: false, category: 'work_data' };
   await page.route('**/api/services', (route) => route.fulfill({ json: [...servicesWithJira(false), wiki] }));
   await openProfile(page, 'verwaltung');
 

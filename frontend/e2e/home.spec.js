@@ -137,20 +137,22 @@ const LIVE_INSIGHTS = {
 };
 
 test('weekly update card pages through its slides with buttons and dots', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-17T10:00:00'));
+  // Monday of KW 52, before the new update: the card names the week of the update it shows (KW 51).
+  await page.clock.setFixedTime(new Date('2026-12-21T08:00:00'));
   await mockApi(page, { notifications: [{ ...WEEKLY_UPDATE, read: true }] });
   await loginToHome(page);
 
-  await expect(weeklyCard(page).getByText(/^KW 51/)).toBeVisible();
+  await expect(weeklyCard(page).getByText('KW 51', { exact: true })).toBeVisible();
+  await expect(slide(page).getByText('Quelle: Artificial Analysis', { exact: true })).toBeVisible();
   await expect(slide(page)).toHaveAttribute('aria-live', 'polite');
   await expect(slide(page).getByText('1 · Dein Wochen-Update')).toBeVisible();
   await expect(slide(page).getByText('GPT-6.3 Astra von OpenAI: stark, aber langsam.')).toBeVisible();
-  await expect(slide(page).getByText('Quelle: Artificial Analysis')).toBeVisible();
   const dot = (n) => weeklyCard(page).getByRole('button', { name: `Wochenupdate ${n} anzeigen` });
   await expect(dot(1)).toHaveAttribute('aria-current', 'true');
 
   await weeklyCard(page).getByRole('button', { name: 'Nächstes Wochenupdate' }).press('Enter');
   await expect(slide(page).getByText('2 · Änderungen bei den KI-Modellen')).toBeVisible();
+  await expect(slide(page).getByText('Quelle: Artificial Analysis · Beispieldaten')).toBeVisible();
   await expect(dot(2)).toHaveAttribute('aria-current', 'true');
   await expect(dot(1)).toHaveAttribute('aria-current', 'false');
 
@@ -178,12 +180,16 @@ test('weekly update without an update points to the update day and shows sample 
   await mockApi(page);
   await loginToHome(page);
 
-  await expect(weeklyCard(page).getByText(/^KW \d+ · Beispieldaten$/)).toBeVisible();
+  await expect(weeklyCard(page).getByText(/^KW \d+$/)).toBeVisible();
   await expect(slide(page).getByText(/^Noch kein Wochen-Update\. Es kommt an deinem Update-Tag/)).toBeVisible();
-  await expect(weeklyCard(page).getByRole('button', { name: 'Wochenupdate im Chat ansehen' })).toHaveCount(0);
+  await expect(slide(page).getByText(/Beispieldaten/)).toHaveCount(0);
 
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
+  await expect(slide(page).getByText('Quelle: Artificial Analysis · Beispieldaten')).toBeVisible();
   await expect(slide(page).getByText('Claude Sonnet 5.5')).toBeVisible();
+  await expect(
+    slide(page).getByText('Ausprobieren für Formulierungen, Tonalität und das Überarbeiten von Texten.'),
+  ).toBeVisible();
 });
 
 test('weekly update shows live models and insights from artificial analysis', async ({ page }) => {
@@ -195,7 +201,8 @@ test('weekly update shows live models and insights from artificial analysis', as
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
   await expect(slide(page).getByText('E-Mails & Texte')).toBeVisible();
   await expect(slide(page).getByText('Live-Modell Text')).toBeVisible();
-  await expect(slide(page).getByText('Quelle: Artificial Analysis')).toBeVisible();
+  await expect(slide(page).getByText('Für Texte.')).toBeVisible();
+  await expect(slide(page).getByText('Quelle: Artificial Analysis', { exact: true })).toBeVisible();
 
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
   await expect(slide(page).getByText('Live-Erkenntnis')).toBeVisible();
@@ -203,4 +210,15 @@ test('weekly update shows live models and insights from artificial analysis', as
     'href',
     'https://example.com/n',
   );
+});
+
+test('weekly update with two equal points shows both without a key warning', async ({ page }) => {
+  const warnings = [];
+  page.on('console', (message) => message.text().includes('same key') && warnings.push(message.text()));
+  const point = { text: 'Ein Punkt kommt doppelt vor.', why: null };
+  await mockApi(page, { notifications: [{ ...WEEKLY_UPDATE, items: [point, point], read: true }] });
+  await loginToHome(page);
+
+  await expect(slide(page).getByText(point.text)).toHaveCount(2);
+  expect(warnings).toEqual([]);
 });
