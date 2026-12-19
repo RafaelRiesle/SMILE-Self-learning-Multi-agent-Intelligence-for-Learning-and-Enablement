@@ -1,4 +1,4 @@
-"""AccountDeletion: delete the own account and all its data after checking the password (AGALL-115)."""
+"""AccountDeletion: delete the own account with password (AGALL-115) or another one as admin (AGALL-158)."""
 
 import asyncio
 import uuid
@@ -238,22 +238,22 @@ def test_delete_by_actor_who_lost_admin_role_raises(
     assert len(fetch_all(settings, select(User))) == 2
 
 
-def test_delete_by_admin_of_last_admin_raises_and_keeps_account(
+def test_delete_of_last_admin_by_actor_who_lost_role_raises_actor_error(
     account: TestClient, settings: Settings, mailer: FakeMailer
 ) -> None:
-    # Over HTTP the acting admin is always a second admin; this guards races where the actor lost the role meanwhile.
+    # Like two admins deleting each other: the loser is no admin any more, so 403 comes before the last-admin check.
     make_admin(settings, EMAIL)
     register(account, email=KIM, name='Kim')
     alex, kim = user_id(settings, EMAIL), user_id(settings, KIM)
     before = len(fetch_all(settings, select(AdminAuditEntry)))
 
-    with pytest.raises(LastAdminError):
+    with pytest.raises(ActorNotAdminError):
         run(settings, mailer, lambda deletion, _user: deletion.delete_by_admin(alex, kim))
     assert len(fetch_all(settings, select(User))) == 2
     assert len(fetch_all(settings, select(AdminAuditEntry))) == before
 
 
-def test_confirm_after_admin_deletion_names_the_admin(
+def test_confirm_after_admin_deletion_says_an_admin_deleted_it(
     account: TestClient, settings: Settings, mailer: FakeMailer
 ) -> None:
     account_ = DeletedAccount(email=EMAIL, name='Alex', by_admin=True)

@@ -6,7 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, select
 
-from app.account_deletion import ADMIN_DELETED_SUBJECT
+from app.account_deletion import ADMIN_DELETED_SUBJECT, AccountDeletion
+from app.admin import ActorNotAdminError, LastAdminError
 from app.models import AdminAuditEntry, AuthSession, Conversation, Invitation, User, UserService, UserServiceGrant
 from app.settings import Settings
 
@@ -146,6 +147,37 @@ def test_delete_unknown_user_returns_404(client: TestClient, settings: Settings)
     assert res.status_code == 404
     assert res.json() == {'detail': 'Person nicht gefunden.'}
     assert emails(settings) == ['alex@example.com', 'kim@example.com']
+
+
+@pytest.mark.parametrize(
+    ('error', 'status', 'detail'),
+    [
+        # Over HTTP the acting admin is always a second admin, so only a race reaches these two; simulate it.
+        (LastAdminError, 409, 'Es muss mindestens einen Admin geben.'),
+        (ActorNotAdminError, 403, 'Nur für Admins.'),
+    ],
+)
+def test_delete_user_refused_by_service_returns_error_and_deletes_nothing(
+    client: TestClient,
+    settings: Settings,
+    mailer: FakeMailer,
+    monkeypatch: pytest.MonkeyPatch,
+    error: type[Exception],
+    status: int,
+    detail: str,
+) -> None:
+    person_id = setup_admin_and_person(client, settings)
+
+    async def refuse(*_args: object, **_kwargs: object) -> None:
+        raise error
+
+    monkeypatch.setattr(AccountDeletion, 'delete_by_admin', refuse)
+    res = client.delete(f'/api/admin/users/{person_id}')
+
+    assert res.status_code == status
+    assert res.json() == {'detail': detail}
+    assert emails(settings) == ['alex@example.com', 'kim@example.com']
+    assert mailer.sent == []
 
 
 def test_delete_other_admin_succeeds(client: TestClient, settings: Settings) -> None:

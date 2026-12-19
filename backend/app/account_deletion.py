@@ -39,7 +39,7 @@ class DeletedAccount:
 
 
 class AccountDeletion:
-    """Delete a logged-in account with all its data and confirm it by mail."""
+    """Delete an account with all its data and confirm it by mail."""
 
     def __init__(self, db: AsyncSession, mailer: Mailer) -> None:
         """Keep the request's database session and the mailer; the caller commits."""
@@ -80,12 +80,14 @@ class AccountDeletion:
             )
         ).all()
         is_admin = {row.id: row.is_admin for row in locked}
-        if user_id not in is_admin:
-            raise UnknownUserError
-        if is_admin[user_id] and sum(is_admin.values()) <= 1:
-            raise LastAdminError
+        # Actor first, like UserAdministration.update_user: an admin who lost the role meanwhile gets 403.
         if not is_admin.get(actor_id, False):
             raise ActorNotAdminError
+        if user_id not in is_admin:
+            raise UnknownUserError
+        # Unreachable while the actor is a second admin; kept so no future caller can delete the last admin.
+        if is_admin[user_id] and sum(is_admin.values()) <= 1:
+            raise LastAdminError
         user = await self._db.get_one(User, user_id, populate_existing=True)
         return await self._remove(user, 'account_deleted_by_admin', actor_id=actor_id)
 
