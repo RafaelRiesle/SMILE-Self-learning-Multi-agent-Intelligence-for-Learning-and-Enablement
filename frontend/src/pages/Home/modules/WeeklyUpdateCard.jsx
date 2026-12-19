@@ -51,29 +51,19 @@ function isoWeekOf(isoDate) {
   return isoWeek(new Date(year, month - 1, day));
 }
 
-/** One line of a slide: title, info and an action (button or link). */
-function UpdateRow({ title, meta, action, onClick, href }) {
-  const label = (
-    <>
-      {action}
-      <SlideIcon name="arrowRight" size={16} />
-    </>
-  );
+/** One line of a slide: title (a link to its source if `href` is given) and info; no action of its own. */
+function UpdateRow({ title, meta, href }) {
   return (
     <div className={styles.row}>
-      <div className={styles.rowText}>
-        <p className={`t-label c-ink ${styles.clamp}`}>{title}</p>
-        {meta && <p className={`t-small c-muted ${styles.clamp}`}>{meta}</p>}
-      </div>
       {href ? (
-        <a href={href} target="_blank" rel="noreferrer" className={`t-label ${styles.action}`}>
-          {label}
+        <a href={href} target="_blank" rel="noreferrer" className={`t-label ${styles.entryLink} ${styles.clamp}`}>
+          {title}
+          <span aria-hidden="true"> ↗</span>
         </a>
       ) : (
-        <button type="button" onClick={onClick} className={`t-label ${styles.action}`}>
-          {label}
-        </button>
+        <p className={`t-label c-ink ${styles.clamp}`}>{title}</p>
       )}
+      {meta && <p className={`t-small c-muted ${styles.clamp}`}>{meta}</p>}
     </div>
   );
 }
@@ -91,17 +81,21 @@ function UpdateSlide({ latest, view, updateDay }) {
     );
   }
   return (
-    <div className={styles.rows}>
-      {latest.items.map((item, i) => (
-        <UpdateRow
-          key={i} // texts can repeat; the list never reorders
-          title={item.text}
-          meta={item.why}
-          action={WEEKLY_SLIDES.update.action}
-          onClick={view}
-        />
-      ))}
-    </div>
+    <>
+      <div className={styles.rows}>
+        {latest.items.map((item, i) => (
+          <UpdateRow
+            key={i} // texts can repeat; the list never reorders
+            title={item.text}
+            meta={item.why}
+          />
+        ))}
+      </div>
+      <button type="button" onClick={view} className={`t-label ${styles.action} ${styles.slideAction}`}>
+        {WEEKLY_SLIDES.update.action}
+        <SlideIcon name="arrowRight" size={16} />
+      </button>
+    </>
   );
 }
 
@@ -112,15 +106,12 @@ function ModelSlide({ models }) {
       {models.map((m, i) => (
         <div key={i} className={styles.tile}>
           <p className="t-small c-muted">{m.useCase}</p>
-          <p className="t-body c-ink">
+          <a href={m.href} target="_blank" rel="noreferrer" className={`t-body ${styles.entryLink}`}>
             <strong>{m.model}</strong>
-          </p>
+            <span aria-hidden="true"> ↗</span>
+          </a>
           {m.highlight && <p className={`t-small ${styles.success}`}>{m.highlight}</p>}
           {m.description && <p className={`t-small c-muted ${styles.clamp}`}>{m.description}</p>}
-          <a href={m.href} target="_blank" rel="noreferrer" className={`t-label ${styles.action} ${styles.tileAction}`}>
-            {WEEKLY_SLIDES.models.action}
-            <SlideIcon name="arrowRight" size={16} />
-          </a>
         </div>
       ))}
     </div>
@@ -175,13 +166,7 @@ export default function WeeklyUpdateCard() {
       content: (
         <div className={styles.rows}>
           {news.map((n, i) => (
-            <UpdateRow
-              key={i}
-              title={n.title}
-              meta={n.description}
-              action={WEEKLY_SLIDES.news.action}
-              href={n.href ?? NEWS_SOURCE.modelsHref}
-            />
+            <UpdateRow key={i} title={n.title} meta={n.description} href={n.href ?? NEWS_SOURCE.modelsHref} />
           ))}
         </div>
       ),

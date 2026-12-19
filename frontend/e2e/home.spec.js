@@ -24,6 +24,66 @@ test('home shows all modules in the configured order', async ({ page }) => {
   expect(unknownModules).toEqual([]);
 });
 
+// The weekly update and the hints are already on Home, so the panel does not cover them there (AGALL-154).
+const bell = (page) => page.getByRole('button', { name: /^Benachrichtigungen(, \d+ neu)?$/ });
+const updatePanel = (page) => page.getByRole('dialog', { name: 'Dein Wochen-Update' });
+
+test('unread weekly update does not open the panel on home, the bell still does', async ({ page }) => {
+  await mockApi(page, { notifications: [WEEKLY_UPDATE] });
+  await loginToHome(page);
+
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 1 neu');
+  await expect(page.getByRole('heading', { level: 3, name: 'Wochenupdate' })).toBeVisible();
+  await expect(updatePanel(page)).toBeHidden();
+
+  await bell(page).click();
+  await expect(updatePanel(page)).toBeVisible();
+});
+
+test('unread weekly update opens the panel once after leaving home', async ({ page }) => {
+  await mockApi(page, { notifications: [WEEKLY_UPDATE] });
+  await loginToHome(page);
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 1 neu'); // loaded, not just early
+  await expect(updatePanel(page)).toBeHidden();
+
+  await page.getByRole('link', { name: 'Chat', exact: true }).first().click();
+
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(updatePanel(page)).toBeVisible();
+  await updatePanel(page).getByRole('button', { name: 'Später' }).click();
+  await page.getByRole('link', { name: 'Home', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Chat', exact: true }).first().click();
+  await expect(updatePanel(page)).toBeHidden(); // only once per visit
+});
+
+test('a weekly update closed with the bell on home does not open again on the next page', async ({ page }) => {
+  await mockApi(page, { notifications: [WEEKLY_UPDATE] });
+  await loginToHome(page);
+  await bell(page).click();
+  await updatePanel(page).getByRole('button', { name: 'Später' }).click();
+
+  await page.getByRole('link', { name: 'Chat', exact: true }).first().click();
+
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByLabel('Nachricht an SMILE')).toBeVisible();
+  await expect(updatePanel(page)).toBeHidden();
+});
+
+test('opening an impulse in the chat from home does not cover it with the weekly update', async ({ page }) => {
+  await mockApi(page, { notifications: [WEEKLY_UPDATE], grantedServices: ['outlook'] });
+  await loginToHome(page);
+  await expect(bell(page)).toHaveAccessibleName('Benachrichtigungen, 2 neu');
+
+  await page
+    .getByRole('region', { name: 'Impulse aus deinem Alltag' })
+    .getByRole('button', { name: 'Im Chat ausprobieren' })
+    .click();
+
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByRole('button', { name: /^Kontext:/ })).toContainText(BRIEFING.title);
+  await expect(updatePanel(page)).toBeHidden();
+});
+
 test('impulse module opens the data sources dialog', async ({ page }) => {
   await mockApi(page);
   await loginToHome(page);
@@ -200,6 +260,56 @@ test('home shows a new card when the window gets focus again', async ({ page }) 
   await expect(sampleCards(page)).toHaveCount(0);
 });
 
+// One time format for hints on Home and in the bell: today, yesterday or weekday with date (AGALL-154).
+test.describe('hint times', () => {
+  test.use({ timezoneId: 'Europe/Berlin' });
+
+  test('hints say today, yesterday or the date, on home and in the bell', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-19T21:00:00+01:00'));
+    const session = await mockApi(page, { grantedServices: ['outlook'] });
+    session.briefings = [
+      { ...BRIEFING, id: '00000000-0000-0000-0000-000000000031', title: 'Mail A', occurredAt: '2026-12-19T18:42:00Z' },
+      { ...BRIEFING, id: '00000000-0000-0000-0000-000000000032', title: 'Mail B', occurredAt: '2026-12-18T18:42:00Z' },
+      { ...BRIEFING, id: '00000000-0000-0000-0000-000000000033', title: 'Mail C', occurredAt: '2026-12-11T18:42:00Z' },
+    ];
+    await loginToHome(page);
+
+    const card = (title) => impulses(page).getByRole('article', { name: title });
+    await expect(card('Mail A')).toContainText('Heute, 19:42');
+    await expect(card('Mail B')).toContainText('Gestern, 19:42');
+    await expect(card('Mail C')).toContainText('Fr. 11.12., 19:42');
+
+    await bell(page).click();
+    const hints = page.getByRole('region', { name: 'Neu aus E-Mail und Kalender' });
+    await expect(hints.getByRole('listitem')).toHaveText([/Heute, 19:42/, /Gestern, 19:42/, /Fr\. 11\.12\., 19:42/]);
+  });
+});
+
+// KI-Kompass: count with the right grammar, card only as tall as its content (AGALL-154).
+const compass = (page) => page.getByRole('region', { name: 'KI-Kompass' });
+
+test('ai compass says one method in the singular and stays as tall as its content', async ({ page }) => {
+  const session = await mockApi(page);
+  session.account = { appliedMethodsThisWeek: 1 };
+  await loginToHome(page);
+
+  await expect(compass(page).getByText('Methode angewendet', { exact: true })).toBeVisible();
+  const compassBox = await compass(page).boundingBox();
+  const weeklyBox = await page.getByRole('region', { name: 'Wochenupdate' }).boundingBox();
+  expect(compassBox.height).toBeLessThan(weeklyBox.height);
+});
+
+for (const count of [0, 2]) {
+  test(`ai compass says methods in the plural for ${count}`, async ({ page }) => {
+    const session = await mockApi(page);
+    session.account = { appliedMethodsThisWeek: count };
+    await loginToHome(page);
+
+    await expect(compass(page).getByText(String(count), { exact: true })).toBeVisible();
+    await expect(compass(page).getByText('Methoden angewendet', { exact: true })).toBeVisible();
+  });
+}
+
 // Figma „Wochenupdate“: card with three slides next to the AI compass (AGALL-152).
 const weeklyCard = (page) => page.getByRole('region', { name: 'Wochenupdate' });
 const slide = (page) => weeklyCard(page).getByTestId('weekly-slide');
@@ -248,16 +358,34 @@ test('weekly update card pages through its slides with buttons and dots', async 
   await expect(slide(page).getByText('3 · Aktuelle KI-Erkenntnisse')).toBeVisible();
 });
 
-test('weekly update slide opens the chat with the update', async ({ page }) => {
-  await mockApi(page, { notifications: [{ ...WEEKLY_UPDATE, read: true }] });
+test('weekly update slide has one chat button that opens the update and marks it read', async ({ page }) => {
+  const session = await mockApi(page, { notifications: [WEEKLY_UPDATE] });
   await loginToHome(page);
 
-  await slide(page)
-    .getByRole('button', { name: /Wie geht das\?/ })
-    .first()
-    .click();
+  await expect(slide(page).getByText(WEEKLY_UPDATE.items[0].text)).toBeVisible();
+  await expect(slide(page).getByRole('button')).toHaveCount(1); // no action per point (AGALL-154)
+  await expect(slide(page).getByRole('link')).toHaveCount(0);
+  await slide(page).getByRole('button', { name: 'Im Chat besprechen' }).click();
+
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByText(/Dein Wochen-Update vom/)).toBeVisible();
+  expect(session.notifications[0].read).toBe(true);
+});
+
+test('model and insight slides link their entries instead of extra buttons', async ({ page }) => {
+  await mockApi(page);
+  await loginToHome(page);
+
+  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
+  await expect(slide(page).getByRole('button')).toHaveCount(0);
+  await expect(slide(page).getByRole('link', { name: /Claude Sonnet 5\.5/ })).toHaveAttribute('target', '_blank');
+
+  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
+  await expect(slide(page).getByRole('button')).toHaveCount(0);
+  await expect(slide(page).getByRole('link', { name: /Mehr erfahren/ })).toHaveCount(0);
+  const entries = slide(page).getByRole('link');
+  await expect(entries).toHaveCount(3);
+  for (const entry of await entries.all()) await expect(entry).toHaveAttribute('target', '_blank');
 });
 
 test('weekly update without an update points to the update day and shows sample data', async ({ page }) => {
@@ -290,7 +418,7 @@ test('weekly update shows live models and insights from artificial analysis', as
 
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
   await expect(slide(page).getByText('Live-Erkenntnis')).toBeVisible();
-  await expect(slide(page).getByRole('link', { name: /Mehr erfahren/ })).toHaveAttribute(
+  await expect(slide(page).getByRole('link', { name: /Live-Erkenntnis/ })).toHaveAttribute(
     'href',
     'https://example.com/n',
   );

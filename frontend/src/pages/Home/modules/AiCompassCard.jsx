@@ -3,6 +3,9 @@ import { useSmile } from '@/context/SmileContext';
 import { ROUTES } from '@/routes';
 import styles from '../HomePage.module.css';
 
+/** Return the label next to the count, in the singular for exactly one method (AGALL-154). */
+const methodsLabel = (count) => (count === 1 ? 'Methode angewendet' : 'Methoden angewendet');
+
 /** KI-Kompass: Anzahl der diese Woche angewendeten Methoden. */
 export default function AiCompassCard() {
   const { appliedMethods } = useSmile();
@@ -19,7 +22,7 @@ export default function AiCompassCard() {
       <div className={styles.metric}>
         <p className="t-display c-ink">{appliedMethods}</p>
         <div>
-          <p className="t-body c-ink">Methoden angewendet</p>
+          <p className="t-body c-ink">{methodsLabel(appliedMethods)}</p>
           <p className="t-small c-muted">Im Chat bestätigt und hier für die Woche erfasst.</p>
         </div>
       </div>

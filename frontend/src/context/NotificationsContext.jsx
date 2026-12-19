@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/routes';
 import { weeklyUpdateContext } from '@/data/notificationTexts';
 import { BELL_BRIEFING_LIMIT, briefingContext } from '@/data/briefingTexts';
@@ -19,6 +19,11 @@ const timeOf = (iso) => Date.parse(iso) || 0;
 /** Return the newest hint the person saw in the bell, as stored for `seenKey`; null if none or no account yet. */
 const readSeenAt = (seenKey) => (seenKey ? localStorage.getItem(seenKey) : null);
 
+/** Remember for this tab that the person has seen `notification`, so the panel does not open by itself for it. */
+function markShown(notification) {
+  if (notification && !notification.read) sessionStorage.setItem(SHOWN_KEY, notification.id);
+}
+
 /** Return whether `notification` should open by itself: unread and not shown in this tab yet. */
 function shouldOpenByItself(notification) {
   if (!notification || notification.read) return false;
@@ -32,21 +37,16 @@ function shouldOpenByItself(notification) {
  */
 export function NotificationsProvider({ children }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { id: userId } = useSmile();
   const seenKey = userId ? `${SEEN_KEY_PREFIX}${userId}` : null;
   const [data, setData] = useState({ unreadCount: 0, notifications: [] });
   const [briefings, setBriefings] = useState([]);
   const [open, setOpen] = useState(false);
 
-  /** Take a fresh answer of GET /api/notifications and open the panel once for a new unread update. */
-  const apply = useCallback((next) => {
-    setData(next);
-    const newest = next.notifications[0];
-    if (shouldOpenByItself(newest)) {
-      sessionStorage.setItem(SHOWN_KEY, newest.id);
-      setOpen(true);
-    }
-  }, []);
+  // Number of the newest request or local change; an older answer of GET /api/notifications is dropped, so it cannot
+  // undo „read“ that the person set while it was on its way (e.g. the focus reload right after the first load).
+  const version = useRef(0);
 
   // The backend returns hints only from granted sources (ADR 0003), newest first.
   const loadBriefings = useCallback(
@@ -59,20 +59,20 @@ export function NotificationsProvider({ children }) {
 
   // The bell is not essential: on failure keep the last state and try again on the next focus.
   const load = useCallback(() => {
+    const request = ++version.current;
     getNotifications()
-      .then(apply)
+      .then((next) => {
+        if (request === version.current) setData(next);
+      })
       .catch(() => {});
     loadBriefings();
-  }, [apply, loadBriefings]);
+  }, [loadBriefings]);
 
   useEffect(() => {
-    getNotifications()
-      .then(apply)
-      .catch(() => {});
-    loadBriefings();
+    load();
     window.addEventListener('focus', load);
     return () => window.removeEventListener('focus', load);
-  }, [apply, load, loadBriefings]);
+  }, [load]);
 
   // Whatever the open panel shows counts as seen: opened by the bell or by itself for a new weekly update, and hints
   // that arrive while it is open. Only the marker in localStorage changes; the count below reads it on each render.
@@ -92,10 +92,24 @@ export function NotificationsProvider({ children }) {
 
   const latest = data.notifications[0] ?? null;
 
+  // Open the panel once for a new unread update, but not on Home: the weekly update card and the impulses already
+  // show it there (AGALL-154). Leaving Home opens it then, as the marker is only set when it really opens.
+  useEffect(() => {
+    if (pathname === ROUTES.home || !shouldOpenByItself(latest)) return;
+    markShown(latest);
+    setOpen(true); // eslint-disable-line react/set-state-in-effect -- opens once per tab, kept in sessionStorage
+  }, [pathname, latest]);
+
+  // A panel the person opened with the bell counts as shown, so it does not open by itself again on the next page.
+  useEffect(() => {
+    if (open) markShown(latest);
+  }, [open, latest]);
+
   /** Show the update as read at once, then tell the backend; on failure reload the real state. */
   const markRead = useCallback(
     async (notification) => {
       if (!notification || notification.read) return;
+      version.current += 1; // answers already on their way still say „unread“
       setData((d) => ({
         unreadCount: Math.max(0, d.unreadCount - 1),
         notifications: d.notifications.map((n) => (n.id === notification.id ? { ...n, read: true } : n)),
@@ -134,6 +148,7 @@ export function NotificationsProvider({ children }) {
       },
       /** Click on a hint: close and start a new chat with the hint as context. */
       viewBriefing: (briefing) => {
+        markShown(latest); // the chat with this hint must not open under the weekly update panel
         setOpen(false);
         navigate(ROUTES.chat, { state: { chatContext: briefingContext(briefing) } });
       },
