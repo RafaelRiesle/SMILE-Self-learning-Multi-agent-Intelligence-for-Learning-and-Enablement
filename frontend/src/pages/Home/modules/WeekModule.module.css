@@ -1,13 +1,14 @@
-/* Week cards side by side: AI compass and weekly update */
+/* Week cards side by side: weekly update and AI compass (Figma grid 2fr | minmax(256px, 1fr)) */
 
 .weekRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(256px, 1fr);
   align-items: stretch;
-  gap: var(--space-16);
+  gap: var(--space-24);
 }
 
 @media (max-width: 1100px) {
   .weekRow {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

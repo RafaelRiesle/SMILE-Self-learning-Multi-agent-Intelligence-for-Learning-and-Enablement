@@ -21,7 +21,8 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 
 1. **Login** (`/login`): sign in with email and password, or "Konto erstellen" with name, email and password.
 2. **Onboarding** (`/einrichtung`): three questions; every answer is saved to the account immediately.
-3. **Home** (`/`): a list of modules: KI-Kompass (this week, from the DB) with Wochen-Update, "Neu für dich"
+3. **Home** (`/`): a list of modules: Wochenupdate (three slides: weekly update, models, insights) with KI-Kompass
+   (this week, from the DB), "Neu für dich"
    (cards on new mails and appointments from `GET /api/briefings`; hidden without a grant or cards), Impulse, Modelle,
    News (see "Home modules").
 4. **Chat** (`/chat`): the history on the left (search over the titles, groups "Heute", "Diese Woche", "Älter",
@@ -135,6 +136,7 @@ Figma frame names are kept as they are in Figma.
 | Benachrichtigungen · Erlaubnis                      | `components/dialogs/NotificationPermissionDialog.jsx`   |
 | Wochen-Update (Overlays.tsx)                        | `components/notifications/WeeklyUpdate.jsx`             |
 | Wochen-Update · neue Hinweise (no frame)            | `components/notifications/BriefingList.jsx`             |
+| Home · Wochenupdate (`Home.tsx`, slides)            | `pages/Home/modules/WeeklyUpdateCard.jsx`               |
 | Seitenleiste                                        | `components/layout/Sidebar.jsx`                         |
 
 ## Assets: replacing placeholders
