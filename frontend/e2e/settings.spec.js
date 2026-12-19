@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ME, mockApi } from './mockApi';
+import { ME, MICROSOFT_AUTHORIZATION_URL, mockApi } from './mockApi';
 
 /** Log in through the form and land on the Home page. */
 async function login(page) {
@@ -188,4 +188,75 @@ test('failed data source switch replaces an earlier saved notice', async ({ page
 
   await expect(page.getByRole('alert')).toHaveText('Für Jira fehlt dir die Freigabe. Frag einen Admin.');
   await expect(saveStatus(page)).toHaveCount(0);
+});
+
+const microsoftAccount = (page) => page.getByRole('region', { name: 'Microsoft-Konto' });
+
+test('microsoft account cannot be connected without a grant for outlook or calendar', async ({ page }) => {
+  await mockApi(page);
+  await login(page);
+  await page.goto('/einstellungen/datenquellen');
+
+  await expect(page.getByRole('switch', { name: 'Outlook verbinden' })).toBeVisible(); // service list has loaded
+  await expect(microsoftAccount(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mit Microsoft verbinden' })).toHaveCount(0);
+});
+
+test('connect microsoft leads to the microsoft sign-in and shows connected afterwards', async ({ page, baseURL }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  const signIns = [];
+  // Stand-in for Microsoft: the backend's callback redirects back with ?microsoft=connected.
+  await page.route('https://login.microsoftonline.com/**', (route) => {
+    signIns.push(route.request().url());
+    session.microsoft = { state: 'connected', accountEmail: 'testperson@example.com', lastCheckedAt: null };
+    return route.fulfill({
+      status: 302,
+      headers: { location: `${baseURL}/einstellungen/datenquellen?microsoft=connected` },
+    });
+  });
+  await login(page);
+  await page.goto('/einstellungen/datenquellen');
+
+  await expect(microsoftAccount(page).getByText('Nicht verbunden')).toBeVisible();
+  await microsoftAccount(page).getByRole('button', { name: 'Mit Microsoft verbinden' }).click();
+
+  await expect(page).toHaveURL(/\/einstellungen\/datenquellen\?microsoft=connected$/);
+  expect(signIns).toEqual([MICROSOFT_AUTHORIZATION_URL]);
+  await expect(microsoftAccount(page).getByRole('status')).toHaveText('Dein Microsoft-Konto ist jetzt verbunden.');
+  await expect(microsoftAccount(page).getByText('Verbunden als testperson@example.com')).toBeVisible();
+});
+
+test('failed microsoft sign-in shows an error after returning', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['calendar'] });
+  await login(page);
+  await page.goto('/einstellungen/datenquellen?microsoft=error');
+
+  await expect(microsoftAccount(page).getByRole('alert')).toHaveText(
+    'Die Verbindung mit Microsoft hat nicht geklappt. Versuch es noch einmal.',
+  );
+  await expect(microsoftAccount(page).getByRole('button', { name: 'Mit Microsoft verbinden' })).toBeVisible();
+});
+
+test('disconnect microsoft asks first and then shows not connected', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.microsoft = { state: 'connected', accountEmail: 'testperson@example.com', lastCheckedAt: null };
+  await login(page);
+  await page.goto('/einstellungen/datenquellen');
+
+  await microsoftAccount(page).getByRole('button', { name: 'Trennen' }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Microsoft-Konto trennen?' });
+  await dialog.getByRole('button', { name: 'Trennen' }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(microsoftAccount(page).getByText('Nicht verbunden')).toBeVisible();
+});
+
+test('microsoft account asks to reconnect when the sign-in expired', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.microsoft = { state: 'reconnect_required', accountEmail: 'testperson@example.com', lastCheckedAt: null };
+  await login(page);
+  await page.goto('/einstellungen/datenquellen');
+
+  await expect(microsoftAccount(page).getByText('Bitte verbinde dein Konto neu.')).toBeVisible();
+  await expect(microsoftAccount(page).getByRole('button', { name: 'Neu verbinden' })).toBeVisible();
 });

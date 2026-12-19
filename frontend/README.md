@@ -21,7 +21,8 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 
 1. **Login** (`/login`): sign in with email and password, or "Konto erstellen" with name, email and password.
 2. **Onboarding** (`/einrichtung`): three questions; every answer is saved to the account immediately.
-3. **Home** (`/`): a list of modules: KI-Kompass (this week, from the DB) with Wochen-Update, Impulse, Modelle,
+3. **Home** (`/`): a list of modules: KI-Kompass (this week, from the DB) with Wochen-Update, "Neu für dich"
+   (cards on new mails and appointments from `GET /api/briefings`; hidden without a grant or cards), Impulse, Modelle,
    News (see "Home modules").
 4. **Chat** (`/chat`): the history on the left (search over the titles, groups "Heute", "Diese Woche", "Älter",
    collapsible) and the conversation on the right. A new conversation gets the URL `/chat/verlauf/<id>`, so it can
@@ -30,6 +31,8 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 5. **Profil & Einstellungen** (`/einstellungen/<section>`): sections "Über dich", "Impulse & Benachrichtigungen",
    "Datenquellen", "Konto" and, for admins, "Verwaltung". Every change is saved at once ("Gespeichert"); the context
    help on the right explains the setting under the mouse or keyboard focus. Texts live in `src/data/settingsItems.js`.
+   Under "Datenquellen", the block "Microsoft-Konto" (connect, disconnect, reconnect) appears once an admin granted
+   Outlook or the calendar; the sign-in runs on Microsoft's page and returns with `?microsoft=connected|error`.
    The old addresses `/profil` and `/benachrichtigungen` redirect to the matching section.
 
 Everyone sees only their own conversations. A login lasts 30 days (httpOnly cookie).
@@ -69,7 +72,7 @@ frontend/
     └── pages/
         ├── Login/
         ├── Onboarding/
-        ├── Home/modules/     # module registry, active list and the modules (week, impulse, models, news)
+        ├── Home/modules/     # module registry, active list and the modules (week, briefings, impulse, models, news)
         ├── Chat/parts/       # history, empty state, context bar, messages, input field, delete dialog
         └── Settings/         # "Profil & Einstellungen": SettingsPage, one *Section.jsx per section, context help
 ```
@@ -119,6 +122,8 @@ Figma frame names are kept as they are in Figma.
 | Chat · Eingabe (`Composer.tsx`)                     | `pages/Chat/parts/ChatComposer.jsx`                     |
 | Profil & Einstellungen                              | `pages/Settings/SettingsPage.jsx` + `*Section.jsx`      |
 | Verbundene Services                                 | `pages/Settings/ConnectedServices.jsx`                  |
+| (no frame) Microsoft-Konto, row style as above      | `pages/Settings/MicrosoftAccount.jsx`                   |
+| Impulse · ImpulseCard (Make `Impulses.tsx`)         | `pages/Home/modules/BriefingsModule.jsx`                |
 | Datenquellen · Nur lesender Zugriff                 | `components/dialogs/DataSourcesDialog.jsx`              |
 | Benachrichtigungen                                  | `pages/Settings/NotificationsSection.jsx`               |
 | Benachrichtigungen · Erlaubnis                      | `components/dialogs/NotificationPermissionDialog.jsx`   |

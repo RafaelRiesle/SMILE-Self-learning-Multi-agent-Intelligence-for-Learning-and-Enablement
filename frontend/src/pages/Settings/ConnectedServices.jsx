@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
 import { getServices } from '@/services/smileApi';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
+import MicrosoftAccount from './MicrosoftAccount';
 import styles from './ConnectedServices.module.css';
 
 /**
@@ -9,7 +10,7 @@ import styles from './ConnectedServices.module.css';
  * The switches come from GET /api/services (the agent's service catalog), so a new data source needs no frontend
  * change. Work data sources stay locked until the service list confirms an admin granted them.
  * `onSaveStatus(status)` reports each switch change to the page: 'saving', then 'saved' or, on an error (shown here),
- * 'idle'.
+ * 'idle'. Once Outlook or the calendar is granted, the Microsoft account block appears below the list.
  */
 export default function ConnectedServices({ onSaveStatus }) {
   const { services, toggleService, reloadMe } = useSmile();
@@ -56,6 +57,10 @@ export default function ConnectedServices({ onSaveStatus }) {
       setPending(false);
     }
   };
+
+  // Outlook and the calendar read through one Microsoft account; show it once an admin granted either.
+  const microsoftGranted =
+    !loadFailed && (serviceList ?? []).some((s) => ['outlook', 'calendar'].includes(s.id) && s.granted);
 
   return (
     <section className={styles.services} aria-labelledby="verbundene-services">
@@ -106,6 +111,8 @@ export default function ConnectedServices({ onSaveStatus }) {
           })}
         </ul>
       )}
+
+      {microsoftGranted && <MicrosoftAccount />}
 
       {loadFailed && (
         <p className={`t-small c-danger ${styles.servicesError}`} role="alert">
