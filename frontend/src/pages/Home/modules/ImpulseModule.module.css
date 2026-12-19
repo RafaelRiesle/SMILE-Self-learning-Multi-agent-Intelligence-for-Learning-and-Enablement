@@ -1,0 +1,42 @@
+/* „Impulse aus deinem Alltag“ with real hints (AGALL-153) */
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.badge {
+  padding: 2px var(--space-8);
+  border-radius: 999px;
+  background: var(--color-akzent);
+  color: var(--color-on-akzent);
+}
+
+.readOnly {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+
+.moreTile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-8);
+  padding: var(--space-24);
+  border: 1px dashed var(--color-line-strong);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-subtle);
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
