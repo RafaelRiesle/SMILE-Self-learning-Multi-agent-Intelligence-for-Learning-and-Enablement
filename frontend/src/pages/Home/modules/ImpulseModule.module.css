@@ -18,25 +18,113 @@
   gap: var(--space-8);
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.headActions {
+  display: flex;
+  align-items: center;
   gap: var(--space-16);
 }
 
-.moreTile {
+/* ArrowLink keeps its 44 px touch target; center its text next to the arrows. */
+.headActions > :first-child {
+  align-items: center;
+}
+
+.arrows {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   gap: var(--space-8);
-  padding: var(--space-24);
-  border: 1px dashed var(--color-line-strong);
-  border-radius: var(--radius-8);
-  background: var(--color-surface-subtle);
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-6);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: 400 20px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--color-akzent);
+  outline-offset: 2px;
+}
+
+/* One row of fixed height: three cards per view, more move in with the arrows or a swipe. */
+.viewport {
+  position: relative;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-16);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.row > * {
+  flex: 0 0 calc((100% - 2 * var(--space-16)) / 3);
+  scroll-snap-align: start;
+}
+
+.fade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 48px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), var(--color-surface));
+  pointer-events: none;
+}
+
+.undoSlot:empty {
+  display: none;
+}
+
+.undo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-6);
+  background: var(--color-ink);
+  color: var(--color-on-akzent);
+  box-shadow: var(--shadow-overlay);
+}
+
+.undoButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-smile-500);
+  cursor: pointer;
+}
+
+.undoButton:focus-visible {
+  outline: 2px solid var(--color-smile-500);
+  outline-offset: 2px;
 }
 
 @media (max-width: 1100px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
+  .row > * {
+    flex-basis: 85%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    scroll-behavior: auto;
   }
 }

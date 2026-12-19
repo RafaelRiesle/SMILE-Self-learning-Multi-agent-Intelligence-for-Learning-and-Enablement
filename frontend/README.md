@@ -22,8 +22,9 @@ UI texts are German; labels in quotes are shown as they appear in the app.
 1. **Login** (`/login`): sign in with email and password, or "Konto erstellen" with name, email and password.
 2. **Onboarding** (`/einrichtung`): three questions; every answer is saved to the account immediately.
 3. **Home** (`/`): a list of modules: Wochenupdate (three slides: weekly update, models, insights) with KI-Kompass
-   (this week, from the DB), Impulse (cards on new mails and appointments from `GET /api/briefings` with "neu" since
-   the last look into the bell; the sample tips without a grant or cards). See "Home modules".
+   (this week, from the DB), Impulse (cards on new mails and appointments from `GET /api/briefings` in one row that the
+   arrows move, with "neu" since the last look into the bell and ✕ to hide a card in this browser,
+   `smile.impulsesHidden.<userId>` in `localStorage`; the sample tips without a grant or cards). See "Home modules".
 4. **Chat** (`/chat`): the history on the left (search over the titles, groups "Heute", "Diese Woche", "Älter",
    collapsible) and the conversation on the right. A new conversation gets the URL `/chat/verlauf/<id>`, so it can
    be linked and survives a reload. Conversations can be deleted after a confirmation. Answers with a method show

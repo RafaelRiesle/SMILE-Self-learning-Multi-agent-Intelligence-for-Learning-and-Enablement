@@ -2,8 +2,8 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
-  padding: var(--space-24);
+  gap: var(--space-8);
+  padding: var(--space-16);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-8);
   background: var(--color-surface);
@@ -24,6 +24,7 @@
 }
 
 .time {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
@@ -45,26 +46,26 @@
   gap: var(--space-4);
 }
 
-.clamp2,
-.clamp3 {
+.clamp1,
+.clamp2 {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
+}
+
+.clamp1 {
+  -webkit-line-clamp: 1;
 }
 
 .clamp2 {
   -webkit-line-clamp: 2;
 }
 
-.clamp3 {
-  -webkit-line-clamp: 3;
-}
-
 .step {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-12) var(--space-16);
+  padding: var(--space-8) var(--space-12);
   border-radius: var(--radius-6);
   background: var(--color-akzent-subtle);
 }
@@ -79,8 +80,7 @@
   flex-direction: column;
   gap: var(--space-8);
   margin-top: auto;
-  padding-top: var(--space-12);
-  border-top: 1px solid var(--color-line);
+  padding-top: var(--space-4);
 }
 
 .actions {
@@ -89,6 +89,29 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-8);
+}
+
+.hide {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: calc(-1 * var(--space-8));
+  border: 0;
+  border-radius: var(--radius-6);
+  background: none;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.hide:hover {
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+}
+
+.hide:focus-visible {
+  outline: 2px solid var(--color-akzent);
+  outline-offset: 1px;
 }
 
 .whyToggle {

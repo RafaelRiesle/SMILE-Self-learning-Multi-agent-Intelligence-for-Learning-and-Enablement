@@ -111,19 +111,80 @@ test('hints newer than the last look into the bell are counted and marked as new
   await expect(card.getByText('neu', { exact: true })).toHaveCount(0);
 });
 
-test('fewer than three hints leave room for the „more comes by itself“ tile', async ({ page }) => {
-  const session = await mockApi(page, { grantedServices: ['outlook'] });
-  await loginToHome(page);
-  await expect(impulses(page).getByText('Mehr kommt automatisch')).toBeVisible();
-
-  session.briefings = ['1', '2', '3'].map((n) => ({
+/** Return `count` hints with their own ids and titles, newest first. */
+const hintsOf = (count) =>
+  Array.from({ length: count }, (_, i) => ({
     ...BRIEFING,
-    id: `${BRIEFING.id.slice(0, -1)}${n}`,
-    title: `Mail ${n}`,
+    id: `${BRIEFING.id.slice(0, -2)}${String(i + 10)}`,
+    title: `Mail ${i + 1}`,
   }));
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(impulses(page).getByRole('article')).toHaveCount(3);
+
+test('one hint shows no arrows and says that new ones appear by themselves', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await loginToHome(page);
+
+  await expect(impulses(page).getByRole('article')).toHaveCount(1);
+  await expect(impulses(page).getByText(/Neue Impulse erscheinen hier automatisch\.$/)).toBeVisible();
+  await expect(impulses(page).getByRole('button', { name: 'Nächste Impulse' })).toHaveCount(0);
   await expect(impulses(page).getByText('Mehr kommt automatisch')).toHaveCount(0);
+});
+
+test('more hints than fit stay in one row that the arrows move', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.briefings = hintsOf(5);
+  await loginToHome(page);
+
+  await expect(impulses(page).getByRole('article')).toHaveCount(5);
+  await expect(impulses(page).getByText(/1–3 von 5$/)).toBeVisible();
+  const previous = impulses(page).getByRole('button', { name: 'Vorherige Impulse' });
+  const next = impulses(page).getByRole('button', { name: 'Nächste Impulse' });
+  await expect(previous).toBeDisabled();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 5' })).not.toBeInViewport();
+
+  await next.click();
+  await expect(impulses(page).getByText(/3–5 von 5$/)).toBeVisible();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 5' })).toBeInViewport();
+  await expect(next).toBeDisabled();
+  await previous.click();
+  await expect(impulses(page).getByText(/1–3 von 5$/)).toBeVisible();
+});
+
+test('a narrow screen shows one hint at a time and names its position', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.briefings = hintsOf(5);
+  await loginToHome(page);
+
+  await expect(impulses(page).getByText(/Impuls 1 von 5$/)).toBeVisible();
+});
+
+test('a hidden hint stays hidden after a reload and can be brought back at once', async ({ page }) => {
+  const session = await mockApi(page, { grantedServices: ['outlook'] });
+  session.briefings = hintsOf(2);
+  await loginToHome(page);
+
+  await impulses(page).getByRole('button', { name: 'Mail 1 ausblenden' }).click();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 1' })).toHaveCount(0);
+  const undo = page.getByRole('status').filter({ hasText: '„Mail 1“ ausgeblendet' });
+  await undo.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 1' })).toBeVisible();
+
+  await impulses(page).getByRole('button', { name: 'Mail 1 ausblenden' }).click();
+  await expect(impulses(page).getByText('1 neu', { exact: true })).toBeVisible(); // only the visible hint counts
+  await page.reload();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 2' })).toBeVisible();
+  await expect(impulses(page).getByRole('article', { name: 'Mail 1' })).toHaveCount(0);
+});
+
+test('hiding every hint leaves a short note instead of the sample cards', async ({ page }) => {
+  await mockApi(page, { grantedServices: ['outlook'] });
+  await loginToHome(page);
+
+  await impulses(page)
+    .getByRole('button', { name: `${BRIEFING.title} ausblenden` })
+    .click();
+  await expect(impulses(page).getByText('Alle Impulse ausgeblendet. Neue erscheinen hier automatisch.')).toBeVisible();
+  await expect(sampleCards(page)).toHaveCount(0);
 });
 
 test('home shows a new card when the window gets focus again', async ({ page }) => {

@@ -5,9 +5,9 @@ import styles from './ImpulseCard.module.css';
 
 /**
  * One hint on a mail or appointment (AGALL-153): source, time, a dot when new, title, context, the recommendation as
- * „Dein nächster Schritt“, an optional „Warum?“ and a button that opens the chat with the hint as context.
+ * „Dein nächster Schritt“, an optional „Warum?“, a button that opens the chat with the hint as context and ✕ to hide it.
  */
-export default function ImpulseCard({ briefing, isNew, onOpenChat }) {
+export default function ImpulseCard({ briefing, isNew, onOpenChat, onHide }) {
   const titleId = useId();
   const whyId = useId();
   const [whyOpen, setWhyOpen] = useState(false);
@@ -26,16 +26,35 @@ export default function ImpulseCard({ briefing, isNew, onOpenChat }) {
           )}
           {time}
         </span>
+        <button
+          type="button"
+          className={styles.hide}
+          aria-label={`${briefing.title} ausblenden`}
+          title="Ausblenden"
+          onClick={() => onHide(briefing)}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
+          </svg>
+        </button>
       </div>
       <div className={styles.text}>
         <h4 id={titleId} className={`t-heading c-ink ${styles.clamp2}`}>
           {briefing.title}
         </h4>
-        <p className={`t-small c-muted ${styles.clamp2}`}>{briefing.summary}</p>
+        <p className={`t-small c-muted ${styles.clamp1}`}>{briefing.summary}</p>
       </div>
       <div className={styles.step}>
         <p className={`t-mono ${styles.stepLabel}`}>Dein nächster Schritt</p>
-        <p className={`t-body c-ink ${styles.clamp3}`}>{briefing.recommendation}</p>
+        <p className={`t-small c-ink ${styles.clamp2}`}>{briefing.recommendation}</p>
       </div>
       <div className={styles.footer}>
         <div className={styles.actions}>
