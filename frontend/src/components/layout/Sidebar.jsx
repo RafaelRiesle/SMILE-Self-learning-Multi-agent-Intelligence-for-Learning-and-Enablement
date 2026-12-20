@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSmile } from '@/context/SmileContext';
-import { useNotifications } from '@/context/notificationsContext';
+import { useNotifications } from '@/context/useNotifications';
 import { ROUTES } from '@/routes';
 
 import logoUrl from '@/assets/brand/smile-logo.svg';

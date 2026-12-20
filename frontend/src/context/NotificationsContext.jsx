@@ -6,7 +6,7 @@ import { briefingContext } from '@/data/briefingTexts';
 import useHiddenImpulses from './useHiddenImpulses';
 import { getBriefings, getNotifications, markNotificationRead } from '@/services/smileApi';
 import { useSmile } from './SmileContext';
-import { NotificationsContext } from './notificationsContext';
+import { NotificationsContext } from './useNotifications';
 
 // Newest hint the person saw on Home, per account and browser (AGALL-149, AGALL-155); a timestamp, not login-related.
 const SEEN_KEY_PREFIX = 'smile.briefingsSeenAt.';

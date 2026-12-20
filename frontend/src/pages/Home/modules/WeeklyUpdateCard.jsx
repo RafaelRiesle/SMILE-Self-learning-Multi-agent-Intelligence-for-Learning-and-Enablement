@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
-import { useNotifications } from '@/context/notificationsContext';
+import { useNotifications } from '@/context/useNotifications';
 import { settingsSection } from '@/routes';
 import { updateDayLabel } from '@/data/profileOptions';
 import { MODEL_RECOMMENDATIONS, AI_NEWS, NEWS_SOURCE, USE_CASE_LABELS, WEEKLY_SLIDES } from '@/data/homeContent';
