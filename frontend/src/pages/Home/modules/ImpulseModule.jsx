@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
-import { useNotifications } from '@/context/notificationsContext';
+import { useNotifications } from '@/context/useNotifications';
 import { getBriefings } from '@/services/smileApi';
 import { chatWithScenario } from '@/routes';
 import { SCENARIO_LIST } from '@/data/chatScenarios';
