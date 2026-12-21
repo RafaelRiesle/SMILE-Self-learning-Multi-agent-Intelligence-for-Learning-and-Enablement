@@ -2,6 +2,8 @@ import { useId } from 'react';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import styles from './Dialogs.module.css';
+import { useNavigate } from 'react-router-dom';
+import { settingsSection } from '@/routes';
 
 const PERMISSIONS = [
   { title: 'E-Mail · nur lesen', text: 'Betreff und Inhalt der von dir freigegebenen Nachrichten.' },
@@ -18,7 +20,12 @@ const RULES = [
 /** Dialog „Datenquellen · Nur lesender Zugriff". */
 export default function DataSourcesDialog({ open, onClose, onShowExamples }) {
   const titleId = useId();
+  const navigate = useNavigate();
 
+  const openDataSources = () => {
+    onClose();
+    navigate(settingsSection('datenquellen'));
+  };
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} width={620} padding={32} gap={16}>
       <h2 id={titleId} className="t-heading c-ink">
@@ -45,16 +52,9 @@ export default function DataSourcesDialog({ open, onClose, onShowExamples }) {
         ))}
       </ul>
 
-      <div className={styles.noteBox}>
-        <p className="t-small c-muted">
-          Prototyp: Es sind keine Konten verbunden. Es werden keine echten E-Mails oder Termine
-          ausgelesen.
-        </p>
-      </div>
-
       <div className={styles.actions}>
-        <Button className={styles.w256} onClick={onShowExamples ?? onClose}>
-          Mit Beispieldaten ansehen
+        <Button className={styles.w256} onClick={openDataSources}>
+          Einstellungen öffnen
         </Button>
         <button type="button" className={styles.textButton} onClick={onClose}>
           Schließen
