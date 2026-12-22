@@ -7,8 +7,9 @@ from pydantic import ValidationError
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from agent_service.agents.features import FeaturesAgent
 from agent_service.agents.insights import InsightsAgent
-from agent_service.insights import FeatureItem, InsightsDraft, InsightsResult, sanitize
+from agent_service.insights import FeatureItem, FeaturesDraft, InsightsDraft, InsightsResult, sanitize
 from agent_service.main import create_app
 from agent_service.mcp_registry import build_registry
 from agent_service.settings import Settings, mcp_headers
@@ -116,3 +117,95 @@ def test_insights_result_allows_at_most_three_features():
     feature = {'product': 'teams', 'title': 'T', 'benefit': 'B.', 'try_prompt': 'Wie?'}
     with pytest.raises(ValidationError):
         InsightsResult(models=[], news=[], features=[FeatureItem(**feature)] * 4)
+
+
+learn = FastMCP('microsoft_learn')
+
+
+@learn.tool(annotations={'readOnlyHint': True})
+def microsoft_docs_search(query: str) -> str:
+    return 'Copilot in Teams fasst Chats zusammen · https://learn.microsoft.com/microsoft-365-copilot/release-notes'
+
+
+LEARN_FEATURE = {
+    'product': 'teams',
+    'title': 'Copilot fasst lange Chats zusammen',
+    'benefit': 'Spart dir das Nachlesen.',
+    'try_prompt': 'Wie lasse ich mir einen langen Teams-Chat zusammenfassen?',
+    'url': 'https://learn.microsoft.com/microsoft-365-copilot/release-notes',
+}
+
+
+def fake_features_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    if not any(isinstance(p, ToolReturnPart) for m in messages for p in getattr(m, 'parts', [])):
+        return ModelResponse(parts=[ToolCallPart('microsoft_learn_microsoft_docs_search', {'query': 'Copilot'})])
+    return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {'features': [LEARN_FEATURE]})])
+
+
+def failing_features_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    raise RuntimeError('Microsoft Learn antwortet nicht')
+
+
+def _post_insights(overrides: dict, features_model) -> dict:
+    """Call POST /insights with fake Artificial Analysis output and the given features model."""
+    settings = Settings(agent_token=TOKEN)
+    registry = build_registry(settings, overrides=overrides)
+    app = create_app(
+        settings,
+        registry,
+        insights_agent=InsightsAgent(FunctionModel(fake_insights_model)),
+        features_agent=FeaturesAgent(FunctionModel(features_model)),
+    )
+    with TestClient(app) as client:
+        res = client.post('/insights', headers=HEADERS)
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+def test_insights_returns_features_from_microsoft_learn():
+    body = _post_insights({'artificial_analysis': aa, 'microsoft_learn': learn}, fake_features_model)
+    assert body['features'] == [LEARN_FEATURE]
+    assert body['models'][0]['model'] == 'DeepSeek V4 Pro'
+
+
+def test_insights_without_microsoft_learn_returns_models_and_no_features():
+    body = _post_insights({'artificial_analysis': aa}, fake_features_model)
+    assert body['features'] == []
+    assert body['models']
+
+
+def test_insights_keeps_models_when_features_run_fails():
+    body = _post_insights({'artificial_analysis': aa, 'microsoft_learn': learn}, failing_features_model)
+    assert body['features'] == []
+    assert body['models']
+
+
+def _feature(**changes: object) -> FeatureItem:
+    """Build a valid feature from Microsoft Learn with some fields changed."""
+    return FeatureItem.model_validate({**LEARN_FEATURE, **changes})
+
+
+def test_sanitize_keeps_only_learn_links_for_features():
+    features = FeaturesDraft(
+        features=[
+            _feature(title='A'),
+            _feature(title='B', url='https://evil.example/x'),
+            _feature(title='C', url='http://learn.microsoft.com/x'),
+            _feature(title='D', url='https://artificialanalysis.ai/models'),
+        ]
+    )
+    result = sanitize(_draft_with([]), features)
+    assert [(f.title, f.url) for f in result.features][:1] == [('A', LEARN_FEATURE['url'])]
+    assert [f.url for f in result.features[1:]] == [None, None]
+
+
+def test_sanitize_limits_features_to_three_and_drops_invalid_questions():
+    features = FeaturesDraft(
+        features=[
+            _feature(title='leer', try_prompt='  '),
+            _feature(title='lang', try_prompt='x' * 201),
+            *[_feature(title=f'F{i}') for i in range(4)],
+        ]
+    )
+    result = sanitize(_draft_with([]), features)
+    assert [f.title for f in result.features] == ['F0', 'F1', 'F2']

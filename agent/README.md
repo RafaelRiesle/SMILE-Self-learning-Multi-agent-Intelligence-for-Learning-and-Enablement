@@ -25,8 +25,11 @@ uv run pytest            # no API key needed: fake model + in-process MCP server
 
 ## What happens where
 
-- **`agents/`:** one class per agent that extends `BaseAgent` and provides `ask()` (`SmileAgent`, `InsightsAgent`).
-  Dynamic instructions from the profile are rebuilt on every run.
+- **`agents/`:** one class per agent that extends `BaseAgent` and provides `ask()` (`SmileAgent`, `InsightsAgent`,
+  `FeaturesAgent`, `BriefingAgent`). Dynamic instructions from the profile are rebuilt on every run.
+- **`/insights`:** two runs side by side. `InsightsAgent` reads Artificial Analysis (models, news; required).
+  `FeaturesAgent` reads Microsoft Learn (new Microsoft 365 features; optional, `features` stays empty if it is not
+  set up or fails). `insights.py` `sanitize()` keeps only links to each source's own hosts.
 - **`instructions.py`:** texts per position, answer style and service. The profile arrives as IDs only, so no free
   text ends up in the instructions.
 - **`catalog.py`:** the service catalog, one `ServiceSpec` per data source (ADR 0005).

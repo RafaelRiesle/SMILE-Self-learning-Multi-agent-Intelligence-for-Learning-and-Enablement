@@ -1,7 +1,8 @@
 """
 Home-Überblick einmal direkt im Agent erstellen – MIT LLM (kostet ein paar Cent), ohne Backend/Frontend.
 
-Zeigt, welche Artificial-Analysis-Tools der Agent aufgerufen hat und was dabei herauskommt.
+Zeigt, welche Artificial-Analysis-Tools der Agent aufgerufen hat und was dabei herauskommt. Ist Microsoft Learn
+eingerichtet, sucht ein zweiter Lauf neue Microsoft-365-Funktionen (noch ein LLM-Aufruf).
 
 In Docker:   docker compose exec agent python -m agent_service.check_insights
 Lokal:       uv run python -m agent_service.check_insights        (im Ordner agent/)
@@ -13,6 +14,7 @@ import sys
 
 from pydantic_ai.messages import ToolCallPart
 
+from .agents.features import FeaturesAgent
 from .agents.insights import INSIGHTS_PROMPT, InsightsAgent
 from .errors import model_error_message
 from .insights import sanitize
@@ -22,7 +24,8 @@ from .settings import get_settings
 
 async def main() -> int:
     settings = get_settings()
-    toolset = build_registry(settings).get('artificial_analysis')
+    registry = build_registry(settings)
+    toolset = registry.get('artificial_analysis')
     if toolset is None:
         print('✗ Artificial Analysis ist nicht eingerichtet (SMILE_MCP_ARTIFICIAL_ANALYSIS bzw. AA_MCP_URL leer).')
         return 1
@@ -50,7 +53,18 @@ async def main() -> int:
     aa_calls = [c for c in calls if not c.startswith('final_result')]
     print(f'Aufgerufene Artificial-Analysis-Tools: {", ".join(aa_calls) or "KEINE"}')
 
-    output = sanitize(result.output)
+    learn = registry.get('microsoft_learn')
+    if learn is None:
+        print('Microsoft Learn ist nicht eingerichtet (SMILE_MCP_MICROSOFT_LEARN leer) – keine Funktionen.')
+        features = None
+    else:
+        print('Suche neue Microsoft-365-Funktionen …')
+        async with learn:
+            features = await FeaturesAgent(settings.insights_model or settings.model).find(learn)
+        if features is None:
+            print('⚠ Microsoft Learn: Lauf fehlgeschlagen (Details im Log) – Funktionen bleiben leer.')
+
+    output = sanitize(result.output, features)
     print(json.dumps(output.model_dump(), indent=2, ensure_ascii=False))
 
     if not aa_calls:
