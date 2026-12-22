@@ -41,12 +41,15 @@ class ModelPick(BaseModel):
 
 class NewsItem(BaseModel):
     date: str | None = Field(default=None, description='Datum im Format JJJJ-MM-TT, nur wenn in den Daten vorhanden')
-    title: str = Field(description='Kurze Überschrift auf Deutsch, z. B. „DeepSeek V4 Pro neu bewertet“')
-    description: str = Field(description='1 Satz auf Deutsch: was ist neu und wobei schneidet es gut ab')
+    title: str = Field(
+        description='Kurze Überschrift auf Deutsch: was du jetzt besser machen kannst, '
+        'z. B. „Lange PDFs zuverlässiger zusammenfassen“ – kein Modellname, keine Rangliste'
+    )
+    description: str = Field(description='1 Satz auf Deutsch, Du-Form: welches Modell das kann und woran man es sieht')
     url: str | None = Field(default=None, description='Link bei Artificial Analysis, nur aus den Daten')
     try_prompt: str | None = Field(
         default=None,
-        description='Optional: eine Frage auf Deutsch, Du-Form, max. 200 Zeichen, mit der man das im Chat ausprobiert',
+        description='Eine Frage auf Deutsch, Du-Form, max. 200 Zeichen, mit der man das im Chat gleich ausprobiert',
     )
 
 

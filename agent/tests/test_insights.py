@@ -1,9 +1,14 @@
 """Home-Überblick: /insights nutzt das Artificial-Analysis-MCP und liefert ein bereinigtes Ergebnis."""
 
+import asyncio
+from collections.abc import Awaitable, Callable
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 from fastmcp import FastMCP
 from pydantic import ValidationError
+from pydantic_ai.mcp import MCPToolsetClient
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
@@ -12,6 +17,7 @@ from agent_service.agents.insights import InsightsAgent
 from agent_service.insights import FeatureItem, FeaturesDraft, InsightsDraft, InsightsResult, sanitize
 from agent_service.main import create_app
 from agent_service.mcp_registry import build_registry
+from agent_service.schemas import ServiceId
 from agent_service.settings import Settings, mcp_headers
 
 from .conftest import HEADERS, TOKEN
@@ -146,7 +152,17 @@ def failing_features_model(messages: list[ModelMessage], info: AgentInfo) -> Mod
     raise RuntimeError('Microsoft Learn antwortet nicht')
 
 
-def _post_insights(overrides: dict, features_model) -> dict:
+async def slow_features_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    await asyncio.sleep(5)
+    return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {'features': [LEARN_FEATURE]})])
+
+
+FeaturesModel = Callable[[list[ModelMessage], AgentInfo], ModelResponse | Awaitable[ModelResponse]]
+
+
+def _post_insights(
+    overrides: dict[ServiceId, MCPToolsetClient], features_model: FeaturesModel, features_timeout: float = 30.0
+) -> dict[str, Any]:  # Any: JSON answer of the endpoint
     """Call POST /insights with fake Artificial Analysis output and the given features model."""
     settings = Settings(agent_token=TOKEN)
     registry = build_registry(settings, overrides=overrides)
@@ -154,7 +170,7 @@ def _post_insights(overrides: dict, features_model) -> dict:
         settings,
         registry,
         insights_agent=InsightsAgent(FunctionModel(fake_insights_model)),
-        features_agent=FeaturesAgent(FunctionModel(features_model)),
+        features_agent=FeaturesAgent(FunctionModel(features_model), timeout=features_timeout),
     )
     with TestClient(app) as client:
         res = client.post('/insights', headers=HEADERS)
@@ -162,19 +178,19 @@ def _post_insights(overrides: dict, features_model) -> dict:
     return res.json()
 
 
-def test_insights_returns_features_from_microsoft_learn():
+def test_insights_returns_features_from_microsoft_learn() -> None:
     body = _post_insights({'artificial_analysis': aa, 'microsoft_learn': learn}, fake_features_model)
     assert body['features'] == [LEARN_FEATURE]
     assert body['models'][0]['model'] == 'DeepSeek V4 Pro'
 
 
-def test_insights_without_microsoft_learn_returns_models_and_no_features():
+def test_insights_without_microsoft_learn_returns_models_and_no_features() -> None:
     body = _post_insights({'artificial_analysis': aa}, fake_features_model)
     assert body['features'] == []
     assert body['models']
 
 
-def test_insights_keeps_models_when_features_run_fails():
+def test_insights_keeps_models_when_features_run_fails() -> None:
     body = _post_insights({'artificial_analysis': aa, 'microsoft_learn': learn}, failing_features_model)
     assert body['features'] == []
     assert body['models']
@@ -185,21 +201,28 @@ def _feature(**changes: object) -> FeatureItem:
     return FeatureItem.model_validate({**LEARN_FEATURE, **changes})
 
 
-def test_sanitize_keeps_only_learn_links_for_features():
+def test_sanitize_keeps_only_learn_links_for_features() -> None:
     features = FeaturesDraft(
         features=[
-            _feature(title='A'),
-            _feature(title='B', url='https://evil.example/x'),
-            _feature(title='C', url='http://learn.microsoft.com/x'),
-            _feature(title='D', url='https://artificialanalysis.ai/models'),
+            _feature(title='Learn'),
+            _feature(title='Artificial Analysis', url='https://artificialanalysis.ai/models'),
+            _feature(title='fremd', url='https://evil.example/x'),
         ]
     )
     result = sanitize(_draft_with([]), features)
-    assert [(f.title, f.url) for f in result.features][:1] == [('A', LEARN_FEATURE['url'])]
-    assert [f.url for f in result.features[1:]] == [None, None]
+    assert [(f.title, f.url) for f in result.features] == [
+        ('Learn', LEARN_FEATURE['url']),
+        ('Artificial Analysis', None),
+        ('fremd', None),
+    ]
 
 
-def test_sanitize_limits_features_to_three_and_drops_invalid_questions():
+def test_sanitize_drops_plain_http_learn_links_for_features() -> None:
+    features = FeaturesDraft(features=[_feature(url='http://learn.microsoft.com/x')])
+    assert sanitize(_draft_with([]), features).features[0].url is None
+
+
+def test_sanitize_limits_features_to_three_and_drops_invalid_questions() -> None:
     features = FeaturesDraft(
         features=[
             _feature(title='leer', try_prompt='  '),
@@ -209,3 +232,16 @@ def test_sanitize_limits_features_to_three_and_drops_invalid_questions():
     )
     result = sanitize(_draft_with([]), features)
     assert [f.title for f in result.features] == ['F0', 'F1', 'F2']
+
+
+def test_insights_keeps_models_when_features_run_is_too_slow() -> None:
+    body = _post_insights({'artificial_analysis': aa, 'microsoft_learn': learn}, slow_features_model, 0.2)
+    assert body['features'] == []
+    assert body['models']
+
+
+def test_news_schema_asks_for_benefit_titles_and_a_question() -> None:
+    news = InsightsDraft.model_json_schema()['$defs']['NewsItem']['properties']
+    assert 'besser' in news['title']['description']
+    assert 'neu bewertet' not in news['title']['description']
+    assert not news['try_prompt']['description'].startswith('Optional')

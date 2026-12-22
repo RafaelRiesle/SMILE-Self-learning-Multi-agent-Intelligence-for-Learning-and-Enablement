@@ -59,8 +59,12 @@ async def main() -> int:
         features = None
     else:
         print('Suche neue Microsoft-365-Funktionen …')
-        async with learn:
-            features = await FeaturesAgent(settings.insights_model or settings.model).find(learn)
+        try:
+            async with learn:
+                features = await FeaturesAgent(settings.insights_model or settings.model).find(learn)
+        except Exception as exc:  # noqa: BLE001 – Learn unreachable: still show the overview without features
+            print(f'  Technisch: {type(exc).__name__}: {exc}')
+            features = None
         if features is None:
             print('⚠ Microsoft Learn: Lauf fehlgeschlagen (Details im Log) – Funktionen bleiben leer.')
 

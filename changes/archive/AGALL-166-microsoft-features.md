@@ -38,12 +38,14 @@ AI news by what you can now do better, each with a try-it question.
 ## Decisions
 - **Products (user, 2026-12-22):** all six (`teams`, `outlook`, `word`, `excel`, `powerpoint`, `copilot`), but only
   new features with an AI connection.
-- **Two model runs, side by side (`asyncio.gather`):**
+- **Two model runs, side by side (the features run is an `asyncio` task next to the Artificial Analysis run):**
   - the existing `InsightsAgent` with Artificial Analysis gives models and news
   - a new `FeaturesAgent` with Microsoft Learn gives features
   - why separate runs: if Microsoft Learn is not configured, or its run fails or times out, that run is logged and
     `features=[]`, while models and news still come (AC 3). With one shared run, a Learn error would break the whole
     overview.
+  - the features run has its own time limit (`FeaturesAgent(timeout=120 s)`, well below the backend's 300 s), after
+    which the overview comes without features. Added after review.
   - cost: one more model call per day.
 
 ## Contract changes (before → after)
@@ -89,6 +91,9 @@ AI news by what you can now do better, each with a try-it question.
   - `test_insights_returns_features_from_microsoft_learn`
   - `test_insights_without_microsoft_learn_returns_models_and_no_features` (AC 3)
   - `test_insights_keeps_models_when_features_run_fails` (AC 3)
+  - `test_insights_keeps_models_when_features_run_is_too_slow` (AC 3, added after review)
+  - `test_news_schema_asks_for_benefit_titles_and_a_question` (AC 2, added after review: the `NewsItem` field
+    descriptions the model sees match the instructions)
   - `test_sanitize_keeps_only_learn_links_for_features` (AC 4)
   - `test_sanitize_limits_features_to_three_and_drops_invalid_questions` (AC 1)
   - `tests/agents/test_features.py`: the agent sees only the Microsoft Learn tools
