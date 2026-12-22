@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BRIEFING, ME, WEEKLY_UPDATE, mockApi } from './mockApi';
+import { BRIEFING, LIVE_INSIGHTS_SAMPLE, ME, WEEKLY_UPDATE, mockApi } from './mockApi';
 
 /** Log in through the form and land on the Home page. */
 async function loginToHome(page) {
@@ -281,17 +281,17 @@ test('weekly update card pages through its slides with buttons and dots', async 
   await expect(dot(1)).toHaveAttribute('aria-current', 'true');
 
   await weeklyCard(page).getByRole('button', { name: 'Nächstes Wochenupdate' }).press('Enter');
-  await expect(slide(page).getByText('2 · Änderungen bei den KI-Modellen')).toBeVisible();
-  await expect(slide(page).getByText('Quelle: Artificial Analysis · Beispieldaten')).toBeVisible();
+  await expect(slide(page).getByText('2 · Neu in Microsoft 365')).toBeVisible();
+  await expect(slide(page).getByText('Quelle: Microsoft Learn · Beispieldaten')).toBeVisible();
   await expect(dot(2)).toHaveAttribute('aria-current', 'true');
   await expect(dot(1)).toHaveAttribute('aria-current', 'false');
 
   await dot(3).press('Enter');
-  await expect(slide(page).getByText('3 · Aktuelle KI-Erkenntnisse')).toBeVisible();
+  await expect(slide(page).getByText('3 · Neu bei KI-Modellen')).toBeVisible();
   await weeklyCard(page).getByRole('button', { name: 'Nächstes Wochenupdate' }).click();
   await expect(slide(page).getByText('1 · Dein Wochen-Update')).toBeVisible();
   await weeklyCard(page).getByRole('button', { name: 'Vorheriges Wochenupdate' }).click();
-  await expect(slide(page).getByText('3 · Aktuelle KI-Erkenntnisse')).toBeVisible();
+  await expect(slide(page).getByText('3 · Neu bei KI-Modellen')).toBeVisible();
 });
 
 test('weekly update slide has one chat button that opens the update and marks it read', async ({ page }) => {
@@ -308,25 +308,75 @@ test('weekly update slide has one chat button that opens the update and marks it
   expect(session.notifications[0].read).toBe(true);
 });
 
-test('model and insight entries link their source through "Mehr erfahren"', async ({ page }) => {
+const [LIVE_FEATURE] = LIVE_INSIGHTS_SAMPLE.features;
+const [LIVE_NEWS] = LIVE_INSIGHTS_SAMPLE.news;
+
+test('microsoft slide shows product, title, benefit and how to try each feature', async ({ page }) => {
   await mockApi(page);
+  await page.route('**/api/insights', (route) => route.fulfill({ json: LIVE_INSIGHTS_SAMPLE }));
   await loginToHome(page);
 
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
-  await expect(slide(page).getByRole('button')).toHaveCount(0);
-  const modelLinks = slide(page).getByRole('link', { name: /Mehr erfahren/ });
-  await expect(modelLinks).toHaveCount(3);
-  await expect(modelLinks.first()).toHaveAttribute('href', 'https://artificialanalysis.ai/models/claude-sonnet-5-5');
-  await expect(slide(page).getByRole('link', { name: /Claude Sonnet 5\.5/ })).toHaveCount(0);
+  await expect(slide(page).getByText('2 · Neu in Microsoft 365')).toBeVisible();
+  await expect(slide(page).getByText('Quelle: Microsoft Learn', { exact: true })).toBeVisible();
+  const entry = slide(page).getByTestId('weekly-entry').first();
+  await expect(entry.getByText('Teams', { exact: true })).toBeVisible();
+  await expect(entry.getByText(LIVE_FEATURE.title, { exact: true })).toBeVisible();
+  await expect(entry.getByText(LIVE_FEATURE.benefit, { exact: true })).toBeVisible();
+  await expect(entry.getByText(`So probierst du es aus: „${LIVE_FEATURE.tryPrompt}“`)).toBeVisible();
+  await expect(slide(page).getByTestId('weekly-entry')).toHaveCount(LIVE_INSIGHTS_SAMPLE.features.length);
+});
+
+test('trying a feature opens a new chat and sends its question once', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/insights', (route) => route.fulfill({ json: LIVE_INSIGHTS_SAMPLE }));
+  const sent = await routeChat(page);
+  await loginToHome(page);
+
+  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
+  await slide(page).getByTestId('weekly-entry').first().getByRole('button', { name: 'Im Chat ausprobieren' }).click();
+
+  await expect(page.getByText(HERO_ANSWER.text)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/chat/verlauf/${HERO_ANSWER.conversationId}$`));
+  expect(sent).toEqual([LIVE_FEATURE.tryPrompt]);
+});
+
+test('trying an ai insight opens a new chat and sends its question once', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/insights', (route) => route.fulfill({ json: LIVE_INSIGHTS_SAMPLE }));
+  const sent = await routeChat(page);
+  await loginToHome(page);
+
+  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
+  await slide(page).getByRole('button', { name: 'Im Chat ausprobieren' }).click();
+
+  await expect(page.getByText(HERO_ANSWER.text)).toBeVisible();
+  expect(sent).toEqual([LIVE_NEWS.tryPrompt]);
+});
+
+test('an entry without a question links its source through "Mehr erfahren"', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/insights', (route) => route.fulfill({ json: LIVE_INSIGHTS }));
+  await loginToHome(page);
 
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
   await expect(slide(page).getByRole('button')).toHaveCount(0);
-  const entries = slide(page).getByRole('link');
-  await expect(entries).toHaveCount(3);
-  for (const entry of await entries.all()) {
-    await expect(entry).toHaveAccessibleName(/Mehr erfahren/);
-    await expect(entry).toHaveAttribute('target', '_blank');
-  }
+  const link = slide(page).getByRole('link', { name: /Mehr erfahren/ });
+  await expect(link).toHaveAttribute('href', 'https://example.com/n');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(slide(page).getByText(/So probierst du es aus/)).toHaveCount(0);
+});
+
+test('ai slide is called "Neu bei KI-Modellen" and shows no model list any more', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/insights', (route) => route.fulfill({ json: LIVE_INSIGHTS }));
+  await loginToHome(page);
+
+  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
+  await expect(slide(page).getByText('3 · Neu bei KI-Modellen')).toBeVisible();
+  await expect(weeklyCard(page).getByText('Live-Modell Text')).toHaveCount(0);
+  await expect(weeklyCard(page).getByText('E-Mails & Texte')).toHaveCount(0);
+  await expect(weeklyCard(page).getByText(/Änderungen bei den KI-Modellen/)).toHaveCount(0);
 });
 
 test('all weekly slides share one background and the card keeps its height', async ({ page }) => {
@@ -362,15 +412,13 @@ test('every weekly entry shows a label, a title and its benefit', async ({ page 
   await expect(entry(0).getByText(WEEKLY_UPDATE.items[0].text)).toBeVisible();
 
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
-  await expect(entry(0).getByText('E-Mails & Texte', { exact: true })).toBeVisible();
-  await expect(entry(0).getByText('Claude Sonnet 5.5', { exact: true })).toBeVisible();
-  await expect(
-    entry(0).getByText('Ausprobieren für Formulierungen, Tonalität und das Überarbeiten von Texten.'),
-  ).toBeVisible();
+  await expect(entry(0).getByText('Teams', { exact: true })).toBeVisible();
+  await expect(entry(0).getByText('Copilot fasst lange Chats zusammen', { exact: true })).toBeVisible();
+  await expect(entry(0).getByText('Nach dem Urlaub weißt du in einer Minute, was besprochen wurde.')).toBeVisible();
 
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
-  await expect(entry(0).getByText('27. NOV.', { exact: true })).toBeVisible();
-  await expect(entry(0).getByText('Quasar 1.2 neu bewertet', { exact: true })).toBeVisible();
+  await expect(entry(0).getByText('15. Dez.', { exact: true })).toBeVisible();
+  await expect(entry(0).getByText('Lange PDFs zuverlässiger zusammenfassen', { exact: true })).toBeVisible();
 });
 
 test('weekly update without an update points to the update day and shows sample data', async ({ page }) => {
@@ -381,33 +429,24 @@ test('weekly update without an update points to the update day and shows sample 
   await expect(slide(page).getByText(/^Noch kein Wochen-Update\. Es kommt an deinem Update-Tag/)).toBeVisible();
   await expect(slide(page).getByText(/Beispieldaten/)).toHaveCount(0);
 
+  // features is empty in the default mock, so the Microsoft slide shows its samples (AGALL-167).
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
-  await expect(slide(page).getByText('Quelle: Artificial Analysis · Beispieldaten')).toBeVisible();
-  await expect(slide(page).getByText('Claude Sonnet 5.5')).toBeVisible();
-  await expect(
-    slide(page).getByText('Ausprobieren für Formulierungen, Tonalität und das Überarbeiten von Texten.'),
-  ).toBeVisible();
+  await expect(slide(page).getByText('Quelle: Microsoft Learn · Beispieldaten')).toBeVisible();
+  await expect(slide(page).getByText('Copilot fasst lange Chats zusammen')).toBeVisible();
+  await expect(slide(page).getByRole('button', { name: 'Im Chat ausprobieren' })).toHaveCount(3);
 });
 
-test('weekly update shows live models and insights from artificial analysis', async ({ page }) => {
+test('weekly update shows live insights from artificial analysis', async ({ page }) => {
   await mockApi(page);
-  await page.route('**/api/insights', (route) => route.fulfill({ json: LIVE_INSIGHTS }));
+  await page.route('**/api/insights', (route) => route.fulfill({ json: LIVE_INSIGHTS_SAMPLE }));
   await loginToHome(page);
 
   await expect(weeklyCard(page).getByText(/^KW \d+$/)).toBeVisible();
-  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
-  await expect(slide(page).getByText('E-Mails & Texte')).toBeVisible();
-  await expect(slide(page).getByText('Live-Modell Text')).toBeVisible();
-  await expect(slide(page).getByText('Für Texte.')).toBeVisible();
-  await expect(slide(page).getByText('Quelle: Artificial Analysis', { exact: true })).toBeVisible();
-
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
-  await expect(slide(page).getByText('Live-Erkenntnis')).toBeVisible();
-  await expect(slide(page).getByText('15. Dez.', { exact: true })).toBeVisible();
-  await expect(slide(page).getByRole('link', { name: /Mehr erfahren/ })).toHaveAttribute(
-    'href',
-    'https://example.com/n',
-  );
+  await expect(slide(page).getByText('Quelle: Artificial Analysis', { exact: true })).toBeVisible();
+  await expect(slide(page).getByText(LIVE_NEWS.title)).toBeVisible();
+  await expect(slide(page).getByText('20. Dez.', { exact: true })).toBeVisible();
+  await expect(slide(page).getByText(`So probierst du es aus: „${LIVE_NEWS.tryPrompt}“`)).toBeVisible();
 });
 
 test('weekly update with two equal points shows both without a key warning', async ({ page }) => {
