@@ -21,9 +21,12 @@ agent ticket (AGALL-166) and the frontend ticket (AGALL-167) can start in parall
     the existing models
   - `NewsItem`: + `try_prompt: str | None = None` (a question to try it in the chat, German, "du", at most 200 chars)
   - `InsightsResult`: + `features: list[FeatureItem] = []`
-  - `sanitize()`:
-    - always returns `features=[]` for now. There is no Microsoft source yet, so anything the model put there would
-      be made up. AGALL-166 replaces this with the real source and its link check (`learn.microsoft.com`).
+  - new `InsightsDraft(models, news)`: the model's output type (`InsightsAgent`). It has no `features`, so the model
+    is not asked for them; `InsightsResult` extends it. Added after review: a required feature field in the model's
+    output could make the daily run retry or fail.
+  - `sanitize(draft: InsightsDraft) -> InsightsResult`:
+    - returns `features=[]` for now. There is no Microsoft source yet, so anything the model put there would be made
+      up. AGALL-166 adds the source and its link check (`learn.microsoft.com`).
     - drops a `try_prompt` that is empty or longer than 200 characters.
 - backend `schemas.py`:
   - new `FeatureProduct` alias (same literal)
@@ -45,13 +48,13 @@ agent ticket (AGALL-166) and the frontend ticket (AGALL-167) can start in parall
 - No DB migration. `insights_snapshots.data` is JSONB, and old rows simply have no `features` key.
 - Order: none. `features` is optional on every side, so agent, backend and frontend can deploy in any order. An old
   agent answers without `features`, and the backend stores `[]`.
-- Risk: the model invents Microsoft features before there is a source. This is covered by `sanitize()` returning
-  `features=[]` and by a test.
+- Risk: the model invents Microsoft features before there is a source. This is covered by leaving `features` out
+  of the model's output schema, so `/insights` always returns `features=[]`, and by a test.
 - Security: no new endpoint, no new data, only public content. Links are still checked by host in the agent.
 
 ## Technical checks
 - Agent:
-  - `test_sanitize_drops_features_until_a_source_exists`
+  - `test_model_is_not_asked_for_features_until_a_source_exists`
   - `test_sanitize_keeps_short_try_prompt_and_drops_long_one`
 - Backend:
   - `test_refresh_stores_and_returns_features`

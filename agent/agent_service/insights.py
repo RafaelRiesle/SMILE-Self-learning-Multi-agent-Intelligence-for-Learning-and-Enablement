@@ -2,8 +2,9 @@
 Home-Überblick aus Artificial Analysis („Welches Modell für welche Aufgabe?" + „Aktuelle KI-Erkenntnisse").
 
 Der InsightsAgent (agents/insights.py) liest über das Artificial-Analysis-MCP die aktuellen Daten und liefert ein fest
-definiertes Ergebnis (InsightsResult). So hängt SMILE nicht von den genauen Tool-Namen oder dem
-Antwortformat des MCP-Servers ab. Das Backend ruft das höchstens einmal pro Tag auf und speichert es.
+definiertes Ergebnis (InsightsDraft), das sanitize() zu InsightsResult bereinigt. So hängt SMILE nicht von den genauen
+Tool-Namen oder dem Antwortformat des MCP-Servers ab. Das Backend ruft das höchstens einmal pro Tag ab
+und speichert es.
 """
 
 from datetime import date
@@ -15,6 +16,10 @@ from pydantic import BaseModel, Field
 UseCase = Literal['texts', 'planning', 'documents']
 FeatureProduct = Literal['teams', 'outlook', 'word', 'excel', 'powerpoint', 'copilot']
 TRY_PROMPT_MAX = 200  # same limit as InsightsFeature/InsightsNews.try_prompt in backend/app/schemas.py
+
+
+# ModelPick, NewsItem and InsightsDraft are the model's output schema: a class docstring would become part of the
+# schema the model sees, so they deliberately have none and describe themselves through German field descriptions.
 
 
 class ModelPick(BaseModel):
@@ -44,6 +49,8 @@ class NewsItem(BaseModel):
 
 
 class FeatureItem(BaseModel):
+    """Hold one new Microsoft 365 feature with a question to try it in the chat."""
+
     product: FeatureProduct = Field(description='Microsoft-365-Produkt der Funktion')
     title: str = Field(description='Kurze Überschrift auf Deutsch: was ist neu')
     benefit: str = Field(description='1 Satz auf Deutsch, Du-Form: was bringt dir das im Arbeitsalltag')
@@ -51,13 +58,17 @@ class FeatureItem(BaseModel):
     url: str | None = Field(default=None, description='Link zur Microsoft-Dokumentation, nur aus den Daten')
 
 
-class InsightsResult(BaseModel):
+class InsightsDraft(BaseModel):
     models: list[ModelPick] = Field(description='Genau ein Modell je Einsatzzweck (texts, planning, documents)')
     news: list[NewsItem] = Field(description='Die bis zu 3 neuesten bzw. zuletzt bewerteten Modelle')
-    features: list[FeatureItem] = Field(
-        default_factory=list,
-        description='Neue Funktionen aus Microsoft 365 – nur aus Microsoft-Daten, sonst leer lassen',
-    )
+
+
+class InsightsResult(InsightsDraft):
+    """Return the cleaned overview that POST /insights sends to the backend."""
+
+    # Not part of the model's output schema: there is no Microsoft source yet (AGALL-166 adds it), so the model is
+    # not asked for features it could only make up.
+    features: list[FeatureItem] = Field(default_factory=list)
 
 
 ALLOWED_LINK_HOSTS = {'artificialanalysis.ai', 'www.artificialanalysis.ai'}
@@ -84,7 +95,7 @@ def _safe_try_prompt(value: str | None) -> str | None:
     return text if text and len(text) <= TRY_PROMPT_MAX else None
 
 
-def sanitize(result: InsightsResult) -> InsightsResult:
+def sanitize(result: InsightsDraft) -> InsightsResult:
     """Keep one model per use case, at most 3 news items, safe links, valid dates and short try-it prompts."""
     picks: dict[str, ModelPick] = {}
     for pick in result.models:
@@ -96,5 +107,4 @@ def sanitize(result: InsightsResult) -> InsightsResult:
         for n in result.news[:3]
     ]
     order = ['texts', 'planning', 'documents']
-    # AGALL-165: no Microsoft source yet, so any feature would be made up; AGALL-166 brings the source and link check.
-    return InsightsResult(models=[picks[u] for u in order if u in picks], news=news, features=[])
+    return InsightsResult(models=[picks[u] for u in order if u in picks], news=news)

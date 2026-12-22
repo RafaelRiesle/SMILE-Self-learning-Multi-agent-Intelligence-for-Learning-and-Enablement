@@ -6,7 +6,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, Tool
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_service.agents.insights import InsightsAgent
-from agent_service.insights import InsightsResult, sanitize
+from agent_service.insights import InsightsDraft, sanitize
 from agent_service.main import create_app
 from agent_service.mcp_registry import build_registry
 from agent_service.settings import Settings, mcp_headers
@@ -76,21 +76,28 @@ def test_api_key_header():
     assert build_registry(settings).get('artificial_analysis') is not None
 
 
-def _result_with(features: list[dict], news: list[dict]) -> InsightsResult:
-    """Build an InsightsResult with one model and the given features and news."""
+def _draft_with(news: list[dict]) -> InsightsDraft:
+    """Build a model draft with one model pick and the given news."""
     model = {'use_case': 'texts', 'model': 'M', 'description': 'D.'}
-    return InsightsResult.model_validate({'models': [model], 'news': news, 'features': features})
+    return InsightsDraft.model_validate({'models': [model], 'news': news})
 
 
-def test_sanitize_drops_features_until_a_source_exists():
-    feature = {
-        'product': 'teams',
-        'title': 'Copilot fasst Chats zusammen',
-        'benefit': 'Spart das Nachlesen.',
-        'try_prompt': 'Wie fasse ich einen Teams-Chat zusammen?',
-        'url': 'https://learn.microsoft.com/x',
-    }
-    assert sanitize(_result_with([feature], [])).features == []
+def test_model_is_not_asked_for_features_until_a_source_exists():
+    seen: list[dict] = []
+
+    def capture(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        seen.append(info.output_tools[0].parameters_json_schema)
+        output = {'models': [{'use_case': 'texts', 'model': 'M', 'description': 'D.'}], 'news': []}
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
+
+    settings = Settings(agent_token=TOKEN)
+    registry = build_registry(settings, overrides={'artificial_analysis': aa})
+    insights_agent = InsightsAgent(FunctionModel(capture))
+    with TestClient(create_app(settings, registry, insights_agent=insights_agent)) as client:
+        res = client.post('/insights', headers=HEADERS)
+    assert res.status_code == 200, res.text
+    assert res.json()['features'] == []
+    assert 'features' not in seen[0]['properties']
 
 
 def test_sanitize_keeps_short_try_prompt_and_drops_long_one():
@@ -99,5 +106,5 @@ def test_sanitize_keeps_short_try_prompt_and_drops_long_one():
         {'title': 'B', 'description': 'b.', 'try_prompt': 'x' * 201},
         {'title': 'C', 'description': 'c.', 'try_prompt': '   '},
     ]
-    prompts = [n.try_prompt for n in sanitize(_result_with([], news)).news]
+    prompts = [n.try_prompt for n in sanitize(_draft_with(news)).news]
     assert prompts == ['Fass mir dieses PDF zusammen.', None, None]
