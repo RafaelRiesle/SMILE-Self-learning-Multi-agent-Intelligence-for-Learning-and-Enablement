@@ -20,7 +20,7 @@ agent ticket (AGALL-166) and the frontend ticket (AGALL-167) can start in parall
   - new `FeatureItem(product, title, benefit, try_prompt, url: str | None)`, with German field descriptions like
     the existing models
   - `NewsItem`: + `try_prompt: str | None = None` (a question to try it in the chat, German, "du", at most 200 chars)
-  - `InsightsResult`: + `features: list[FeatureItem] = []`
+  - `InsightsResult`: + `features: list[FeatureItem] = Field(default_factory=list, max_length=3)`
   - new `InsightsDraft(models, news)`: the model's output type (`InsightsAgent`). It has no `features`, so the model
     is not asked for them; `InsightsResult` extends it. Added after review: a required feature field in the model's
     output could make the daily run retry or fail.
@@ -32,10 +32,11 @@ agent ticket (AGALL-166) and the frontend ticket (AGALL-167) can start in parall
   - new `FeatureProduct` alias (same literal)
   - new `InsightsFeature(product, title, benefit, try_prompt: str = Field(max_length=200), url: str | None)`
   - `InsightsNews`: + `try_prompt: str | None = Field(default=None, max_length=200)`
-  - `InsightsResponse`: + `features: list[InsightsFeature] = []`
+  - `InsightsResponse`: + `features: list[InsightsFeature] = Field(default_factory=list, max_length=3)`
+    (`maxItems: 3` in `openapi.json`, AC 1)
 - backend `insights.py`: the snapshot stores `features` next to `models` and `news`.
-- backend `routers/insights.py`: returns `features=snapshot.data.get('features', [])`. An older snapshot without the
-  key gives `[]`.
+- backend `routers/insights.py`: returns `features=snapshot.data.get('features', [])[:3]`. An older snapshot without
+  the key gives `[]`; a stored snapshot with more than 3 cannot break the answer.
 - Counterparts to update:
   - `openapi.json`, regenerated with `uv run python -m scripts.export_openapi`
   - FakeAgent in `backend/tests/conftest.py`: answers with one feature and one news `try_prompt`
@@ -59,6 +60,8 @@ agent ticket (AGALL-166) and the frontend ticket (AGALL-167) can start in parall
 - Backend:
   - `test_refresh_stores_and_returns_features`
   - `test_old_snapshot_without_features_returns_empty_list`
+  - `test_stored_snapshot_with_more_than_three_features_returns_three`, `test_openapi_documents_at_most_three_features`,
+    agent `test_insights_result_allows_at_most_three_features` (added after review: AC 1 limit)
   - `test_every_backend_alias_has_a_mapping`: the new `FeatureProduct` alias is mapped to the agent's literal; its
     frontend labels follow in AGALL-167
   - contracts: `test_fake_agent_insights_match_insights_result`, `test_backend_reads_only_agent_contract_keys` (now

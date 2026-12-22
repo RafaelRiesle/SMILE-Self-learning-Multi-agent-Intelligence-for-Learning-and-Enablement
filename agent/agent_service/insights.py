@@ -68,7 +68,7 @@ class InsightsResult(InsightsDraft):
 
     # Not part of the model's output schema: there is no Microsoft source yet (AGALL-166 adds it), so the model is
     # not asked for features it could only make up.
-    features: list[FeatureItem] = Field(default_factory=list)
+    features: list[FeatureItem] = Field(default_factory=list, max_length=3)
 
 
 ALLOWED_LINK_HOSTS = {'artificialanalysis.ai', 'www.artificialanalysis.ai'}

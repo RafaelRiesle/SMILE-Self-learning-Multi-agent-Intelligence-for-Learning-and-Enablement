@@ -651,6 +651,7 @@
             "items": {
               "$ref": "#/components/schemas/InsightsFeature"
             },
+            "maxItems": 3,
             "title": "Features",
             "type": "array"
           },

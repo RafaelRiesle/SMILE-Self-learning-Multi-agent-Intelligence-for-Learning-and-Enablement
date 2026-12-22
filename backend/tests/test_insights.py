@@ -96,3 +96,23 @@ def test_old_snapshot_without_features_returns_empty_list(client):
     assert body['status'] in {'ok', 'refreshing'}
     assert body['features'] == []
     assert body['models'][0]['model'] == 'M'
+
+
+def test_stored_snapshot_with_more_than_three_features_returns_three(client):
+    register(client)
+    feature = {'product': 'teams', 'title': 'T', 'benefit': 'B.', 'try_prompt': 'Wie?', 'url': None}
+    data = {
+        'models': [{'use_case': 'texts', 'model': 'M', 'description': 'D.'}],
+        'news': [],
+        'features': [{**feature, 'title': f'T{i}'} for i in range(4)],
+    }
+    execute(client.app.state.settings, insert(InsightsSnapshot).values(data=data))
+
+    res = client.get('/api/insights')
+    assert res.status_code == 200, res.text
+    assert [f['title'] for f in res.json()['features']] == ['T0', 'T1', 'T2']
+
+
+def test_openapi_documents_at_most_three_features(client):
+    schema = client.app.openapi()['components']['schemas']['InsightsResponse']
+    assert schema['properties']['features']['maxItems'] == 3

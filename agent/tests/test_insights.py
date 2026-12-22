@@ -1,12 +1,14 @@
 """Home-Überblick: /insights nutzt das Artificial-Analysis-MCP und liefert ein bereinigtes Ergebnis."""
 
+import pytest
 from fastapi.testclient import TestClient
 from fastmcp import FastMCP
+from pydantic import ValidationError
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_service.agents.insights import InsightsAgent
-from agent_service.insights import InsightsDraft, sanitize
+from agent_service.insights import FeatureItem, InsightsDraft, InsightsResult, sanitize
 from agent_service.main import create_app
 from agent_service.mcp_registry import build_registry
 from agent_service.settings import Settings, mcp_headers
@@ -108,3 +110,9 @@ def test_sanitize_keeps_short_try_prompt_and_drops_long_one():
     ]
     prompts = [n.try_prompt for n in sanitize(_draft_with(news)).news]
     assert prompts == ['Fass mir dieses PDF zusammen.', None, None]
+
+
+def test_insights_result_allows_at_most_three_features():
+    feature = {'product': 'teams', 'title': 'T', 'benefit': 'B.', 'try_prompt': 'Wie?'}
+    with pytest.raises(ValidationError):
+        InsightsResult(models=[], news=[], features=[FeatureItem(**feature)] * 4)

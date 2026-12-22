@@ -367,7 +367,7 @@ class InsightsResponse(CamelModel):
     as_of: datetime | None = None
     models: list[InsightsModel] = Field(default_factory=list)
     news: list[InsightsNews] = Field(default_factory=list)
-    features: list[InsightsFeature] = Field(default_factory=list)
+    features: list[InsightsFeature] = Field(default_factory=list, max_length=3)
     message: str | None = None
 
 
