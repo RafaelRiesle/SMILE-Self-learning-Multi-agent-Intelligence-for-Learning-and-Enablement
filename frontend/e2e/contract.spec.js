@@ -14,6 +14,7 @@ import {
   ADMIN_USER,
   BRIEFING,
   INVITATION,
+  LIVE_INSIGHTS_SAMPLE,
   ME,
   MOCK_ROUTES,
   RATE_LIMITED_EMAIL,
@@ -349,4 +350,11 @@ test('mock marks only known notifications read, like the backend (AGALL-141)', (
   expect(list.handle({ session })[1].unreadCount).toBe(1);
   expect(read.handle({ session, path: `/api/notifications/${WEEKLY_UPDATE.id}/read` })).toEqual([204]);
   expect(list.handle({ session })[1].unreadCount).toBe(0);
+});
+
+test('live insights sample with features and try-it prompts matches GET /api/insights (AGALL-165)', () => {
+  const validate = answerValidator('GET', '/api/insights', '200');
+  expect(validate(LIVE_INSIGHTS_SAMPLE), JSON.stringify(validate.errors)).toBe(true);
+  expect(LIVE_INSIGHTS_SAMPLE.features.length).toBeGreaterThan(0);
+  expect(LIVE_INSIGHTS_SAMPLE.news.some((n) => n.tryPrompt)).toBe(true);
 });

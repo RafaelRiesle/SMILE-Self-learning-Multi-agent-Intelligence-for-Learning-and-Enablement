@@ -471,6 +471,55 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "InsightsFeature": {
+        "description": "Hold one new Microsoft 365 feature with a question to try it in the chat (AGALL-165).",
+        "properties": {
+          "benefit": {
+            "title": "Benefit",
+            "type": "string"
+          },
+          "product": {
+            "enum": [
+              "teams",
+              "outlook",
+              "word",
+              "excel",
+              "powerpoint",
+              "copilot"
+            ],
+            "title": "Product",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tryPrompt": {
+            "maxLength": 200,
+            "title": "Tryprompt",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "product",
+          "title",
+          "benefit",
+          "tryPrompt"
+        ],
+        "title": "InsightsFeature",
+        "type": "object"
+      },
       "InsightsModel": {
         "properties": {
           "creator": {
@@ -553,6 +602,18 @@
             "title": "Title",
             "type": "string"
           },
+          "tryPrompt": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tryprompt"
+          },
           "url": {
             "anyOf": [
               {
@@ -585,6 +646,14 @@
               }
             ],
             "title": "Asof"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/InsightsFeature"
+            },
+            "maxItems": 3,
+            "title": "Features",
+            "type": "array"
           },
           "message": {
             "anyOf": [

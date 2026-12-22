@@ -240,7 +240,52 @@ function updateAdminUser(body) {
   return [200, user];
 }
 
-const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [], news: [] };
+const INSIGHTS = { status: 'unavailable', asOf: null, message: null, models: [], news: [], features: [] };
+
+/**
+ * A stored overview with Microsoft 365 features and try-it prompts (AGALL-165), for tests that route GET /api/insights
+ * to it. The default answer above stays empty, so Home shows its sample data.
+ */
+export const LIVE_INSIGHTS_SAMPLE = {
+  status: 'ok',
+  asOf: '2026-12-21T06:00:00Z',
+  message: null,
+  models: [
+    {
+      useCase: 'texts',
+      model: 'Live-Modell Text',
+      creator: 'Anbieter A',
+      highlight: null,
+      description: 'Für Texte.',
+      url: 'https://artificialanalysis.ai/models/live-modell-text',
+    },
+  ],
+  news: [
+    {
+      date: '2026-12-20',
+      title: 'Lange Dokumente zuverlässiger zusammenfassen',
+      description: 'Neue Modelle verlieren bei langen PDFs kaum noch Details.',
+      url: 'https://artificialanalysis.ai/models',
+      tryPrompt: 'Fass mir ein langes PDF in fünf Punkten zusammen.',
+    },
+  ],
+  features: [
+    {
+      product: 'teams',
+      title: 'Copilot fasst lange Chats zusammen',
+      benefit: 'Spart dir das Nachlesen nach dem Urlaub.',
+      tryPrompt: 'Wie lasse ich mir einen langen Teams-Chat zusammenfassen?',
+      url: 'https://learn.microsoft.com/microsoft-365-copilot/',
+    },
+    {
+      product: 'outlook',
+      title: 'Antwortentwürfe im eigenen Schreibstil',
+      benefit: 'Copilot übernimmt Ton und Anrede aus deinen Mails.',
+      tryPrompt: 'Wie schreibe ich mit Copilot eine Antwort in meinem Stil?',
+      url: null,
+    },
+  ],
+};
 
 /** The service list as GET /api/services returns it: work data sources are granted only if an admin granted them. */
 const servicesOf = (session) =>

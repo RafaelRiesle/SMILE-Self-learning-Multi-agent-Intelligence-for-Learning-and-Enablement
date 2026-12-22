@@ -150,9 +150,11 @@ export const deleteAdminUser = (id) => request(`/admin/users/${encodeURIComponen
 /* ---------- Home: Überblick aus Artificial Analysis ---------- */
 
 /**
- * @returns {Promise<{ status: 'live'|'refreshing'|'unavailable', asOf: ?string, message: ?string,
+ * @returns {Promise<{ status: 'ok'|'refreshing'|'unavailable', asOf: ?string, message: ?string,
  *   models: Array<{ useCase: 'texts'|'planning'|'documents', model, creator, highlight, description, url }>,
- *   news: Array<{ date: ?string, title, description, url }> }>}
+ *   news: Array<{ date: ?string, title, description, url, tryPrompt: ?string }>,
+ *   features: Array<{ product: 'teams'|'outlook'|'word'|'excel'|'powerpoint'|'copilot', title, benefit, tryPrompt,
+ *     url: ?string }> }>}
  */
 export const getInsights = () => request('/insights');
 

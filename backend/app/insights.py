@@ -70,7 +70,12 @@ class InsightsService:
                 )
                 return
             async with self._sessionmaker() as db:
-                db.add(InsightsSnapshot(data={'models': data.get('models', []), 'news': data.get('news', [])}))
+                snapshot = {
+                    'models': data.get('models', []),
+                    'news': data.get('news', []),
+                    'features': data.get('features', []),
+                }
+                db.add(InsightsSnapshot(data=snapshot))
                 await db.commit()
         except AgentError as exc:
             self._fail(exc.message)

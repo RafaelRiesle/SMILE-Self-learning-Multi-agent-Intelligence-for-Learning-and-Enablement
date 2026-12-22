@@ -331,6 +331,7 @@ class AccountDeleteRequest(CamelModel):
 # --- Home-Überblick (Artificial Analysis) ------------------------------------------------------
 
 UseCase = Literal['texts', 'planning', 'documents']
+FeatureProduct = Literal['teams', 'outlook', 'word', 'excel', 'powerpoint', 'copilot']  # as in agent insights.py
 
 
 class InsightsModel(CamelModel):
@@ -347,6 +348,17 @@ class InsightsNews(CamelModel):
     title: str
     description: str
     url: str | None = None
+    try_prompt: str | None = Field(default=None, max_length=200)  # Frage zum Ausprobieren im Chat (AGALL-165)
+
+
+class InsightsFeature(CamelModel):
+    """Hold one new Microsoft 365 feature with a question to try it in the chat (AGALL-165)."""
+
+    product: FeatureProduct
+    title: str
+    benefit: str
+    try_prompt: str = Field(max_length=200)
+    url: str | None = None
 
 
 class InsightsResponse(CamelModel):
@@ -355,6 +367,7 @@ class InsightsResponse(CamelModel):
     as_of: datetime | None = None
     models: list[InsightsModel] = Field(default_factory=list)
     news: list[InsightsNews] = Field(default_factory=list)
+    features: list[InsightsFeature] = Field(default_factory=list, max_length=3)
     message: str | None = None
 
 
