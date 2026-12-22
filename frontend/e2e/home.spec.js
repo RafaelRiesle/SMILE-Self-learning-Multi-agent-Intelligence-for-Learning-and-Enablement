@@ -418,6 +418,18 @@ test('asking in the hero opens a new chat and sends the question once', async ({
   expect(sent).toEqual(['Wie schreibe ich einen guten Prompt?']);
 });
 
+test('pressing Enter in the hero field sends the question too', async ({ page }) => {
+  await mockApi(page);
+  const sent = await routeChat(page);
+  await loginToHome(page);
+
+  await hero(page).getByLabel('Frage an SMILE').fill('Was ist ein Rollen-Prompt?');
+  await hero(page).getByLabel('Frage an SMILE').press('Enter');
+
+  await expect(page.getByText(HERO_ANSWER.text)).toBeVisible();
+  expect(sent).toEqual(['Was ist ein Rollen-Prompt?']);
+});
+
 test('asking with an empty field opens an empty chat without sending', async ({ page }) => {
   await mockApi(page);
   const sent = await routeChat(page);

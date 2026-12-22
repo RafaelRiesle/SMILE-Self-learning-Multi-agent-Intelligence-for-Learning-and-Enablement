@@ -15,7 +15,7 @@
   width: 192px;
   height: 192px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.1);
+  background: color-mix(in srgb, var(--color-on-akzent) 10%, transparent);
 }
 
 .circleBottom {
@@ -35,7 +35,7 @@
 
 .subtitle {
   margin-top: var(--space-4);
-  color: rgb(255 255 255 / 0.75);
+  color: color-mix(in srgb, var(--color-on-akzent) 75%, transparent);
 }
 
 /* Field and button sit in one white bar; the bar shows the focus because the field has no outline of its own. */
@@ -101,15 +101,15 @@
 .suggestion {
   min-height: 44px;
   padding: 0 var(--space-16);
-  border: 1px solid rgb(255 255 255 / 0.2);
+  border: 1px solid color-mix(in srgb, var(--color-on-akzent) 20%, transparent);
   border-radius: var(--radius-6);
-  background: rgb(255 255 255 / 0.1);
+  background: color-mix(in srgb, var(--color-on-akzent) 10%, transparent);
   color: var(--color-on-akzent);
   transition: background-color 0.15s ease-out;
 }
 
 .suggestion:hover {
-  background: rgb(255 255 255 / 0.15);
+  background: color-mix(in srgb, var(--color-on-akzent) 15%, transparent);
 }
 
 .resume {
