@@ -16,10 +16,12 @@ from pydantic import BaseModel, Field
 UseCase = Literal['texts', 'planning', 'documents']
 FeatureProduct = Literal['teams', 'outlook', 'word', 'excel', 'powerpoint', 'copilot']
 TRY_PROMPT_MAX = 200  # same limit as InsightsFeature/InsightsNews.try_prompt in backend/app/schemas.py
+MAX_FEATURES = 3  # same limit as InsightsResponse.features in backend/app/schemas.py
 
 
-# ModelPick, NewsItem and InsightsDraft are the model's output schema: a class docstring would become part of the
-# schema the model sees, so they deliberately have none and describe themselves through German field descriptions.
+# ModelPick, NewsItem, FeatureItem, InsightsDraft and FeaturesDraft are the models' output schemas: a class docstring
+# would become part of the schema the model sees, so they deliberately have none and describe themselves through
+# German field descriptions.
 
 
 class ModelPick(BaseModel):
@@ -39,23 +41,24 @@ class ModelPick(BaseModel):
 
 class NewsItem(BaseModel):
     date: str | None = Field(default=None, description='Datum im Format JJJJ-MM-TT, nur wenn in den Daten vorhanden')
-    title: str = Field(description='Kurze Überschrift auf Deutsch, z. B. „DeepSeek V4 Pro neu bewertet“')
-    description: str = Field(description='1 Satz auf Deutsch: was ist neu und wobei schneidet es gut ab')
+    title: str = Field(
+        description='Kurze Überschrift auf Deutsch: was du jetzt besser machen kannst, '
+        'z. B. „Lange PDFs zuverlässiger zusammenfassen“ – kein Modellname, keine Rangliste'
+    )
+    description: str = Field(description='1 Satz auf Deutsch, Du-Form: welches Modell das kann und woran man es sieht')
     url: str | None = Field(default=None, description='Link bei Artificial Analysis, nur aus den Daten')
     try_prompt: str | None = Field(
         default=None,
-        description='Optional: eine Frage auf Deutsch, Du-Form, max. 200 Zeichen, mit der man das im Chat ausprobiert',
+        description='Eine Frage auf Deutsch, Du-Form, max. 200 Zeichen, mit der man das im Chat gleich ausprobiert',
     )
 
 
 class FeatureItem(BaseModel):
-    """Hold one new Microsoft 365 feature with a question to try it in the chat."""
-
     product: FeatureProduct = Field(description='Microsoft-365-Produkt der Funktion')
     title: str = Field(description='Kurze Überschrift auf Deutsch: was ist neu')
     benefit: str = Field(description='1 Satz auf Deutsch, Du-Form: was bringt dir das im Arbeitsalltag')
     try_prompt: str = Field(description='Eine Frage auf Deutsch, Du-Form, max. 200 Zeichen, zum Ausprobieren im Chat')
-    url: str | None = Field(default=None, description='Link zur Microsoft-Dokumentation, nur aus den Daten')
+    url: str | None = Field(default=None, description='Link zu learn.microsoft.com, nur aus den Tool-Ergebnissen')
 
 
 class InsightsDraft(BaseModel):
@@ -63,23 +66,30 @@ class InsightsDraft(BaseModel):
     news: list[NewsItem] = Field(description='Die bis zu 3 neuesten bzw. zuletzt bewerteten Modelle')
 
 
+class FeaturesDraft(BaseModel):
+    features: list[FeatureItem] = Field(
+        description='1 bis 3 neue Funktionen aus Microsoft 365 mit KI-Bezug, neueste zuerst; nichts gefunden: leer'
+    )
+
+
 class InsightsResult(InsightsDraft):
     """Return the cleaned overview that POST /insights sends to the backend."""
 
-    # Not part of the model's output schema: there is no Microsoft source yet (AGALL-166 adds it), so the model is
-    # not asked for features it could only make up.
-    features: list[FeatureItem] = Field(default_factory=list, max_length=3)
+    # Not part of InsightsDraft: a separate run with Microsoft Learn fills them (FeaturesDraft), so a Learn error
+    # cannot break models and news.
+    features: list[FeatureItem] = Field(default_factory=list, max_length=MAX_FEATURES)
 
 
-ALLOWED_LINK_HOSTS = {'artificialanalysis.ai', 'www.artificialanalysis.ai'}
+AA_LINK_HOSTS = frozenset({'artificialanalysis.ai', 'www.artificialanalysis.ai'})
+LEARN_LINK_HOSTS = frozenset({'learn.microsoft.com'})
 
 
-def _safe_url(url: str | None) -> str | None:
-    """Nur https-Links zu Artificial Analysis – schützt vor erfundenen oder fremden Links."""
+def _safe_url(url: str | None, hosts: frozenset[str] = AA_LINK_HOSTS) -> str | None:
+    """Keep only https links to the source's own hosts, so made-up or foreign links are dropped."""
     if not url:
         return None
     parts = urlsplit(url)
-    return url if parts.scheme == 'https' and parts.hostname in ALLOWED_LINK_HOSTS else None
+    return url if parts.scheme == 'https' and parts.hostname in hosts else None
 
 
 def _safe_date(value: str | None) -> str | None:
@@ -95,8 +105,18 @@ def _safe_try_prompt(value: str | None) -> str | None:
     return text if text and len(text) <= TRY_PROMPT_MAX else None
 
 
-def sanitize(result: InsightsDraft) -> InsightsResult:
-    """Keep one model per use case, at most 3 news items, safe links, valid dates and short try-it prompts."""
+def _safe_features(features: FeaturesDraft | None) -> list[FeatureItem]:
+    """Keep at most 3 features with a valid try-it question and only Microsoft Learn links."""
+    kept = []
+    for item in features.features if features else []:
+        prompt = _safe_try_prompt(item.try_prompt)
+        if prompt:  # a feature card needs its question; a cut-off question would read badly
+            kept.append(item.model_copy(update={'try_prompt': prompt, 'url': _safe_url(item.url, LEARN_LINK_HOSTS)}))
+    return kept[:MAX_FEATURES]
+
+
+def sanitize(result: InsightsDraft, features: FeaturesDraft | None = None) -> InsightsResult:
+    """Keep one model per use case, at most 3 news and 3 features, safe links, valid dates and short questions."""
     picks: dict[str, ModelPick] = {}
     for pick in result.models:
         picks.setdefault(pick.use_case, pick.model_copy(update={'url': _safe_url(pick.url)}))
@@ -107,4 +127,4 @@ def sanitize(result: InsightsDraft) -> InsightsResult:
         for n in result.news[:3]
     ]
     order = ['texts', 'planning', 'documents']
-    return InsightsResult(models=[picks[u] for u in order if u in picks], news=news)
+    return InsightsResult(models=[picks[u] for u in order if u in picks], news=news, features=_safe_features(features))

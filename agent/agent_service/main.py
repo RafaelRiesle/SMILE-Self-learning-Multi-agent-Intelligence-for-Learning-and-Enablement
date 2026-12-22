@@ -13,6 +13,7 @@ Der Service ist zustandslos: Verläufe speichert das Backend in PostgreSQL.
 Start lokal:  uv run uvicorn agent_service.main:app --reload --port 8001
 """
 
+import asyncio
 import logging
 import secrets
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -23,6 +24,7 @@ from fastapi.responses import JSONResponse
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 
 from .agents.briefing import BriefingAgent, BriefingDeps
+from .agents.features import FeaturesAgent
 from .agents.insights import INSIGHTS_PROMPT, InsightsAgent
 from .agents.smile import SmileAgent, SmileDeps
 from .briefings import build_prompt
@@ -42,12 +44,14 @@ def create_app(
     registry: McpRegistry | None = None,
     smile_agent: SmileAgent | None = None,
     insights_agent: InsightsAgent | None = None,
+    features_agent: FeaturesAgent | None = None,
     briefing_agent: BriefingAgent | None = None,
 ) -> FastAPI:
     """Build the app; registry and agents are injectable for tests."""
     settings = settings or get_settings()
     smile = smile_agent or SmileAgent(settings.model)
     insights_ai = insights_agent or InsightsAgent(settings.insights_model or settings.model)
+    features_ai = features_agent or FeaturesAgent(settings.insights_model or settings.model)
     briefing_ai = briefing_agent or BriefingAgent(settings.model)
 
     @asynccontextmanager
@@ -123,12 +127,17 @@ def create_app(
                 'Details im Agent-Log oder mit: python -m agent_service.check_mcp artificial_analysis).'
             )
             return JSONResponse({'detail': detail}, status_code=409)
+        # Two runs side by side: Microsoft Learn is optional, and its errors never break models and news.
+        features_run = asyncio.create_task(features_ai.find(registry.get('microsoft_learn')))
         try:
             result = await insights_ai.ask(INSIGHTS_PROMPT, deps=None, toolsets=[toolset])
+            return sanitize(result.output, await features_run)
         except Exception as exc:  # noqa: BLE001
             log.exception('Insights-Run fehlgeschlagen')
             return JSONResponse({'detail': model_error_message(exc)}, status_code=502)
-        return sanitize(result.output)
+        finally:
+            # Also on a cancelled request (a BaseException), so no orphaned run keeps calling the model.
+            features_run.cancel()
 
     @app.post('/briefings', response_model=BriefingResponse, dependencies=authorized)
     async def briefings(body: BriefingRequest) -> BriefingResponse | JSONResponse:
