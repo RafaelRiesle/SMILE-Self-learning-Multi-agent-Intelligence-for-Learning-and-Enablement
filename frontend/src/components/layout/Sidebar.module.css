@@ -27,10 +27,23 @@
   height: 45.08px;
 }
 
-.icon {
+.homeLink {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-6);
+}
+
+/* Figma: size-8 rounded-full bg-akzent type-label text-on-akzent */
+.initial {
+  display: inline-flex;
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-akzent);
+  color: var(--color-on-akzent);
 }
 
 /* Einklappen */

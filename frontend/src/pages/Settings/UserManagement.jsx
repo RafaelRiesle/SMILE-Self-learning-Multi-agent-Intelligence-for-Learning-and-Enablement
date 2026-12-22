@@ -3,7 +3,6 @@ import { useSmile } from '@/context/SmileContext';
 import { deleteAdminUser, getServices, listAdminUsers, updateAdminUser } from '@/services/smileApi';
 import Icon from '@/components/ui/Icon';
 import ConfirmDialog from '@/pages/Chat/parts/ConfirmDialog';
-import ChatIcon from '@/pages/Chat/parts/icons';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 import styles from './UserManagement.module.css';
 
@@ -209,7 +208,7 @@ export default function UserManagement({ onOwnAccessChange }) {
                           aria-label={`Konto von ${user.name} löschen`}
                           title="Konto löschen"
                         >
-                          <ChatIcon name="trash" size={18} />
+                          <Icon name="trash" size={18} />
                         </button>
                       )}
                     </td>

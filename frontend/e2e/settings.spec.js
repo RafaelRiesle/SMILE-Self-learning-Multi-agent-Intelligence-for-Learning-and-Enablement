@@ -40,6 +40,18 @@ test('sidebar link opens settings with the sections for a person', async ({ page
   await expect(sectionNav(page).getByText('Nur für Admins')).toHaveCount(0);
 });
 
+test('every settings section in the navigation has its icon', async ({ page }) => {
+  await mockApi(page, { isAdmin: true });
+  await login(page);
+  await page.goto('/einstellungen/ueber-dich');
+
+  const links = sectionNav(page).getByRole('link');
+  await expect(links).toHaveCount(5);
+  for (const link of await links.all()) {
+    await expect(link.locator('svg')).toHaveCount(1);
+  }
+});
+
 test('admin sees the administration section in settings', async ({ page }) => {
   await mockApi(page, { isAdmin: true });
   await login(page);

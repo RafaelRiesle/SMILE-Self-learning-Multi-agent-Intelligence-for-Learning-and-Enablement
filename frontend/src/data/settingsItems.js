@@ -1,5 +1,6 @@
 /**
- * Texts of the page "Profil & Einstellungen": sections (left navigation) and one entry per setting.
+ * Texts of the page "Profil & Einstellungen": sections (left navigation, each with its Figma icon) and one entry per
+ * setting.
  * `label` names the setting, `plain` (optional) explains it in one line below it, `why` and `effect` fill the context help
  * ("Warum fragt SMILE das?" / "Was ändert sich?"). Option IDs and labels stay in profileOptions.js and
  * notificationOptions.js.
@@ -8,30 +9,35 @@
 export const SETTINGS_SECTIONS = [
   {
     id: 'ueber-dich',
+    icon: 'user',
     label: 'Über dich',
     intro: 'Deine Angaben, damit Antworten und Beispiele zu deinem Arbeitsalltag passen.',
     items: ['name', 'position', 'answerStyle'],
   },
   {
     id: 'benachrichtigungen',
+    icon: 'bell',
     label: 'Impulse & Benachrichtigungen',
     intro: 'Du steuerst, wann und wie ausführlich SMILE dir neue Möglichkeiten zeigt.',
     items: ['notificationsAllowed', 'rhythm', 'detail', 'updateDay'],
   },
   {
     id: 'datenquellen',
+    icon: 'database',
     label: 'Datenquellen',
     intro: 'Was SMILE als Kontext lesen darf. Immer nur lesen.',
     items: ['dataSources'],
   },
   {
     id: 'konto',
+    icon: 'key',
     label: 'Konto',
     intro: 'Anmeldung, Passwort und dein Konto bei SMILE.',
     items: ['account', 'password', 'deleteAccount'],
   },
   {
     id: 'verwaltung',
+    icon: 'users',
     label: 'Verwaltung',
     intro: 'Personen einladen und Arbeitsdaten pro Person freigeben.',
     items: ['invite', 'invites', 'people'],

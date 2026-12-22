@@ -8,7 +8,7 @@ import ComingSoon from '@/components/ui/ComingSoon';
 import ChatSession from './ChatSession';
 import ChatHistory from './parts/ChatHistory';
 import ConfirmDialog from './parts/ConfirmDialog';
-import Icon from './parts/icons';
+import Icon from '@/components/ui/Icon';
 import styles from './ChatPage.module.css';
 
 /** Most conversations the history shows (the API's maximum for GET /api/conversations). */
