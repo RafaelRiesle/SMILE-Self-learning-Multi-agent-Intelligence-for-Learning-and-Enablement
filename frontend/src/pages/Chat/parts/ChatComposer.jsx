@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import ComingSoon from '@/components/ui/ComingSoon';
-import Icon from './icons';
+import Icon from '@/components/ui/Icon';
 import styles from './ChatComposer.module.css';
 
 /** Planned chat modes (prototype: COMPOSER_MODES without „Regel-Check“, which stays hidden). */

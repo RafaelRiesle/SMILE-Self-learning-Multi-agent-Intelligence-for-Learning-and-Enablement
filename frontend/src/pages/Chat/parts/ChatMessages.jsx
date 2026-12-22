@@ -3,7 +3,7 @@ import { useSmile } from '@/context/SmileContext';
 import Button from '@/components/ui/Button';
 import ComingSoon from '@/components/ui/ComingSoon';
 import SmileMessage from '@/components/smile/SmileMessage';
-import Icon from './icons';
+import Icon from '@/components/ui/Icon';
 import styles from './ChatMessages.module.css';
 
 const SMILE_HEADER = <p className="t-label c-ink">SMILE</p>;

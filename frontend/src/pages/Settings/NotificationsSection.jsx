@@ -1,25 +1,15 @@
 import { useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
-import { chatWithScenario } from '@/routes';
-import { CHAT_SCENARIOS } from '@/data/chatScenarios';
 import { DETAIL_LEVELS, RHYTHMS, getDetailLabel, getRhythmLabel } from '@/data/notificationOptions';
 import { UPDATE_DAYS } from '@/data/profileOptions';
 import { SETTINGS_ITEMS } from '@/data/settingsItems';
 import Button from '@/components/ui/Button';
-import ArrowLink from '@/components/ui/ArrowLink';
-import ComingSoon from '@/components/ui/ComingSoon';
-import SmileMessage from '@/components/smile/SmileMessage';
 import DataSourcesDialog from '@/components/dialogs/DataSourcesDialog';
 import NotificationPermissionDialog from '@/components/dialogs/NotificationPermissionDialog';
 import OptionGroup from './OptionGroup';
 import SettingItem from './SettingItem';
 import { useSettingsPage } from './settingsPageContext';
 import styles from './NotificationsSection.module.css';
-
-const EXAMPLE = CHAT_SCENARIOS.termin;
-
-/** Planned settings shown greyed out with "Bald verfügbar" (AGALL-135); no values until the backend has them. */
-const PLANNED_SETTINGS = ['Fokuszeiten', 'Meldungen pro Tag', 'Uhrzeit für das Wochen-Update'];
 
 /** Section "Impulse & Benachrichtigungen": permission, rhythm, detail and the day of the weekly update. */
 export default function NotificationsSection() {
@@ -110,40 +100,6 @@ export default function NotificationsSection() {
           onChange={(updateDay) => save(() => updateProfile({ updateDay }))}
         />
       </SettingItem>
-
-      <div className={styles.planned}>
-        <ComingSoon feature="notificationSchedule">
-          <ul className={styles.plannedList}>
-            {PLANNED_SETTINGS.map((label) => (
-              <li key={label} className={styles.plannedRow}>
-                <span className="t-label c-ink">{label}</span>
-                <button type="button" className={`t-small c-muted ${styles.plannedButton}`} disabled>
-                  Festlegen
-                </button>
-              </li>
-            ))}
-          </ul>
-        </ComingSoon>
-      </div>
-
-      <section className={styles.block} aria-labelledby="beispiel">
-        <h3 id="beispiel" className="t-label c-ink">
-          So könnte ein Hinweis aussehen
-        </h3>
-        <SmileMessage
-          header={<p className="t-small c-muted">SMILE · Beispiel, wird nicht gesendet</p>}
-          footer={
-            <ArrowLink to={chatWithScenario(EXAMPLE.id)} spread>
-              Tipp im Chat ansehen
-            </ArrowLink>
-          }
-        >
-          <p className="t-bubble">
-            Neuer Termin: {EXAMPLE.title}. Probiere eine {EXAMPLE.method} mit {EXAMPLE.model}.
-          </p>
-          {notifications.detail === 'reasoned' && <p className="t-small c-muted">{EXAMPLE.homeWhy}</p>}
-        </SmileMessage>
-      </section>
 
       <div className={styles.footerRow}>
         <div className={styles.footerText}>

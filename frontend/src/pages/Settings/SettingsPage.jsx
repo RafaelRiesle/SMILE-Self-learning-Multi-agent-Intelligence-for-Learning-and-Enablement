@@ -54,7 +54,7 @@ export default function SettingsPage() {
   );
 }
 
-/** Links to settings sections; the admin ones sit in their own group below "Nur für Admins" (Figma). */
+/** Links to settings sections with their icon; the admin ones sit in their own group below "Nur für Admins" (Figma). */
 function SectionLinks({ sections }) {
   return (
     <ul>
@@ -64,6 +64,7 @@ function SectionLinks({ sections }) {
             to={settingsSection(s.id)}
             className={({ isActive }) => `t-label ${styles.sectionLink} ${isActive ? styles.active : ''}`}
           >
+            <Icon name={s.icon} size={18} />
             {s.label}
           </NavLink>
         </li>

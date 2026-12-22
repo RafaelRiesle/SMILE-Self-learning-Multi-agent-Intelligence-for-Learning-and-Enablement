@@ -5,22 +5,18 @@ import { ROUTES } from '@/routes';
 
 import logoUrl from '@/assets/brand/smile-logo.svg';
 import logoCompactUrl from '@/assets/brand/smile-logo-compact.svg';
-import homeIcon from '@/assets/icons/home.svg';
-import chatIcon from '@/assets/icons/chat.svg';
-import bellIcon from '@/assets/icons/bell.svg';
-import profileIcon from '@/assets/icons/profile.svg';
+import Icon from '@/components/ui/Icon';
 
 import styles from './Sidebar.module.css';
 
 const MAIN_NAV = [
-  { to: ROUTES.home, label: 'Home', icon: homeIcon, end: true },
-  { to: ROUTES.chat, label: 'Chat', icon: chatIcon },
+  { to: ROUTES.home, label: 'Home', icon: 'home', end: true },
+  { to: ROUTES.chat, label: 'Chat', icon: 'chat' },
 ];
-
-const Icon = ({ src }) => <img src={src} alt="" width={20} height={20} className={styles.icon} />;
 
 /**
  * Sidebar with logo, collapse button, main navigation, notifications and "Profil & Einstellungen".
+ * The logo leads back to Home (AGALL-161); icons and the initial in front of the profile follow Figma.
  * The bell opens the weekly update panel and shows the number of unread notifications (AGALL-143).
  * During onboarding (variant="onboarding") it cannot be used for navigation and shows no bell.
  */
@@ -34,10 +30,12 @@ export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
   return (
     <aside className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''}`} aria-label="Seitenleiste">
       <div className={styles.brand}>
-        {collapsed ? (
-          <img src={logoCompactUrl} alt="SMILE" width={32} height={32} />
+        {onboarding ? (
+          <Logo collapsed={collapsed} />
         ) : (
-          <img src={logoUrl} alt="SMILE" width={132} height={45.08} className={styles.logo} />
+          <Link to={ROUTES.home} className={styles.homeLink} aria-label="SMILE, zur Startseite" title="Zur Startseite">
+            <Logo collapsed={collapsed} />
+          </Link>
         )}
       </div>
 
@@ -48,7 +46,7 @@ export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
         aria-expanded={!collapsed}
         aria-label={collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
       >
-        <span aria-hidden="true">{collapsed ? '→' : '←'}</span>
+        <Icon name="panel" />
         <span className={styles.text}>Einklappen</span>
       </button>
 
@@ -60,12 +58,12 @@ export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
               className={`${styles.navItem} ${item.to === ROUTES.chat ? styles.active : ''}`}
               aria-disabled="true"
             >
-              <Icon src={item.icon} />
+              <Icon name={item.icon} />
               <span className={styles.text}>{item.label}</span>
             </div>
           ) : (
             <NavLink key={item.to} to={item.to} end={item.end} className={navClass} title={item.label}>
-              <Icon src={item.icon} />
+              <Icon name={item.icon} />
               <span className={styles.text}>{item.label}</span>
             </NavLink>
           ),
@@ -79,7 +77,7 @@ export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
 
         {onboarding ? (
           <div className={styles.profileItem}>
-            <Icon src={profileIcon} />
+            <Initial name={name} />
             <ProfileText name={name} subtitle="Einrichtung läuft" />
           </div>
         ) : (
@@ -89,7 +87,7 @@ export default function Sidebar({ variant, collapsed, onToggleCollapsed }) {
             aria-current={inSettings ? 'page' : undefined}
             title="Profil & Einstellungen"
           >
-            <Icon src={profileIcon} />
+            <Initial name={name} />
             <ProfileText name={name} subtitle="Profil & Einstellungen" />
           </Link>
         )}
@@ -115,7 +113,7 @@ function NotificationBell() {
       aria-label={label}
       title={label}
     >
-      <Icon src={bellIcon} />
+      <Icon name="bell" />
       <span className={`${styles.text} ${styles.bellText}`}>Benachrichtigungen</span>
       {unreadCount > 0 && (
         <span aria-hidden="true" className={`t-label ${styles.badge}`}>
@@ -123,6 +121,24 @@ function NotificationBell() {
         </span>
       )}
     </Link>
+  );
+}
+
+/** The SMILE logo; the compact mark when the sidebar is collapsed. */
+function Logo({ collapsed }) {
+  return collapsed ? (
+    <img src={logoCompactUrl} alt="SMILE" width={32} height={32} />
+  ) : (
+    <img src={logoUrl} alt="SMILE" width={132} height={45.08} className={styles.logo} />
+  );
+}
+
+/** Round badge with the first letter of the name in front of "Profil & Einstellungen" (Figma). */
+function Initial({ name }) {
+  return (
+    <span aria-hidden="true" className={`t-label ${styles.initial}`}>
+      {name?.trim().charAt(0).toUpperCase() || '?'}
+    </span>
   );
 }
 

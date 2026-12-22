@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import ComingSoon from '@/components/ui/ComingSoon';
-import Icon from './icons';
+import Icon from '@/components/ui/Icon';
 import { formatHistoryDate, groupConversations } from './historyGroups';
 import styles from './ChatHistory.module.css';
 

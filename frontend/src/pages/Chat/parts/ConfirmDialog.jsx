@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
-import Icon from './icons';
+import Icon from '@/components/ui/Icon';
 import styles from './ConfirmDialog.module.css';
 
 /** Ask before an irreversible step, e.g. „Gespräch löschen?“ (prototype: ConfirmDialog). */

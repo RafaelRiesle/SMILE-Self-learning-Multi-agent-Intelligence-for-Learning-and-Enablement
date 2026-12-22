@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import Icon from './icons';
+import Icon from '@/components/ui/Icon';
 import styles from './ContextBar.module.css';
 
 const SOURCE_ICON = { 'E-Mail': 'mail', Kalender: 'calendar', 'Wochen-Update': 'book' };
