@@ -59,33 +59,6 @@
   background: var(--color-akzent-subtle);
 }
 
-/* Planned settings (ComingSoon) */
-.planned {
-  padding-bottom: var(--space-24);
-  border-bottom: 1px solid var(--color-line);
-}
-
-.plannedList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.plannedRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 52px;
-  padding: var(--space-8) var(--space-16);
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-6);
-}
-
-.plannedButton {
-  min-height: 44px;
-  padding: 0 var(--space-12);
-}
-
 /* Footer */
 .footerRow {
   display: flex;

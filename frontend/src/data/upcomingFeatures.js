@@ -11,10 +11,6 @@ export const UPCOMING_FEATURES = [
     id: 'structuredAnswers',
     description: 'Strukturierte Antworten mit Schritten, Prompt-Vorlagen, Vorher/Nachher und Prüfhinweisen.',
   },
-  {
-    id: 'notificationSchedule',
-    description: 'Meldungen pro Tag und die Uhrzeit für dein Wochen-Update festlegen.',
-  },
   { id: 'multipleRoles', description: 'Mehrere Rollen für dein Profil auswählen.' },
   { id: 'answerFeedback', description: 'Antworten mit „War das hilfreich?“ bewerten.' },
 ];

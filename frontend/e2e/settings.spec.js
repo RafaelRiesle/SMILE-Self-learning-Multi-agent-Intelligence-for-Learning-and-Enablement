@@ -180,7 +180,7 @@ test('name is saved when leaving the field', async ({ page }) => {
   await expect(saveStatus(page)).toHaveText('Gespeichert');
 });
 
-test('notification rhythm saves at once and planned schedule is coming soon', async ({ page }) => {
+test('notification rhythm saves at once', async ({ page }) => {
   await mockApi(page);
   await login(page);
   await acceptProfileChanges(page);
@@ -191,12 +191,9 @@ test('notification rhythm saves at once and planned schedule is coming soon', as
 
   expect((await patch).postDataJSON()).toEqual({ notifications: { rhythm: 'daily' } });
   await expect(saveStatus(page)).toHaveText('Gespeichert');
-  await expect(page.getByRole('group', { name: 'Bald verfügbar' })).toHaveAccessibleDescription(
-    'Meldungen pro Tag und die Uhrzeit für dein Wochen-Update festlegen.',
-  );
 });
 
-test('notification settings show no sample hint', async ({ page }) => {
+test('notification settings show no sample hint and no planned settings', async ({ page }) => {
   await mockApi(page);
   await login(page);
   await page.goto('/einstellungen/benachrichtigungen');
@@ -204,6 +201,8 @@ test('notification settings show no sample hint', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'So könnte ein Hinweis aussehen' })).toHaveCount(0);
   await expect(page.getByText('SMILE · Beispiel, wird nicht gesendet')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Bald verfügbar' })).toHaveCount(0);
+  await expect(page.getByText('Meldungen pro Tag')).toHaveCount(0);
 });
 
 test('failed data source switch replaces an earlier saved notice', async ({ page }) => {
