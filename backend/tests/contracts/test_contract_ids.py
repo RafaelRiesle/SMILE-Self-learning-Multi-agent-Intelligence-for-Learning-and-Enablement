@@ -86,8 +86,13 @@ MAPPINGS = [
     IdMapping('NotificationKind', ()),
     IdMapping('BriefingSource', (agent_alias('BriefingSource'),)),
     IdMapping('MicrosoftConnectionState', ()),
-    # Frontend labels for the products come with AGALL-167; then add their reader here.
-    IdMapping('FeatureProduct', (lambda: LiteralAliasReader(AGENT_INSIGHTS).read('FeatureProduct'),)),
+    IdMapping(
+        'FeatureProduct',
+        (
+            lambda: LiteralAliasReader(AGENT_INSIGHTS).read('FeatureProduct'),
+            lambda: FrontendIdReader(FRONTEND_DATA / 'homeContent.js').read_keys('PRODUCT_LABELS'),
+        ),
+    ),
     IdMapping(
         'UseCase',
         (

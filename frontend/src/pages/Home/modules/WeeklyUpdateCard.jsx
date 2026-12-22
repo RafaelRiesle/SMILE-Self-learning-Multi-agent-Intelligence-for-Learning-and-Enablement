@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSmile } from '@/context/SmileContext';
 import { useNotifications } from '@/context/useNotifications';
-import { settingsSection } from '@/routes';
+import { ROUTES, settingsSection } from '@/routes';
 import { updateDayLabel } from '@/data/profileOptions';
-import { MODEL_RECOMMENDATIONS, AI_NEWS, NEWS_SOURCE, USE_CASE_LABELS, WEEKLY_SLIDES } from '@/data/homeContent';
+import { AI_NEWS, MICROSOFT_FEATURES, NEWS_SOURCE, PRODUCT_LABELS, TRY_IT, WEEKLY_SLIDES } from '@/data/homeContent';
 import { WEEKLY_UPDATE_SOURCE } from '@/data/notificationTexts';
 import ArrowLink from '@/components/ui/ArrowLink';
 import useInsights from '../useInsights';
@@ -62,8 +63,10 @@ function dateLabel(value) {
 /**
  * One entry of a slide (AGALL-164): label and title on the first line, the action at its end, one sentence of benefit
  * below. Every slide uses it, so all slides read the same way; long texts end in „…“ and show in full on hover.
+ * With a try-it question the action opens the chat with it and a line shows the question (AGALL-167); without one,
+ * the action links the source.
  */
-function SlideEntry({ label, title, benefit, href }) {
+function SlideEntry({ label, title, benefit, href, tryPrompt, onTry }) {
   return (
     <div className={styles.entry} data-testid="weekly-entry">
       <div className={styles.entryTop}>
@@ -71,16 +74,28 @@ function SlideEntry({ label, title, benefit, href }) {
         <p className={`t-label c-ink ${styles.clamp}`} title={title}>
           {title}
         </p>
-        {href && (
-          <a href={href} target="_blank" rel="noreferrer" className={`t-label ${styles.entryAction}`}>
-            Mehr erfahren
-            <span aria-hidden="true">↗</span>
-          </a>
+        {tryPrompt ? (
+          <button type="button" onClick={() => onTry(tryPrompt)} className={`t-label ${styles.entryAction}`}>
+            {TRY_IT.action}
+            <SlideIcon name="arrowRight" size={14} />
+          </button>
+        ) : (
+          href && (
+            <a href={href} target="_blank" rel="noreferrer" className={`t-label ${styles.entryAction}`}>
+              Mehr erfahren
+              <span aria-hidden="true">↗</span>
+            </a>
+          )
         )}
       </div>
       {benefit && (
         <p className={`t-small c-muted ${styles.clamp}`} title={benefit}>
           {benefit}
+        </p>
+      )}
+      {tryPrompt && (
+        <p className={`t-small c-muted ${styles.clamp}`} title={tryPrompt}>
+          {TRY_IT.hint}: „{tryPrompt}“
         </p>
       )}
     </div>
@@ -120,12 +135,12 @@ function UpdateSlide({ latest, view, updateDay }) {
   );
 }
 
-/** Slides 2 and 3: entries that each link their source. */
-function EntrySlide({ entries }) {
+/** Slides 2 and 3: entries that each open the chat with their question or link their source. */
+function EntrySlide({ entries, onTry }) {
   return (
     <div className={styles.entries}>
       {entries.map((entry, i) => (
-        <SlideEntry key={i} {...entry} />
+        <SlideEntry key={i} {...entry} onTry={onTry} />
       ))}
     </div>
   );
@@ -148,33 +163,38 @@ function SlideBody({ slide }) {
 }
 
 /**
- * Figma „Wochenupdate“ (AGALL-152): three slides – the newest weekly update, the models of the week and the newest
- * AI insights – with arrows and dots. All slides share one background and one entry layout (AGALL-164). Uses the notifications context and the shared insights store, no own request.
+ * Figma „Wochenupdate“ (AGALL-152): three slides – the newest weekly update, new Microsoft 365 features and new AI
+ * insights (AGALL-167) – with arrows and dots. All slides share one background and one entry layout (AGALL-164). Uses
+ * the notifications context and the shared insights store, no own request.
  */
 export default function WeeklyUpdateCard() {
   const { profile } = useSmile();
   const { latest, view } = useNotifications();
   const insights = useInsights();
+  const navigate = useNavigate();
   const [index, setIndex] = useState(0);
   const [thisWeek] = useState(() => isoWeek(new Date())); // fixed while the page is open
   // The week of the update shown, so the Monday before a new update still says which week it covers.
   const week = latest?.periodStart ? isoWeekOf(latest.periodStart) : thisWeek;
 
-  const modelsLive = insights?.models?.length > 0;
+  // Same handoff as the hero question (AGALL-162): a new chat that sends the question once.
+  const tryInChat = (question) => navigate(ROUTES.chat, { state: { question } });
+
+  const featuresLive = insights?.features?.length > 0;
   const newsLive = insights?.news?.length > 0;
-  const models = modelsLive
-    ? insights.models.map((m) => ({
-        label: USE_CASE_LABELS[m.useCase] ?? m.useCase,
-        title: m.model,
-        benefit: m.description,
-        href: m.url ?? NEWS_SOURCE.modelsHref,
-      }))
-    : MODEL_RECOMMENDATIONS.map((m) => ({ label: m.useCase, title: m.model, benefit: m.description, href: m.href }));
+  const features = (featuresLive ? insights.features : MICROSOFT_FEATURES).map((f) => ({
+    label: PRODUCT_LABELS[f.product] ?? f.product,
+    title: f.title,
+    benefit: f.benefit,
+    href: f.url,
+    tryPrompt: f.tryPrompt,
+  }));
   const news = (newsLive ? insights.news.map((n) => ({ ...n, href: n.url })) : AI_NEWS).map((n) => ({
     label: dateLabel(n.date),
     title: n.title,
     benefit: n.description,
     href: n.href ?? NEWS_SOURCE.modelsHref,
+    tryPrompt: n.tryPrompt,
   }));
 
   const slides = [
@@ -183,8 +203,12 @@ export default function WeeklyUpdateCard() {
       source: latest?.sources.join(' · ') || WEEKLY_UPDATE_SOURCE,
       content: <UpdateSlide latest={latest} view={view} updateDay={updateDayLabel(profile.updateDay) || 'Montag'} />,
     },
-    { ...WEEKLY_SLIDES.models, sample: !modelsLive, content: <EntrySlide entries={models} /> },
-    { ...WEEKLY_SLIDES.news, sample: !newsLive, content: <EntrySlide entries={news} /> },
+    {
+      ...WEEKLY_SLIDES.microsoft,
+      sample: !featuresLive,
+      content: <EntrySlide entries={features} onTry={tryInChat} />,
+    },
+    { ...WEEKLY_SLIDES.news, sample: !newsLive, content: <EntrySlide entries={news} onTry={tryInChat} /> },
   ];
   const slide = slides[index];
   const go = (next) => setIndex((next + slides.length) % slides.length);
