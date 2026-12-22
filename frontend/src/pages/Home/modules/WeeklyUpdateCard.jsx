@@ -51,24 +51,35 @@ function isoWeekOf(isoDate) {
   return isoWeek(new Date(year, month - 1, day));
 }
 
-/** One line of a slide: title (a link to its source if `href` is given) and info; no action of its own. */
-function UpdateRow({ title, meta, href }) {
+/** Return a `YYYY-MM-DD` date as a short German label, e.g. „15. Dez.“; other text stays as it is. */
+function dateLabel(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
+  if (!match) return value || 'Neu';
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return date.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+}
+
+/**
+ * One entry of a slide (AGALL-164): label, title, one sentence of benefit and, if `href` is given, the action
+ * „Mehr erfahren ↗“. Every slide uses it, so all slides read the same way.
+ */
+function SlideEntry({ label, title, benefit, href }) {
   return (
-    <div className={styles.row}>
-      {href ? (
-        <a href={href} target="_blank" rel="noreferrer" className={`t-label ${styles.entryLink} ${styles.clamp}`}>
-          {title}
-          <span aria-hidden="true"> ↗</span>
+    <div className={styles.entry} data-testid="weekly-entry">
+      <span className={`t-mono ${styles.label}`}>{label}</span>
+      <p className={`t-label c-ink ${styles.clamp}`}>{title}</p>
+      {benefit && <p className={`t-small c-muted ${styles.clamp}`}>{benefit}</p>}
+      {href && (
+        <a href={href} target="_blank" rel="noreferrer" className={`t-label ${styles.entryAction}`}>
+          Mehr erfahren
+          <span aria-hidden="true">↗</span>
         </a>
-      ) : (
-        <p className={`t-label c-ink ${styles.clamp}`}>{title}</p>
       )}
-      {meta && <p className={`t-small c-muted ${styles.clamp}`}>{meta}</p>}
     </div>
   );
 }
 
-/** Slide 1: the points of the newest weekly update, or when the next one comes. */
+/** Slide 1: the points of the newest weekly update with its one chat action, or when the next one comes. */
 function UpdateSlide({ latest, view, updateDay }) {
   if (!latest) {
     return (
@@ -82,15 +93,17 @@ function UpdateSlide({ latest, view, updateDay }) {
   }
   return (
     <>
-      <div className={styles.rows}>
+      <div className={styles.entries}>
         {latest.items.map((item, i) => (
-          <UpdateRow
+          <SlideEntry
             key={i} // texts can repeat; the list never reorders
+            label={`Punkt ${i + 1}`}
             title={item.text}
-            meta={item.why}
+            benefit={item.why}
           />
         ))}
       </div>
+      {/* All points open the same update in the chat, so the slide keeps one action (AGALL-154). */}
       <button type="button" onClick={view} className={`t-label ${styles.action} ${styles.slideAction}`}>
         {WEEKLY_SLIDES.update.action}
         <SlideIcon name="arrowRight" size={16} />
@@ -99,28 +112,36 @@ function UpdateSlide({ latest, view, updateDay }) {
   );
 }
 
-/** Slide 2: the recommended model per use case (live from Artificial Analysis, else sample data). */
-function ModelSlide({ models }) {
+/** Slides 2 and 3: entries that each link their source. */
+function EntrySlide({ entries }) {
   return (
-    <div className={styles.tiles}>
-      {models.map((m, i) => (
-        <div key={i} className={styles.tile}>
-          <p className="t-small c-muted">{m.useCase}</p>
-          <a href={m.href} target="_blank" rel="noreferrer" className={`t-body ${styles.entryLink}`}>
-            <strong>{m.model}</strong>
-            <span aria-hidden="true"> ↗</span>
-          </a>
-          {m.highlight && <p className={`t-small ${styles.success}`}>{m.highlight}</p>}
-          {m.description && <p className={`t-small c-muted ${styles.clamp}`}>{m.description}</p>}
-        </div>
+    <div className={styles.entries}>
+      {entries.map((entry, i) => (
+        <SlideEntry key={i} {...entry} />
       ))}
     </div>
   );
 }
 
+/** Head (number, title, source) and entries of one slide. */
+function SlideBody({ slide }) {
+  return (
+    <>
+      <div className={styles.slideHead}>
+        <p className={`t-mono c-akzent ${styles.eyebrow}`}>{slide.eyebrow}</p>
+        <p className="t-small c-muted">
+          Quelle: {slide.source}
+          {slide.sample && ' · Beispieldaten'}
+        </p>
+      </div>
+      {slide.content}
+    </>
+  );
+}
+
 /**
  * Figma „Wochenupdate“ (AGALL-152): three slides – the newest weekly update, the models of the week and the newest
- * AI insights – with arrows and dots. Uses the notifications context and the shared insights store, no own request.
+ * AI insights – with arrows and dots. All slides share one background and one entry layout (AGALL-164). Uses the notifications context and the shared insights store, no own request.
  */
 export default function WeeklyUpdateCard() {
   const { profile } = useSmile();
@@ -135,42 +156,27 @@ export default function WeeklyUpdateCard() {
   const newsLive = insights?.news?.length > 0;
   const models = modelsLive
     ? insights.models.map((m) => ({
-        useCase: USE_CASE_LABELS[m.useCase] ?? m.useCase,
-        model: m.model,
-        highlight: [m.creator, m.highlight].filter(Boolean).join(' · '),
-        description: m.description,
+        label: USE_CASE_LABELS[m.useCase] ?? m.useCase,
+        title: m.model,
+        benefit: m.description,
         href: m.url ?? NEWS_SOURCE.modelsHref,
       }))
-    : MODEL_RECOMMENDATIONS.map((m) => ({
-        useCase: m.useCase,
-        model: m.model,
-        description: m.description,
-        href: m.href,
-      }));
-  const news = newsLive
-    ? insights.news.map((n) => ({ title: n.title, description: n.description, href: n.url }))
-    : AI_NEWS.map((n) => ({ title: n.title, description: n.description, href: n.href }));
+    : MODEL_RECOMMENDATIONS.map((m) => ({ label: m.useCase, title: m.model, benefit: m.description, href: m.href }));
+  const news = (newsLive ? insights.news.map((n) => ({ ...n, href: n.url })) : AI_NEWS).map((n) => ({
+    label: dateLabel(n.date),
+    title: n.title,
+    benefit: n.description,
+    href: n.href ?? NEWS_SOURCE.modelsHref,
+  }));
 
   const slides = [
     {
       ...WEEKLY_SLIDES.update,
       source: latest?.sources.join(' · ') || WEEKLY_UPDATE_SOURCE,
-      tone: styles.toneAkzent,
       content: <UpdateSlide latest={latest} view={view} updateDay={updateDayLabel(profile.updateDay) || 'Montag'} />,
     },
-    { ...WEEKLY_SLIDES.models, sample: !modelsLive, tone: styles.toneSuccess, content: <ModelSlide models={models} /> },
-    {
-      ...WEEKLY_SLIDES.news,
-      sample: !newsLive,
-      tone: styles.toneAkzent,
-      content: (
-        <div className={styles.rows}>
-          {news.map((n, i) => (
-            <UpdateRow key={i} title={n.title} meta={n.description} href={n.href ?? NEWS_SOURCE.modelsHref} />
-          ))}
-        </div>
-      ),
-    },
+    { ...WEEKLY_SLIDES.models, sample: !modelsLive, content: <EntrySlide entries={models} /> },
+    { ...WEEKLY_SLIDES.news, sample: !newsLive, content: <EntrySlide entries={news} /> },
   ];
   const slide = slides[index];
   const go = (next) => setIndex((next + slides.length) % slides.length);
@@ -209,15 +215,19 @@ export default function WeeklyUpdateCard() {
         </div>
       </div>
 
-      <div className={`${styles.slide} ${slide.tone}`} aria-live="polite" data-testid="weekly-slide">
-        <div className={styles.slideHead}>
-          <p className={`t-mono c-akzent ${styles.eyebrow}`}>{slide.eyebrow}</p>
-          <p className="t-small c-muted">
-            Quelle: {slide.source}
-            {slide.sample && ' · Beispieldaten'}
-          </p>
+      {/* The other slides lie hidden in the same grid cell, so the tallest sets the height and the card never jumps. */}
+      <div className={styles.stage}>
+        <div className={styles.slide} aria-live="polite" data-testid="weekly-slide">
+          <SlideBody slide={slide} />
         </div>
-        {slide.content}
+        {slides.map(
+          (other, i) =>
+            i !== index && (
+              <div key={other.eyebrow} className={`${styles.slide} ${styles.ghost}`} aria-hidden="true" inert>
+                <SlideBody slide={other} />
+              </div>
+            ),
+        )}
       </div>
 
       <div className={styles.dots} role="group" aria-label={`Wochenupdate ${index + 1} von ${slides.length}`}>

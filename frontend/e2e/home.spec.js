@@ -308,20 +308,69 @@ test('weekly update slide has one chat button that opens the update and marks it
   expect(session.notifications[0].read).toBe(true);
 });
 
-test('model and insight slides link their entries instead of extra buttons', async ({ page }) => {
+test('model and insight entries link their source through "Mehr erfahren"', async ({ page }) => {
   await mockApi(page);
   await loginToHome(page);
 
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
   await expect(slide(page).getByRole('button')).toHaveCount(0);
-  await expect(slide(page).getByRole('link', { name: /Claude Sonnet 5\.5/ })).toHaveAttribute('target', '_blank');
+  const modelLinks = slide(page).getByRole('link', { name: /Mehr erfahren/ });
+  await expect(modelLinks).toHaveCount(3);
+  await expect(modelLinks.first()).toHaveAttribute('href', 'https://artificialanalysis.ai/models/claude-sonnet-5-5');
+  await expect(slide(page).getByRole('link', { name: /Claude Sonnet 5\.5/ })).toHaveCount(0);
 
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
   await expect(slide(page).getByRole('button')).toHaveCount(0);
-  await expect(slide(page).getByRole('link', { name: /Mehr erfahren/ })).toHaveCount(0);
   const entries = slide(page).getByRole('link');
   await expect(entries).toHaveCount(3);
-  for (const entry of await entries.all()) await expect(entry).toHaveAttribute('target', '_blank');
+  for (const entry of await entries.all()) {
+    await expect(entry).toHaveAccessibleName(/Mehr erfahren/);
+    await expect(entry).toHaveAttribute('target', '_blank');
+  }
+});
+
+test('all weekly slides share one background and the card keeps its height', async ({ page }) => {
+  await mockApi(page, { notifications: [{ ...WEEKLY_UPDATE, read: true }] });
+  await loginToHome(page);
+
+  const akzentSubtle = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.background = 'var(--color-akzent-subtle)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  const heights = [];
+  for (const n of [1, 2, 3]) {
+    await weeklyCard(page)
+      .getByRole('button', { name: `Wochenupdate ${n} anzeigen` })
+      .click();
+    await expect(slide(page).getByText(new RegExp(`^${n} · `))).toBeVisible();
+    expect(await slide(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(akzentSubtle);
+    heights.push((await weeklyCard(page).boundingBox()).height);
+  }
+  expect(new Set(heights).size).toBe(1);
+});
+
+test('every weekly entry shows a label, a title and its benefit', async ({ page }) => {
+  await mockApi(page, { notifications: [{ ...WEEKLY_UPDATE, read: true }] });
+  await loginToHome(page);
+  const entry = (n) => slide(page).getByTestId('weekly-entry').nth(n);
+
+  await expect(entry(0).getByText('Punkt 1', { exact: true })).toBeVisible();
+  await expect(entry(0).getByText(WEEKLY_UPDATE.items[0].text)).toBeVisible();
+
+  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 2 anzeigen' }).click();
+  await expect(entry(0).getByText('E-Mails & Texte', { exact: true })).toBeVisible();
+  await expect(entry(0).getByText('Claude Sonnet 5.5', { exact: true })).toBeVisible();
+  await expect(
+    entry(0).getByText('Ausprobieren für Formulierungen, Tonalität und das Überarbeiten von Texten.'),
+  ).toBeVisible();
+
+  await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
+  await expect(entry(0).getByText('27. NOV.', { exact: true })).toBeVisible();
+  await expect(entry(0).getByText('Quasar 1.2 neu bewertet', { exact: true })).toBeVisible();
 });
 
 test('weekly update without an update points to the update day and shows sample data', async ({ page }) => {
@@ -354,7 +403,8 @@ test('weekly update shows live models and insights from artificial analysis', as
 
   await weeklyCard(page).getByRole('button', { name: 'Wochenupdate 3 anzeigen' }).click();
   await expect(slide(page).getByText('Live-Erkenntnis')).toBeVisible();
-  await expect(slide(page).getByRole('link', { name: /Live-Erkenntnis/ })).toHaveAttribute(
+  await expect(slide(page).getByText('15. Dez.', { exact: true })).toBeVisible();
+  await expect(slide(page).getByRole('link', { name: /Mehr erfahren/ })).toHaveAttribute(
     'href',
     'https://example.com/n',
   );
