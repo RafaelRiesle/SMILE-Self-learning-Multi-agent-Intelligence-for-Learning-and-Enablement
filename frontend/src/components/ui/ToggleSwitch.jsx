@@ -13,7 +13,9 @@ export default function ToggleSwitch({ checked, onChange, label, disabled = fals
       className={`${styles.switch} ${checked ? styles.on : ''}`}
       onClick={() => onChange(!checked)}
     >
-      <span className={styles.thumb} />
+      <span className={styles.track}>
+        <span className={styles.thumb} />
+      </span>
     </button>
   );
 }
