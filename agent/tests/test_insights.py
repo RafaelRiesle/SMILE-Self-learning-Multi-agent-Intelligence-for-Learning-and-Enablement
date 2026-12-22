@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from fastmcp import FastMCP
@@ -245,3 +246,42 @@ def test_news_schema_asks_for_benefit_titles_and_a_question() -> None:
     assert 'besser' in news['title']['description']
     assert 'neu bewertet' not in news['title']['description']
     assert not news['try_prompt']['description'].startswith('Optional')
+
+
+class RequestAborted(BaseException):
+    """Stand in for a cancelled request: a BaseException like asyncio.CancelledError, not an Exception."""
+
+
+def test_features_run_is_cancelled_when_the_request_is_aborted() -> None:
+    cancelled = asyncio.Event()
+
+    def aborting_insights_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        raise RequestAborted
+
+    async def waiting_features_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {'features': []})])
+
+    settings = Settings(agent_token=TOKEN)
+    registry = build_registry(settings, overrides={'artificial_analysis': aa, 'microsoft_learn': learn})
+    app = create_app(
+        settings,
+        registry,
+        insights_agent=InsightsAgent(FunctionModel(aborting_insights_model)),
+        features_agent=FeaturesAgent(FunctionModel(waiting_features_model)),
+    )
+    app.state.registry = registry  # no lifespan here: the request must run in this test's own event loop
+
+    async def abort_request() -> bool:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url='http://agent') as client:
+            with pytest.raises(RequestAborted):
+                await client.post('/insights', headers=HEADERS)
+        await asyncio.sleep(0.1)  # let the cancellation reach the features run
+        return cancelled.is_set()
+
+    assert asyncio.run(abort_request())

@@ -1,7 +1,8 @@
 # AGALL-166: Microsoft 365 features and benefit-led AI news in the insights overview
 
 Ref: AGALL-166 (goal, scope and acceptance criteria live in Jira; do not copy them here). Epic: AGALL-163.
-Blocked by AGALL-165 (not merged yet): this branch is based on `AGALL-165-insights-contract`, as the user decided.
+Builds on AGALL-165 (insights contract). It was started on `AGALL-165-insights-contract` before AGALL-165 was merged,
+as the user decided; AGALL-165 is now merged into `dev` (PR #98), and this branch is based on `dev`.
 
 ## Goal
 The daily `/insights` run fills `features` with 1–3 new Microsoft 365 features from Microsoft Learn. It also words the
@@ -44,6 +45,7 @@ AI news by what you can now do better, each with a try-it question.
   - why separate runs: if Microsoft Learn is not configured, or its run fails or times out, that run is logged and
     `features=[]`, while models and news still come (AC 3). With one shared run, a Learn error would break the whole
     overview.
+  - the features run is cancelled when the request ends in any way, also when it is cancelled (added after review).
   - the features run has its own time limit (`FeaturesAgent(timeout=120 s)`, well below the backend's 300 s), after
     which the overview comes without features. Added after review.
   - cost: one more model call per day.
@@ -77,7 +79,7 @@ AI news by what you can now do better, each with a try-it question.
 
 ## Migration and risk
 - No migration, no new setting and no new variable: the URL setting exists, and Coolify needs nothing new.
-- Rollout order: AGALL-165 must be merged first; this PR builds on it.
+- Rollout order: none left. AGALL-165 is already in `dev`.
 - Risks:
   - The model invents features. Mitigated by the instructions (only tool data), the host check on links, and the
     limit of 3.

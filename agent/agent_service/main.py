@@ -131,11 +131,13 @@ def create_app(
         features_run = asyncio.create_task(features_ai.find(registry.get('microsoft_learn')))
         try:
             result = await insights_ai.ask(INSIGHTS_PROMPT, deps=None, toolsets=[toolset])
+            return sanitize(result.output, await features_run)
         except Exception as exc:  # noqa: BLE001
-            features_run.cancel()
             log.exception('Insights-Run fehlgeschlagen')
             return JSONResponse({'detail': model_error_message(exc)}, status_code=502)
-        return sanitize(result.output, await features_run)
+        finally:
+            # Also on a cancelled request (a BaseException), so no orphaned run keeps calling the model.
+            features_run.cancel()
 
     @app.post('/briefings', response_model=BriefingResponse, dependencies=authorized)
     async def briefings(body: BriefingRequest) -> BriefingResponse | JSONResponse:
