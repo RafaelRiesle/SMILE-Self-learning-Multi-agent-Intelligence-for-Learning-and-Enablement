@@ -156,11 +156,10 @@ Export in Figma: select the layer → *Export* → **SVG**.
 | `src/assets/brand/smile-logo.svg`         | SMILE · Original-Logo                               | 132 × 45.08 (login: 140 × 47.81)  |
 | `src/assets/brand/smile-logo-compact.svg` | SMILE · Kompaktlogo (collapsed sidebar)             | 32 × 32                           |
 | `src/assets/brand/smile-avatar.svg`       | SMILE · Antwort-Avatar                              | 32 × 32                           |
-| `src/assets/icons/home.svg`               | Home-Symbol                                         | 20 × 20                           |
-| `src/assets/icons/chat.svg`               | Chat-Symbol                                         | 20 × 20                           |
-| `src/assets/icons/bell.svg`               | Bell-Symbol                                         | 20 × 20                           |
-| `src/assets/icons/profile.svg`            | Profil-Symbol                                       | 20 × 20                           |
 | `public/favicon.svg`                      | (e.g. the compact logo)                             | 32 × 32                           |
+
+**Icons** are not files: `src/components/ui/Icon.jsx` holds the stroke icons with the exact paths of the Figma
+prototype (`ui.tsx`). A new icon gets its path from there under the same name.
 
 ## Backend connection
 
