@@ -15,11 +15,21 @@ import styles from './ChatPage.module.css';
 const HISTORY_LIMIT = 100;
 
 /**
+ * Drop a Home question from the browser's history entry, so a reload does not send it again. This bypasses the router
+ * on purpose: navigating would give the entry a new key and remount the session that is waiting for the answer.
+ */
+function forgetQuestion() {
+  const { state } = window.history;
+  if (state?.usr?.question) window.history.replaceState({ ...state, usr: undefined }, '');
+}
+
+/**
  * Figma „Chat“ (AGALL-137): history on the left, the conversation on the right.
  * /chat                      → new chat
  * /chat/:scenario            → new conversation about a sample occasion (mail | termin)
  * /chat/verlauf/:id          → saved conversation from PostgreSQL
  * /chat with state.chatContext → new chat about a real occasion, e.g. the weekly update (AGALL-143)
+ * /chat with state.question    → new chat that sends this question at once, e.g. from the Home hero (AGALL-162)
  */
 export default function ChatPage() {
   const { scenarioId, conversationId } = useParams();
@@ -27,6 +37,8 @@ export default function ChatPage() {
   const location = useLocation();
   // A context handed over by navigation (e.g. „Ansehen“ in the weekly update); only for a new chat.
   const chatContext = !scenarioId && !conversationId ? (location.state?.chatContext ?? null) : null;
+  // A question typed on Home; the session sends it once, then it is dropped from the history entry (see below).
+  const question = !scenarioId && !conversationId ? (location.state?.question ?? null) : null;
   const [resetCount, setResetCount] = useState(0);
   const [conversations, setConversations] = useState(null);
   const [historyError, setHistoryError] = useState('');
@@ -44,7 +56,7 @@ export default function ChatPage() {
     setCreated(null);
     setResetCount((c) => c + 1);
   }
-  const newChatKey = chatContext ? `kontext-${location.key}` : 'neu';
+  const newChatKey = chatContext ? `kontext-${location.key}` : question ? `frage-${location.key}` : 'neu';
   const routeKey = `${scenarioId ?? conversationId ?? newChatKey}-${resetCount}`;
   const sessionKey = created && (conversationId ?? created.id) === created.id ? created.key : routeKey;
 
@@ -122,6 +134,8 @@ export default function ChatPage() {
           key={sessionKey}
           scenario={scenario}
           context={chatContext}
+          question={question}
+          onQuestionSent={forgetQuestion}
           conversationId={conversationId}
           onCreated={handleCreated}
           onAnswered={loadHistory}

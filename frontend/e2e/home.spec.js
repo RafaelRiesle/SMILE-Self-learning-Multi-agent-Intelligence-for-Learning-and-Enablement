@@ -370,3 +370,154 @@ test('weekly update with two equal points shows both without a key warning', asy
   await expect(slide(page).getByText(point.text)).toHaveCount(2);
   expect(warnings).toEqual([]);
 });
+
+// Hero at the top of Home (AGALL-162): ask SMILE, two suggestions, continue the newest conversation.
+const hero = (page) => page.getByRole('region', { name: `Hallo ${ME.name}.` });
+const HERO_ANSWER = {
+  text: 'Probier einen Rollen-Prompt.',
+  why: 'Eine klare Rolle gibt dem Modell Orientierung.',
+  method: 'Rollen-Prompt',
+  recommendedModel: 'Claude Sonnet 5.5',
+  activeServices: [],
+  conversationId: '00000000-0000-0000-0000-000000000099',
+};
+
+/** Answer POST /api/chat with HERO_ANSWER and collect the sent messages. */
+async function routeChat(page) {
+  const sent = [];
+  await page.route('**/api/chat', (route) => {
+    sent.push(route.request().postDataJSON().message);
+    return route.fulfill({ json: HERO_ANSWER });
+  });
+  return sent;
+}
+
+test('hero greets and offers a question field with the ask button', async ({ page }) => {
+  await mockApi(page);
+  await loginToHome(page);
+
+  await expect(hero(page).getByText('Was möchtest du heute mit KI ausprobieren?')).toBeVisible();
+  const field = hero(page).getByLabel('Frage an SMILE');
+  await expect(field).toHaveAttribute(
+    'placeholder',
+    'Frag SMILE, z. B. „Wie fasse ich ein Meeting mit Copilot zusammen?“',
+  );
+  await expect(hero(page).getByRole('button', { name: 'Fragen' })).toBeVisible();
+});
+
+test('asking in the hero opens a new chat and sends the question once', async ({ page }) => {
+  await mockApi(page);
+  const sent = await routeChat(page);
+  await loginToHome(page);
+
+  await hero(page).getByLabel('Frage an SMILE').fill('Wie schreibe ich einen guten Prompt?');
+  await hero(page).getByRole('button', { name: 'Fragen' }).click();
+
+  await expect(page.getByText(HERO_ANSWER.text)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/chat/verlauf/${HERO_ANSWER.conversationId}$`));
+  expect(sent).toEqual(['Wie schreibe ich einen guten Prompt?']);
+});
+
+test('pressing Enter in the hero field sends the question too', async ({ page }) => {
+  await mockApi(page);
+  const sent = await routeChat(page);
+  await loginToHome(page);
+
+  await hero(page).getByLabel('Frage an SMILE').fill('Was ist ein Rollen-Prompt?');
+  await hero(page).getByLabel('Frage an SMILE').press('Enter');
+
+  await expect(page.getByText(HERO_ANSWER.text)).toBeVisible();
+  expect(sent).toEqual(['Was ist ein Rollen-Prompt?']);
+});
+
+test('asking with an empty field opens an empty chat without sending', async ({ page }) => {
+  await mockApi(page);
+  const sent = await routeChat(page);
+  await loginToHome(page);
+
+  await hero(page).getByRole('button', { name: 'Fragen' }).click();
+
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByRole('heading', { name: 'Wo könntest du KI heute ausprobieren?' })).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+for (const suggestion of ['Wie fasse ich ein Meeting zusammen?', 'Was ist neu in Copilot?']) {
+  test(`suggestion "${suggestion}" sends exactly its text`, async ({ page }) => {
+    await mockApi(page);
+    const sent = await routeChat(page);
+    await loginToHome(page);
+
+    await hero(page).getByRole('button', { name: suggestion }).click();
+
+    await expect(page.getByText(HERO_ANSWER.text)).toBeVisible();
+    expect(sent).toEqual([suggestion]);
+  });
+}
+
+test('hero continues the newest conversation', async ({ page }) => {
+  await mockApi(page);
+  await page.route(
+    (url) => url.pathname === '/api/conversations',
+    (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: '00000000-0000-0000-0000-000000000101',
+            title: 'Kundenmail formulieren',
+            scenario: null,
+            updatedAt: new Date().toISOString(),
+          },
+        ],
+      }),
+  );
+  await loginToHome(page);
+
+  const resume = hero(page).getByRole('link', { name: /Weiter, wo du aufgehört hast/ });
+  await expect(resume).toContainText('Kundenmail formulieren');
+  await resume.click();
+
+  await expect(page).toHaveURL(/\/chat\/verlauf\/00000000-0000-0000-0000-000000000101$/);
+});
+
+test('hero shows no resume entry without conversations or when they cannot be loaded', async ({ page }) => {
+  await mockApi(page);
+  await loginToHome(page);
+  await expect(hero(page).getByRole('button', { name: 'Fragen' })).toBeVisible();
+  await expect(hero(page).getByText('Weiter, wo du aufgehört hast')).toHaveCount(0);
+
+  await page.route(
+    (url) => url.pathname === '/api/conversations',
+    (route) => route.fulfill({ status: 500, json: { detail: 'kaputt' } }),
+  );
+  await page.reload();
+  await expect(hero(page).getByRole('button', { name: 'Fragen' })).toBeVisible();
+  await expect(hero(page).getByText('Weiter, wo du aufgehört hast')).toHaveCount(0);
+});
+
+test('reloading the chat while the answer is pending does not send the question again', async ({ page }) => {
+  await mockApi(page);
+  const sent = [];
+  let release;
+  const answered = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/chat', async (route) => {
+    sent.push(route.request().postDataJSON().message);
+    if (sent.length === 1) await answered;
+    return route.fulfill({ json: HERO_ANSWER });
+  });
+  await loginToHome(page);
+
+  await hero(page).getByLabel('Frage an SMILE').fill('Einmal bitte');
+  await hero(page).getByRole('button', { name: 'Fragen' }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  await page.reload();
+  release();
+  // A second send would start right after the first render, so wait until the network is quiet before checking.
+  await page.waitForLoadState('networkidle');
+
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByRole('heading', { name: 'Wo könntest du KI heute ausprobieren?' })).toBeVisible();
+  expect(sent).toEqual(['Einmal bitte']);
+});

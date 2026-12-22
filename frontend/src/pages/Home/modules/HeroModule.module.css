@@ -1,0 +1,163 @@
+/* Figma „Home“ hero: akzent box with two decorative circles (values from Home.tsx in the Make prototype). */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-32);
+  border-radius: var(--radius-8);
+  background: var(--color-akzent);
+  color: var(--color-on-akzent);
+}
+
+.circleTop {
+  position: absolute;
+  top: -64px;
+  right: -32px;
+  width: 192px;
+  height: 192px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-on-akzent) 10%, transparent);
+}
+
+.circleBottom {
+  position: absolute;
+  right: 96px;
+  bottom: -64px;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-smile-500) 90%, transparent);
+}
+
+.inner {
+  position: relative;
+  max-width: 760px;
+}
+
+.subtitle {
+  margin-top: var(--space-4);
+  color: color-mix(in srgb, var(--color-on-akzent) 75%, transparent);
+}
+
+/* Field and button sit in one white bar; the bar shows the focus because the field has no outline of its own. */
+.form {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  margin-top: var(--space-16);
+  padding: var(--space-4);
+  border-radius: var(--radius-8);
+  background: var(--color-surface);
+}
+
+.form:focus-within {
+  outline: 2px solid var(--color-smile-500);
+  outline-offset: 2px;
+}
+
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 48px;
+  padding: 0 var(--space-16);
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.input:focus-visible {
+  box-shadow: none;
+}
+
+.input::placeholder {
+  color: var(--color-ink-muted);
+}
+
+.askButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 44px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--color-smile-500);
+  border-radius: var(--radius-6);
+  background: var(--color-smile-500);
+  color: var(--color-ink);
+  transition: background-color 0.15s ease-out;
+}
+
+.askButton:hover {
+  background: var(--color-smile-200);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+}
+
+.suggestion {
+  min-height: 44px;
+  padding: 0 var(--space-16);
+  border: 1px solid color-mix(in srgb, var(--color-on-akzent) 20%, transparent);
+  border-radius: var(--radius-6);
+  background: color-mix(in srgb, var(--color-on-akzent) 10%, transparent);
+  color: var(--color-on-akzent);
+  transition: background-color 0.15s ease-out;
+}
+
+.suggestion:hover {
+  background: color-mix(in srgb, var(--color-on-akzent) 15%, transparent);
+}
+
+.resume {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 44px;
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-6);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.resume:hover {
+  background: var(--color-surface-subtle);
+}
+
+.resumeIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-6);
+  background: var(--color-smile-100);
+  color: var(--color-akzent);
+}
+
+.resumeLabel {
+  display: block;
+  color: var(--color-ink-muted);
+}
+
+.resumeTitle {
+  display: block;
+}
+
+/* The default focus ring is akzent and would vanish on the akzent box. */
+.askButton:focus-visible,
+.suggestion:focus-visible,
+.resume:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-smile-500);
+}
+
+@media (max-width: 900px) {
+  .hero {
+    padding: var(--space-24);
+  }
+}

@@ -98,8 +98,8 @@ frontend/
 
 ## Home modules
 
-The Home page (`pages/Home/HomePage.jsx`) shows the greeting and then every module listed in
-`pages/Home/modules/activeModules.js`, in that order. It knows no single module.
+The Home page (`pages/Home/HomePage.jsx`) shows every module listed in `pages/Home/modules/activeModules.js`, in that
+order; the greeting is the first module (`hero`, AGALL-162). It knows no single module.
 
 - `modules/registry.js` (`HOME_MODULES`): every module, once, with `id`, `title` and `Component`.
 - `modules/activeModules.js` (`ACTIVE_HOME_MODULES`): the IDs that are shown and their order. Fixed in code for now.

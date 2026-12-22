@@ -23,11 +23,14 @@ const fromServer = (m) =>
 /**
  * One conversation, restarted via `key` („Neuer Chat“). The backend reads profile and data sources from the DB.
  * `onCreated(id)` runs when the first answer gives a new conversation its id, `onAnswered()` after every answer.
+ * `question` (from Home) is sent once at the start, then `onQuestionSent()` runs.
  */
 export default function ChatSession({
   scenario: scenarioProp,
   context: contextProp = null,
   conversationId: idProp,
+  question = null,
+  onQuestionSent,
   onCreated,
   onAnswered,
 }) {
@@ -128,6 +131,17 @@ export default function ChatSession({
     setMessages((m) => [...m.filter((msg) => msg.type !== 'error'), { id: localId(), type: 'user', text }]);
     requestAnswer(text);
   };
+
+  // A question handed over from Home is sent once when the session starts; the ref keeps StrictMode's second effect
+  // run from sending it twice.
+  const questionSent = useRef(false);
+  useEffect(() => {
+    if (!question || questionSent.current) return;
+    questionSent.current = true;
+    handleSend(question);
+    onQuestionSent?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the question at mount counts
+  }, []);
 
   const handleRetry = (text) => {
     setMessages((m) => m.filter((msg) => msg.type !== 'error'));

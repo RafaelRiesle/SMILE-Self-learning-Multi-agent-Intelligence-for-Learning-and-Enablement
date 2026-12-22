@@ -1,3 +1,4 @@
+import HeroModule from './HeroModule';
 import WeekModule from './WeekModule';
 import ImpulseModule from './ImpulseModule';
 
@@ -10,6 +11,7 @@ import ImpulseModule from './ImpulseModule';
 
 /** Every module the Home page can show, by ID. Steps for a new module: frontend/README.md. */
 export const HOME_MODULES = {
+  hero: { id: 'hero', title: 'Begrüßung und Frage an SMILE', Component: HeroModule },
   week: { id: 'week', title: 'Diese Woche', Component: WeekModule },
   impulse: { id: 'impulse', title: 'Impulse aus deinem Alltag', Component: ImpulseModule },
 };

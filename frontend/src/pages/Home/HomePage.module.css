@@ -7,12 +7,6 @@
   padding: var(--space-32) var(--content-padding-x);
 }
 
-.greeting {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .cardRow {
   display: flex;
   align-items: stretch;
