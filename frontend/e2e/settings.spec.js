@@ -196,6 +196,16 @@ test('notification rhythm saves at once and planned schedule is coming soon', as
   );
 });
 
+test('notification settings show no sample hint', async ({ page }) => {
+  await mockApi(page);
+  await login(page);
+  await page.goto('/einstellungen/benachrichtigungen');
+  await expect(page.getByRole('heading', { name: 'Impulse & Benachrichtigungen', level: 2 })).toBeVisible();
+
+  await expect(page.getByRole('heading', { name: 'So könnte ein Hinweis aussehen' })).toHaveCount(0);
+  await expect(page.getByText('SMILE · Beispiel, wird nicht gesendet')).toHaveCount(0);
+});
+
 test('failed data source switch replaces an earlier saved notice', async ({ page }) => {
   await mockApi(page);
   await login(page);
