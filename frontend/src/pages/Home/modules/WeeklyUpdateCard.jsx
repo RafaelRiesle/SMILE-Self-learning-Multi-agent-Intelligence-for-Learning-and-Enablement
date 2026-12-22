@@ -60,20 +60,28 @@ function dateLabel(value) {
 }
 
 /**
- * One entry of a slide (AGALL-164): label, title, one sentence of benefit and, if `href` is given, the action
- * „Mehr erfahren ↗“. Every slide uses it, so all slides read the same way.
+ * One entry of a slide (AGALL-164): label and title on the first line, the action at its end, one sentence of benefit
+ * below. Every slide uses it, so all slides read the same way; long texts end in „…“ and show in full on hover.
  */
 function SlideEntry({ label, title, benefit, href }) {
   return (
     <div className={styles.entry} data-testid="weekly-entry">
-      <span className={`t-mono ${styles.label}`}>{label}</span>
-      <p className={`t-label c-ink ${styles.clamp}`}>{title}</p>
-      {benefit && <p className={`t-small c-muted ${styles.clamp}`}>{benefit}</p>}
-      {href && (
-        <a href={href} target="_blank" rel="noreferrer" className={`t-label ${styles.entryAction}`}>
-          Mehr erfahren
-          <span aria-hidden="true">↗</span>
-        </a>
+      <div className={styles.entryTop}>
+        <span className={`t-mono ${styles.label}`}>{label}</span>
+        <p className={`t-label c-ink ${styles.clamp}`} title={title}>
+          {title}
+        </p>
+        {href && (
+          <a href={href} target="_blank" rel="noreferrer" className={`t-label ${styles.entryAction}`}>
+            Mehr erfahren
+            <span aria-hidden="true">↗</span>
+          </a>
+        )}
+      </div>
+      {benefit && (
+        <p className={`t-small c-muted ${styles.clamp}`} title={benefit}>
+          {benefit}
+        </p>
       )}
     </div>
   );
