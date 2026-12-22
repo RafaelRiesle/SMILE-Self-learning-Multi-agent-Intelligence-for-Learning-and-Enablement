@@ -230,7 +230,7 @@ class MethodApplication(Base):
 
 
 class InsightsSnapshot(Base):
-    """Ein gespeicherter Home-Überblick: {'models': [...], 'news': [...]} wie vom Agent (/insights) geliefert."""
+    """Ein gespeicherter Home-Überblick: {'models', 'news', 'features'} wie vom Agent (/insights) geliefert."""
 
     __tablename__ = 'insights_snapshots'
 

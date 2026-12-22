@@ -30,5 +30,6 @@ async def get_insights(request: Request, user: CurrentUser) -> InsightsResponse:
         as_of=snapshot.created_at,
         models=snapshot.data.get('models', []),
         news=snapshot.data.get('news', []),
+        features=snapshot.data.get('features', []),  # older snapshots have no features (AGALL-165)
         message=service.last_error,
     )

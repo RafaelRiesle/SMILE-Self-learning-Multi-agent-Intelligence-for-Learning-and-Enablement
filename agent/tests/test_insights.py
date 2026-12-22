@@ -6,6 +6,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, Tool
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_service.agents.insights import InsightsAgent
+from agent_service.insights import InsightsResult, sanitize
 from agent_service.main import create_app
 from agent_service.mcp_registry import build_registry
 from agent_service.settings import Settings, mcp_headers
@@ -73,3 +74,30 @@ def test_api_key_header():
     )
     assert mcp_headers(settings) == {'artificial_analysis': {'Authorization': 'Bearer aa_123'}}
     assert build_registry(settings).get('artificial_analysis') is not None
+
+
+def _result_with(features: list[dict], news: list[dict]) -> InsightsResult:
+    """Build an InsightsResult with one model and the given features and news."""
+    model = {'use_case': 'texts', 'model': 'M', 'description': 'D.'}
+    return InsightsResult.model_validate({'models': [model], 'news': news, 'features': features})
+
+
+def test_sanitize_drops_features_until_a_source_exists():
+    feature = {
+        'product': 'teams',
+        'title': 'Copilot fasst Chats zusammen',
+        'benefit': 'Spart das Nachlesen.',
+        'try_prompt': 'Wie fasse ich einen Teams-Chat zusammen?',
+        'url': 'https://learn.microsoft.com/x',
+    }
+    assert sanitize(_result_with([feature], [])).features == []
+
+
+def test_sanitize_keeps_short_try_prompt_and_drops_long_one():
+    news = [
+        {'title': 'A', 'description': 'a.', 'try_prompt': 'Fass mir dieses PDF zusammen.'},
+        {'title': 'B', 'description': 'b.', 'try_prompt': 'x' * 201},
+        {'title': 'C', 'description': 'c.', 'try_prompt': '   '},
+    ]
+    prompts = [n.try_prompt for n in sanitize(_result_with([], news)).news]
+    assert prompts == ['Fass mir dieses PDF zusammen.', None, None]

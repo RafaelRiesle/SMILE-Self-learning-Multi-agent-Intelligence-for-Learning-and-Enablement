@@ -65,7 +65,24 @@ class FakeAgent:
                     'url': 'https://artificialanalysis.ai/models/deepseek-v4-pro',
                 }
             ],
-            'news': [{'date': '2026-11-27', 'title': 'Neu bewertet', 'description': 'Test.', 'url': None}],
+            'news': [
+                {
+                    'date': '2026-11-27',
+                    'title': 'Neu bewertet',
+                    'description': 'Test.',
+                    'url': None,
+                    'try_prompt': 'Wie nutze ich das neue Modell für Texte?',
+                }
+            ],
+            'features': [
+                {
+                    'product': 'teams',
+                    'title': 'Copilot fasst Chats zusammen',
+                    'benefit': 'Spart dir das Nachlesen.',
+                    'try_prompt': 'Wie fasse ich einen langen Teams-Chat zusammen?',
+                    'url': 'https://learn.microsoft.com/microsoft-365-copilot/',
+                }
+            ],
         }
 
     def handler(self, request: httpx.Request) -> httpx.Response:
