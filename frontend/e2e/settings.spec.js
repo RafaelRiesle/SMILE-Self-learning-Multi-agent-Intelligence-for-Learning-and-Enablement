@@ -180,7 +180,7 @@ test('notification rhythm saves at once and planned schedule is coming soon', as
   expect((await patch).postDataJSON()).toEqual({ notifications: { rhythm: 'daily' } });
   await expect(saveStatus(page)).toHaveText('Gespeichert');
   await expect(page.getByRole('group', { name: 'Bald verfügbar' })).toHaveAccessibleDescription(
-    'Fokuszeiten, Meldungen pro Tag und die Uhrzeit für dein Wochen-Update festlegen.',
+    'Meldungen pro Tag und die Uhrzeit für dein Wochen-Update festlegen.',
   );
 });
 

@@ -19,7 +19,7 @@ import styles from './NotificationsSection.module.css';
 const EXAMPLE = CHAT_SCENARIOS.termin;
 
 /** Planned settings shown greyed out with "Bald verfügbar" (AGALL-135); no values until the backend has them. */
-const PLANNED_SETTINGS = ['Fokuszeiten', 'Meldungen pro Tag', 'Uhrzeit für das Wochen-Update'];
+const PLANNED_SETTINGS = ['Meldungen pro Tag', 'Uhrzeit für das Wochen-Update'];
 
 /** Section "Impulse & Benachrichtigungen": permission, rhythm, detail and the day of the weekly update. */
 export default function NotificationsSection() {

@@ -13,7 +13,7 @@ export const UPCOMING_FEATURES = [
   },
   {
     id: 'notificationSchedule',
-    description: 'Fokuszeiten, Meldungen pro Tag und die Uhrzeit für dein Wochen-Update festlegen.',
+    description: 'Meldungen pro Tag und die Uhrzeit für dein Wochen-Update festlegen.',
   },
   { id: 'multipleRoles', description: 'Mehrere Rollen für dein Profil auswählen.' },
   { id: 'answerFeedback', description: 'Antworten mit „War das hilfreich?“ bewerten.' },
