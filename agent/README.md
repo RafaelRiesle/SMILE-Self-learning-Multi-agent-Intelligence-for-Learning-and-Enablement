@@ -30,8 +30,8 @@ uv run pytest            # no API key needed: fake model + in-process MCP server
 - **`/insights`:** two runs side by side. `InsightsAgent` reads Artificial Analysis (models, news; required).
   `FeaturesAgent` reads Microsoft Learn (new Microsoft 365 features; optional, `features` stays empty if it is not
   set up or fails). `insights.py` `sanitize()` keeps only links to each source's own hosts.
-- **`instructions.py`:** texts per position, answer style and service. The profile arrives as IDs only, so no free
-  text ends up in the instructions.
+- **`instructions.py`:** texts per position, AI experience, answer style and service. The profile arrives as IDs
+  only, so no free text ends up in the instructions.
 - **`catalog.py`:** the service catalog, one `ServiceSpec` per data source (ADR 0005).
 - **`providers.py`:** turns a catalog entry into a toolset; `McpProvider` adds the prefix (`jira_…`) and the
   read-only filter (`readOnlyHint`).
