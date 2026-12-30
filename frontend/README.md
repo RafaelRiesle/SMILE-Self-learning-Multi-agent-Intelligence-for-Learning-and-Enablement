@@ -20,7 +20,8 @@ Local requirement: Node.js 22 (set in `../.nvmrc`; with nvm: `nvm use`).
 UI texts are German; labels in quotes are shown as they appear in the app.
 
 1. **Login** (`/login`): sign in with email and password, or "Konto erstellen" with name, email and password.
-2. **Onboarding** (`/einrichtung`): three questions; every answer is saved to the account immediately.
+2. **Onboarding** (`/einrichtung`): four questions (role, AI experience, answer style, weekly update);
+   every answer is saved to the account immediately.
 3. **Home** (`/`): a list of modules: Wochenupdate (three slides: weekly update, new in Microsoft 365, new in AI
    models; one button "Im Chat besprechen" on the first; on the others each entry opens a new chat with its try-it
    question, "Im Chat ausprobieren", or links its source with "Mehr erfahren ↗"; samples from `homeContent.js` while

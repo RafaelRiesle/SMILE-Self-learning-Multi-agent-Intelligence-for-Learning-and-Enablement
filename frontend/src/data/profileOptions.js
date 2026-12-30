@@ -25,7 +25,7 @@ export const UPDATE_DAYS = [
   { id: 'friday', label: 'Freitag' },
 ];
 
-/** AI experience levels (AGALL-168); the onboarding question and the settings item come with AGALL-170. */
+/** AI experience levels (AGALL-168), asked in the onboarding and in the section "Über dich" (AGALL-170). */
 export const AI_EXPERIENCES = [
   { id: 'beginner', label: 'Ich fange gerade an' },
   { id: 'intermediate', label: 'Ich nutze KI ab und zu' },
