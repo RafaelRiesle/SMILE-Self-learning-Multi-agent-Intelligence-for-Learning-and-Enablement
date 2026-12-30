@@ -27,8 +27,9 @@ Add one fixed instruction text per AI experience level, so the chat and briefing
 ## Decision: experience vs. answer style
 The answer style decides the length, the experience decides the depth. So that „Kurz & prägnant“ (at most three
 sentences) and „Einsteiger“ (small steps, example prompt) do not contradict each other, the answer style text stays
-last and a fixed sentence follows the experience text whenever both are set:
-„Halte dabei die Länge ein, die der Antwortstil vorgibt.“
+last and a fixed sentence follows every experience text: „Halte dabei die vorgegebene Länge ein.“
+After the review it is added even without an answer style: the briefing agent also gets these texts and asks for one
+or two sentences (`BRIEFING_INSTRUCTIONS`), which the beginner text must not stretch.
 
 ## Migration and risk
 - No DB change, no contract change. Rollout: the agent can ship before or after AGALL-170; without a value nothing
@@ -42,7 +43,7 @@ last and a fixed sentence follows the experience text whenever both are set:
 - `test_profile_instructions_advanced_skips_basics_names_limits`
 - `test_profile_instructions_without_ai_experience_unchanged` (exact string as today)
 - `test_profile_instructions_experience_before_answer_style_with_length_rule`
-- `test_profile_instructions_experience_without_answer_style_has_no_length_rule`
+- `test_profile_instructions_experience_without_answer_style_keeps_given_length`
 - `test_ai_experience_instructions_cover_every_level` (keys equal the `AiExperience` Literal)
 
 ## Tasks

@@ -7,7 +7,7 @@ from agent_service.instructions import (
     BRIEFING_INSTRUCTIONS,
     FEATURES_INSTRUCTIONS,
     INSIGHTS_INSTRUCTIONS,
-    LENGTH_FOLLOWS_ANSWER_STYLE,
+    KEEP_GIVEN_LENGTH,
     build_profile_instructions,
 )
 from agent_service.schemas import AiExperience, UserProfile
@@ -69,17 +69,20 @@ def test_profile_instructions_without_ai_experience_unchanged() -> None:
         'Kampagnen, Tonalität, Social Media und Pressearbeit.\n'
         'Antworte kurz und prägnant: höchstens drei Sätze, keine Einleitung.'
     )
-    assert LENGTH_FOLLOWS_ANSWER_STYLE not in profile_text(answer_style='concise')
+    assert KEEP_GIVEN_LENGTH not in profile_text(answer_style='concise')
 
 
 def test_profile_instructions_experience_before_answer_style_with_length_rule() -> None:
     lines = profile_text(position='leadership', ai_experience='beginner', answer_style='concise').split('\n')
     assert lines[2:] == [
         AI_EXPERIENCE_INSTRUCTIONS['beginner'],
-        LENGTH_FOLLOWS_ANSWER_STYLE,
+        KEEP_GIVEN_LENGTH,
         'Antworte kurz und prägnant: höchstens drei Sätze, keine Einleitung.',
     ]
 
 
-def test_profile_instructions_experience_without_answer_style_has_no_length_rule() -> None:
-    assert LENGTH_FOLLOWS_ANSWER_STYLE not in profile_text(ai_experience='advanced')
+def test_profile_instructions_experience_without_answer_style_keeps_given_length() -> None:
+    # The briefing agent asks for one or two sentences; the beginner text must not stretch that (review AGALL-169).
+    lines = profile_text(ai_experience='beginner').split('\n')
+    assert lines[1:] == [AI_EXPERIENCE_INSTRUCTIONS['beginner'], KEEP_GIVEN_LENGTH]
+    assert KEEP_GIVEN_LENGTH == 'Halte dabei die vorgegebene Länge ein.'

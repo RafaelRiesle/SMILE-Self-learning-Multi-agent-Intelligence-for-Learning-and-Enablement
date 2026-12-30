@@ -51,8 +51,9 @@ AI_EXPERIENCE_INSTRUCTIONS: dict[AiExperience, str] = {
     ),
 }
 
-# Added when experience and answer style are both set, so that e.g. beginner and „concise“ do not contradict.
-LENGTH_FOLLOWS_ANSWER_STYLE = 'Halte dabei die Länge ein, die der Antwortstil vorgibt.'
+# Follows every experience text: the experience sets the depth, never the length. The length comes from the answer
+# style or, for briefings, from BRIEFING_INSTRUCTIONS (one or two sentences).
+KEEP_GIVEN_LENGTH = 'Halte dabei die vorgegebene Länge ein.'
 
 ANSWER_STYLE_INSTRUCTIONS: dict[AnswerStyle, str] = {
     'concise': 'Antworte kurz und prägnant: höchstens drei Sätze, keine Einleitung.',
@@ -72,8 +73,7 @@ def build_profile_instructions(profile: UserProfile) -> str:
         parts.append(POSITION_INSTRUCTIONS[profile.position])
     if profile.ai_experience:
         parts.append(AI_EXPERIENCE_INSTRUCTIONS[profile.ai_experience])
-        if profile.answer_style:
-            parts.append(LENGTH_FOLLOWS_ANSWER_STYLE)
+        parts.append(KEEP_GIVEN_LENGTH)
     if profile.answer_style:
         parts.append(ANSWER_STYLE_INSTRUCTIONS[profile.answer_style])
     return '\n'.join(parts)
