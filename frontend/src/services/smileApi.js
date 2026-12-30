@@ -79,7 +79,7 @@ export const deleteAccount = (password) => request('/me/delete', { method: 'POST
 /**
  * Eigenes Profil inkl. Einstellungen – null, wenn nicht angemeldet.
  * @typedef {{ id: string, email: string, name: string, position: ?string, answerStyle: ?string,
- *             updateDay: ?string, onboarded: boolean,
+ *             updateDay: ?string, aiExperience: ?string, onboarded: boolean,
  *             notifications: { allowed: boolean, rhythm: string, detail: string },
  *             enabledServices: string[], appliedMethodsThisWeek: number, isAdmin: boolean }} Me
  * @returns {Promise<Me|null>}
@@ -93,7 +93,10 @@ export async function getMe() {
   }
 }
 
-/** Nur übergebene Felder werden geändert (z. B. { answerStyle: 'concise' } oder { enabledServices: [...] }). */
+/**
+ * Nur übergebene Felder werden geändert (z. B. { answerStyle: 'concise' } oder { enabledServices: [...] }).
+ * Only aiExperience can be cleared with an explicit null (AGALL-168); null is ignored for the other profile fields.
+ */
 export const updateMe = (changes) => request('/me', { method: 'PATCH', body: changes });
 
 /** KI-Kompass: Methode als angewendet markieren. @returns {Promise<{appliedMethodsThisWeek: number}>} */

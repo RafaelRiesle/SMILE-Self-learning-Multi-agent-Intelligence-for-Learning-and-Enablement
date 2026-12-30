@@ -838,6 +838,22 @@
       "MeResponse": {
         "description": "Return the current user's profile, settings and role to the frontend.",
         "properties": {
+          "aiExperience": {
+            "anyOf": [
+              {
+                "enum": [
+                  "beginner",
+                  "intermediate",
+                  "advanced"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aiexperience"
+          },
           "answerStyle": {
             "anyOf": [
               {
@@ -942,6 +958,22 @@
       "MeUpdate": {
         "description": "Alle Felder optional – nur gesetzte Felder werden geändert.",
         "properties": {
+          "aiExperience": {
+            "anyOf": [
+              {
+                "enum": [
+                  "beginner",
+                  "intermediate",
+                  "advanced"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aiexperience"
+          },
           "answerStyle": {
             "anyOf": [
               {

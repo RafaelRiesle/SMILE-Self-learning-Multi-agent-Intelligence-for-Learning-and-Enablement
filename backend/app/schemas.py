@@ -17,6 +17,7 @@ from pydantic.json_schema import SkipJsonSchema
 Position = Literal['project_manager', 'leadership', 'marketing', 'specialist']
 AnswerStyle = Literal['concise', 'examples', 'detailed']
 Weekday = Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+AiExperience = Literal['beginner', 'intermediate', 'advanced']
 # Known data sources until the service catalog replaces this set (AGALL-127, ADR 0005).
 # Must list the same ids as SERVICE_IDS in agent/agent_service/schemas.py (checked by the contract tests).
 SERVICE_IDS: frozenset[str] = frozenset(
@@ -129,6 +130,7 @@ class MeResponse(CamelModel):
     position: Position | None = None
     answer_style: AnswerStyle | None = None
     update_day: Weekday | None = None
+    ai_experience: AiExperience | None = None
     onboarded: bool
     notifications: NotificationSettings
     enabled_services: list[ServiceId]
@@ -143,6 +145,8 @@ class MeUpdate(CamelModel):
     position: Position | None = None
     answer_style: AnswerStyle | None = None
     update_day: Weekday | None = None
+    # Unlike the fields above, an explicit null clears it (AGALL-168); leaving it out keeps the value.
+    ai_experience: AiExperience | None = None
     onboarded: bool | None = None
     notifications: NotificationSettingsUpdate | None = None
     enabled_services: list[ServiceId] | None = None

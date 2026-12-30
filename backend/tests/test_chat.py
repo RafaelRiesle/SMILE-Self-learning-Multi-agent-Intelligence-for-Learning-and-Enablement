@@ -46,6 +46,7 @@ def test_profile_and_toggles_from_db_are_sent_to_agent(
         'position': 'project_manager',
         'answer_style': 'concise',
         'update_day': 'monday',
+        'ai_experience': None,
     }
     assert sent['enabled_services'] == ['confluence', 'jira']
     assert sent['history'] == []
@@ -53,6 +54,18 @@ def test_profile_and_toggles_from_db_are_sent_to_agent(
     client.patch('/api/me', json={'enabledServices': [], 'answerStyle': 'detailed'})
     client.post('/api/chat', json={'message': 'Und jetzt?'})
     assert agent.last['enabled_services'] == [] and agent.last['profile']['answer_style'] == 'detailed'
+
+
+def test_chat_sends_ai_experience_from_db(client: TestClient, agent: FakeAgent) -> None:
+    register(client)
+    onboard(client, aiExperience='beginner')
+
+    client.post('/api/chat', json={'message': 'Wie fange ich an?'})
+    assert agent.last['profile']['ai_experience'] == 'beginner'
+
+    client.patch('/api/me', json={'aiExperience': None})
+    client.post('/api/chat', json={'message': 'Und jetzt?'})
+    assert agent.last['profile']['ai_experience'] is None
 
 
 def test_context_goes_into_prompt_not_profile(client, agent):

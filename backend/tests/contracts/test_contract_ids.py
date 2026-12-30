@@ -60,6 +60,7 @@ MAPPINGS = [
     IdMapping('Position', (agent_alias('Position'), frontend_ids('profileOptions.js', 'POSITIONS'))),
     IdMapping('AnswerStyle', (agent_alias('AnswerStyle'), frontend_ids('profileOptions.js', 'ANSWER_STYLES'))),
     IdMapping('Weekday', (agent_alias('Weekday'), frontend_ids('profileOptions.js', 'UPDATE_DAYS'))),
+    IdMapping('AiExperience', (agent_alias('AiExperience'), frontend_ids('profileOptions.js', 'AI_EXPERIENCES'))),
     IdMapping(
         'ServiceId',
         (

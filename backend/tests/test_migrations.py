@@ -246,3 +246,22 @@ def test_deleting_user_removes_connection_and_briefings(migrations: MigrationRun
 
     assert execute('SELECT count(*) FROM microsoft_connections') == [(0,)]
     assert execute('SELECT count(*) FROM work_briefings') == [(0,)]
+
+
+def test_upgrade_to_0008_keeps_accounts_without_ai_experience(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0007')
+    execute(f"INSERT INTO users (id, email, password_hash, name) VALUES ('{ALEX}', 'alex@example.com', 'x', 'Alex')")
+
+    migrations.run('upgrade', '0008')
+
+    assert execute('SELECT email, ai_experience FROM users') == [('alex@example.com', None)]
+
+
+def test_downgrade_from_0008_removes_ai_experience(migrations: MigrationRunner) -> None:
+    migrations.run('upgrade', '0008')
+
+    migrations.run('downgrade', '-1')
+
+    columns = execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'users'")
+    assert ('ai_experience',) not in columns
+    assert table_exists('work_briefings')  # 0007 is untouched

@@ -43,6 +43,7 @@ async def build_me(db: AsyncSession, user: User, settings: Settings, access: Ser
         position=user.position,
         answer_style=user.answer_style,
         update_day=user.update_day,
+        ai_experience=user.ai_experience,
         onboarded=user.onboarded_at is not None,
         notifications=NotificationSettings(
             allowed=user.notifications_allowed,
@@ -83,6 +84,8 @@ async def update_me(access: Access, body: MeUpdate, request: Request, user: Curr
         value = getattr(body, field)
         if value is not None:
             setattr(user, field, value)
+    if 'ai_experience' in body.model_fields_set:
+        user.ai_experience = body.ai_experience
     if body.onboarded is not None:
         user.onboarded_at = (user.onboarded_at or datetime.now(UTC)) if body.onboarded else None
 

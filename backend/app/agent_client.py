@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, Field, ValidationError
 
-from .schemas import AnswerStyle, BriefingSource, Position, ServiceId, Weekday
+from .schemas import AiExperience, AnswerStyle, BriefingSource, Position, ServiceId, Weekday
 
 
 class AgentProfile(BaseModel):
@@ -20,6 +20,7 @@ class AgentProfile(BaseModel):
     position: Position | None = None
     answer_style: AnswerStyle | None = None
     update_day: Weekday | None = None
+    ai_experience: AiExperience | None = None
 
 
 class AgentBriefingItem(BaseModel):

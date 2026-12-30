@@ -7,6 +7,7 @@ export const ME = {
   position: 'project_manager',
   answerStyle: 'concise',
   updateDay: 'monday',
+  aiExperience: null,
   onboarded: true,
   notifications: { allowed: false, rhythm: 'hourly', detail: 'short' },
   enabledServices: [],
