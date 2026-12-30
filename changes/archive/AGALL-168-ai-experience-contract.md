@@ -35,8 +35,9 @@ AGALL-1 asks that the experience can be reset, so for `aiExperience` only an exp
   "no answer" and changes nothing in the chat. Downgrade drops the column; only the new answers are lost.
 - Security: the value is a `Literal` on both sides; unknown values get 422 at the backend and a validation error at
   the agent. It always comes from the DB, never from the chat request (`chat.py`, `briefings.py`).
-- Rollout: migrate runs before backend; the agent accepts the extra field only after this PR, so backend and agent
-  deploy together (same Compose release).
+- Rollout: migrate runs before backend. An older agent ignores the extra field (`UserProfile` drops unknown keys),
+  so nothing breaks, but the value only arrives once both are deployed; ship backend and agent in the same Compose
+  release.
 - Changed expected values: `test_briefings.py` and `test_chat.py` assert the exact profile dict sent to the agent;
   both gain `'ai_experience': None`. Listed in the PR.
 

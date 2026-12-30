@@ -60,7 +60,9 @@ def test_chat_sends_ai_experience_from_db(client: TestClient, agent: FakeAgent) 
     register(client)
     onboard(client, aiExperience='beginner')
 
-    client.post('/api/chat', json={'message': 'Wie fange ich an?'})
+    # A value in the chat request is ignored: the profile always comes from the database.
+    res = client.post('/api/chat', json={'message': 'Wie fange ich an?', 'aiExperience': 'advanced'})
+    assert res.status_code == 200, res.text
     assert agent.last['profile']['ai_experience'] == 'beginner'
 
     client.patch('/api/me', json={'aiExperience': None})
