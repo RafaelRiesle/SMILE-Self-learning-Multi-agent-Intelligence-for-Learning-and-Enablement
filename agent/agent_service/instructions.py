@@ -6,7 +6,7 @@ werden als IDs übergeben und hier auf Formulierungen abgebildet.
 """
 
 from .catalog import SERVICE_CATALOG
-from .schemas import AnswerStyle, Position, ServiceId, UserProfile
+from .schemas import AiExperience, AnswerStyle, Position, ServiceId, UserProfile
 
 BASE_INSTRUCTIONS = """\
 Du bist SMILE, ein KI-Lernbegleiter für Learning & Enablement.
@@ -35,6 +35,26 @@ POSITION_INSTRUCTIONS: dict[Position, str] = {
     ),
 }
 
+# Depth of explanations per AI experience level (AGALL-169); the answer style below decides the length.
+AI_EXPERIENCE_INSTRUCTIONS: dict[AiExperience, str] = {
+    'beginner': (
+        'Die Nutzer:in fängt gerade mit KI an. Erkläre Fachbegriffe in einfachen Worten, geh in kleinen '
+        'Schritten vor und gib einen Beispiel-Prompt zum Kopieren mit.'
+    ),
+    'intermediate': (
+        'Die Nutzer:in nutzt KI ab und zu. Setz die Grundlagen voraus, nenne die passende Methode mit ihrem '
+        'Namen und begründe sie in einem Satz.'
+    ),
+    'advanced': (
+        'Die Nutzer:in nutzt KI regelmäßig. Erkläre keine Grundlagen; nenne fortgeschrittene Techniken und '
+        'die Grenzen der Methode oder des Modells.'
+    ),
+}
+
+# Follows every experience text: the experience sets the depth, never the length. The length comes from the answer
+# style or, for briefings, from BRIEFING_INSTRUCTIONS (one or two sentences).
+KEEP_GIVEN_LENGTH = 'Halte dabei die vorgegebene Länge ein.'
+
 ANSWER_STYLE_INSTRUCTIONS: dict[AnswerStyle, str] = {
     'concise': 'Antworte kurz und prägnant: höchstens drei Sätze, keine Einleitung.',
     'examples': 'Gib zu jedem Vorschlag ein konkretes, kurzes Beispiel aus dem Arbeitsalltag der Nutzer:in.',
@@ -46,10 +66,14 @@ SERVICE_LABELS: dict[ServiceId, str] = {spec.id: spec.llm_label for spec in SERV
 
 
 def build_profile_instructions(profile: UserProfile) -> str:
+    """Map the profile IDs to fixed texts: name, position, AI experience, answer style (length last)."""
     # Der Name ist der einzige Freitext; er ist im Schema auf 60 Zeichen begrenzt.
     parts = [f'Sprich die Nutzer:in mit ihrem Vornamen an: {profile.name}.']
     if profile.position:
         parts.append(POSITION_INSTRUCTIONS[profile.position])
+    if profile.ai_experience:
+        parts.append(AI_EXPERIENCE_INSTRUCTIONS[profile.ai_experience])
+        parts.append(KEEP_GIVEN_LENGTH)
     if profile.answer_style:
         parts.append(ANSWER_STYLE_INSTRUCTIONS[profile.answer_style])
     return '\n'.join(parts)
