@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSmile } from '@/context/SmileContext';
 import { ROUTES, settingsSection } from '@/routes';
-import { ANSWER_STYLES, POSITIONS, UPDATE_DAYS, labelOf } from '@/data/profileOptions';
+import { AI_EXPERIENCES, ANSWER_STYLES, POSITIONS, UPDATE_DAYS, labelOf } from '@/data/profileOptions';
 import PageHeader from '@/components/layout/PageHeader';
 import ChoiceButton from '@/components/ui/ChoiceButton';
 import SmileMessage, { SmileMessageHeader } from '@/components/smile/SmileMessage';
 import OnboardingDone from './OnboardingDone';
 import styles from './OnboardingPage.module.css';
 
-/** The three onboarding questions (Figma: Onboarding · Position / Antwortstil / Wochen-Update). */
+/**
+ * The four onboarding questions (Figma: Onboarding · Position / Antwortstil / Wochen-Update; the AI experience
+ * follows the role, AGALL-170).
+ */
 const STEPS = [
   {
     key: 'position',
@@ -17,6 +20,13 @@ const STEPS = [
     question: 'Was ist deine aktuelle Position?',
     explanation: 'Damit ich Beispiele und Tipps auf deinen Arbeitsalltag abstimmen kann.',
     options: POSITIONS,
+  },
+  {
+    key: 'aiExperience',
+    summaryLabel: 'KI-Erfahrung',
+    question: 'Wie viel Erfahrung hast du mit KI?',
+    explanation: 'Damit ich so erkläre, wie es zu deinem Kenntnisstand passt.',
+    options: AI_EXPERIENCES,
   },
   {
     key: 'answerStyle',
@@ -90,9 +100,7 @@ export default function OnboardingPage() {
           <h2 className="t-title c-ink">
             {stepIndex === 0 ? 'Lass uns SMILE auf dich abstimmen.' : 'Ein kurzer Schritt zu deinem Profil.'}
           </h2>
-          <p className="t-body c-muted">
-            Drei kurze Fragen. Deine Angaben kannst du später im Profil ändern.
-          </p>
+          <p className="t-body c-muted">Vier kurze Fragen. Deine Angaben kannst du später im Profil ändern.</p>
         </div>
 
         {answered.length > 0 && (

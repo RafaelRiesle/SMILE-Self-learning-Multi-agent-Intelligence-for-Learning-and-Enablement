@@ -12,7 +12,7 @@ export const SETTINGS_SECTIONS = [
     icon: 'user',
     label: 'Über dich',
     intro: 'Deine Angaben, damit Antworten und Beispiele zu deinem Arbeitsalltag passen.',
-    items: ['name', 'position', 'answerStyle'],
+    items: ['name', 'position', 'aiExperience', 'answerStyle'],
   },
   {
     id: 'benachrichtigungen',
@@ -57,6 +57,13 @@ export const SETTINGS_ITEMS = {
     plain: 'Damit Beispiele zu deinen Aufgaben passen.',
     why: 'Eine Projektleitung braucht andere Beispiele als das Marketing. Deine Rolle hilft SMILE, passende Methoden auszuwählen.',
     effect: 'Beispiele, Methoden und Tipps orientieren sich an dieser Rolle.',
+  },
+  aiExperience: {
+    label: 'KI-Erfahrung',
+    plain: 'Damit Erklärungen zu deinem Kenntnisstand passen.',
+    why: 'Wer gerade anfängt, braucht andere Erklärungen als jemand, der KI jeden Tag nutzt. So bekommst du weder zu viel noch zu wenig Hintergrund.',
+    effect:
+      'Einsteiger:innen bekommen Fachbegriffe erklärt und einen Beispiel-Prompt zum Kopieren; mit mehr Erfahrung nennt SMILE Methoden direkt beim Namen und auch ihre Grenzen.',
   },
   answerStyle: {
     label: 'Antwortstil',

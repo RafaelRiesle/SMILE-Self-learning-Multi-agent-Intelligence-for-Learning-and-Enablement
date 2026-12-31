@@ -149,6 +149,44 @@ test('changing the answer style saves at once and shows saved', async ({ page })
   await expect(page.getByRole('radio', { name: 'Ausführlich' })).toHaveAttribute('aria-checked', 'true');
 });
 
+test('about section shows the saved AI experience and saves a change at once', async ({ page }) => {
+  const session = await mockApi(page);
+  session.account = { aiExperience: 'intermediate' };
+  await login(page);
+  await acceptProfileChanges(page);
+  await page.goto('/einstellungen/ueber-dich');
+
+  const levels = page.getByRole('radiogroup', { name: 'KI-Erfahrung' });
+  // The chosen option adds a check mark after its label.
+  await expect(levels.getByRole('radio')).toHaveText([
+    /^Ich fange gerade an/,
+    /^Ich nutze KI ab und zu/,
+    /^Ich nutze KI regelmäßig/,
+  ]);
+  await expect(levels.getByRole('radio', { name: 'Ich nutze KI ab und zu' })).toHaveAttribute('aria-checked', 'true');
+  const patch = page.waitForRequest((request) => request.method() === 'PATCH');
+
+  await levels.getByRole('radio', { name: 'Ich nutze KI regelmäßig' }).click();
+
+  expect((await patch).postDataJSON()).toEqual({ aiExperience: 'advanced' });
+  await expect(saveStatus(page)).toHaveText('Gespeichert');
+  await expect(levels.getByRole('radio', { name: 'Ich nutze KI regelmäßig' })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('about section without an AI experience selects no level and shows no error', async ({ page }) => {
+  await mockApi(page);
+  await login(page);
+  await page.goto('/einstellungen/ueber-dich');
+
+  const levels = page.getByRole('radiogroup', { name: 'KI-Erfahrung' });
+  await expect(levels.getByRole('radio')).toHaveCount(3);
+  for (const radio of await levels.getByRole('radio').all()) {
+    await expect(radio).toHaveAttribute('aria-checked', 'false');
+  }
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(saveStatus(page)).toHaveCount(0);
+});
+
 test('failed save shows an error and restores the old value', async ({ page }) => {
   await mockApi(page);
   await login(page);

@@ -18,7 +18,12 @@ function toState(me) {
     email: me.email,
     name: me.name,
     onboarded: me.onboarded,
-    profile: { position: me.position, answerStyle: me.answerStyle, updateDay: me.updateDay },
+    profile: {
+      position: me.position,
+      aiExperience: me.aiExperience,
+      answerStyle: me.answerStyle,
+      updateDay: me.updateDay,
+    },
     notifications: me.notifications,
     services: Object.fromEntries(me.enabledServices.map((id) => [id, true])),
     appliedMethods: me.appliedMethodsThisWeek,
@@ -85,7 +90,7 @@ export function SmileProvider({ children }) {
       },
       reloadMe,
 
-      /** changes: { name?, position?, answerStyle?, updateDay? } */
+      /** changes: { name?, position?, aiExperience?, answerStyle?, updateDay? } */
       updateProfile: (changes) => {
         const { name, ...profile } = changes;
         return patch(changes, (u) => ({ ...u, name: name ?? u.name, profile: { ...u.profile, ...profile } }));

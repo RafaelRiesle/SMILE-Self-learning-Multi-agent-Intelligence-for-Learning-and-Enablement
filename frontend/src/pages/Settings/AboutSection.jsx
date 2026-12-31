@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSmile } from '@/context/SmileContext';
-import { ANSWER_STYLES, POSITIONS } from '@/data/profileOptions';
+import { AI_EXPERIENCES, ANSWER_STYLES, POSITIONS } from '@/data/profileOptions';
 import { SETTINGS_ITEMS } from '@/data/settingsItems';
 import TextField from '@/components/ui/TextField';
 import OptionGroup from './OptionGroup';
@@ -9,10 +9,11 @@ import { useSettingsPage } from './settingsPageContext';
 
 const CHOICES = [
   { key: 'position', options: POSITIONS },
+  { key: 'aiExperience', options: AI_EXPERIENCES },
   { key: 'answerStyle', options: ANSWER_STYLES },
 ];
 
-/** Section "Über dich": name, role and answer style; every change is saved at once. */
+/** Section "Über dich": name, role, AI experience and answer style; every change is saved at once. */
 export default function AboutSection() {
   const { name, profile, updateProfile } = useSmile();
   const { save } = useSettingsPage();
