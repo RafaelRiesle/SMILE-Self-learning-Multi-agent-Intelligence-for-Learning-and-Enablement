@@ -118,7 +118,11 @@ class BriefingWatcher:
             if not sources:
                 return  # no grant or switched off: not even a token refresh (ADR 0003)
             profile = AgentProfile(
-                name=user.name, position=user.position, answer_style=user.answer_style, update_day=user.update_day
+                name=user.name,
+                position=user.position,
+                answer_style=user.answer_style,
+                update_day=user.update_day,
+                ai_experience=user.ai_experience,
             )
             encrypted, connected_at = connection.refresh_token_encrypted, connection.created_at
             links: dict[BriefingSource, str | None] = {

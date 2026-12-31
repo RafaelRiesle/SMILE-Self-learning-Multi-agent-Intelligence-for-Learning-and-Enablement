@@ -12,6 +12,7 @@ from pydantic import AfterValidator, BaseModel, Field
 Position = Literal['project_manager', 'leadership', 'marketing', 'specialist']
 AnswerStyle = Literal['concise', 'examples', 'detailed']
 Weekday = Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+AiExperience = Literal['beginner', 'intermediate', 'advanced']
 # Known data sources until the service catalog replaces this set (AGALL-126, ADR 0005).
 # Must list the same ids as SERVICE_IDS in backend/app/schemas.py (checked by the contract tests).
 SERVICE_IDS: frozenset[str] = frozenset(
@@ -47,6 +48,7 @@ class UserProfile(BaseModel):
     position: Position | None = None
     answer_style: AnswerStyle | None = None
     update_day: Weekday | None = None
+    ai_experience: AiExperience | None = None
 
 
 class RunRequest(BaseModel):

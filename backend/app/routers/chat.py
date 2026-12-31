@@ -38,6 +38,7 @@ async def chat(access: Access, body: ChatRequest, request: Request, user: Curren
         'position': user.position,
         'answer_style': user.answer_style,
         'update_day': user.update_day,
+        'ai_experience': user.ai_experience,
     }
 
     # Kontext (Beispiel-Mail/-Termin) gehört in die Nutzernachricht, nicht in die Instructions

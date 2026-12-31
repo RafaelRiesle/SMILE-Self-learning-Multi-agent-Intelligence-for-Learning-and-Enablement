@@ -111,7 +111,13 @@ def test_watcher_new_mail_creates_one_card_and_none_on_next_check(
     assert (card.source, card.graph_item_id, card.title) == ('outlook', 'm-neu', 'Angebot bis Freitag')
     assert card.summary == 'Zusammenfassung: Angebot bis Freitag'
     [call] = briefing_calls(agent)
-    assert call['profile'] == {'name': 'Alex', 'position': None, 'answer_style': None, 'update_day': None}
+    assert call['profile'] == {
+        'name': 'Alex',
+        'position': None,
+        'answer_style': None,
+        'update_day': None,
+        'ai_experience': None,
+    }
     assert call['items'] == [
         {
             'item_id': 'm-neu',

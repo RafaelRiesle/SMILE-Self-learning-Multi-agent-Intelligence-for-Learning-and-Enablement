@@ -22,7 +22,13 @@ from tests.contracts.readers import REPO_ROOT, DictKeyReader, ModuleLoader, Resu
 
 AGENT_DIR = REPO_ROOT / 'agent' / 'agent_service'
 CHAT_ROUTER = REPO_ROOT / 'backend' / 'app' / 'routers' / 'chat.py'
-SAMPLE_PROFILE = {'name': 'Alex', 'position': 'project_manager', 'answer_style': 'concise', 'update_day': 'monday'}
+SAMPLE_PROFILE = {
+    'name': 'Alex',
+    'position': 'project_manager',
+    'answer_style': 'concise',
+    'update_day': 'monday',
+    'ai_experience': 'beginner',
+}
 
 
 @dataclass(frozen=True)

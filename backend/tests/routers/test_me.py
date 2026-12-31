@@ -224,3 +224,36 @@ def test_change_password_after_too_many_wrong_tries_returns_429(client: TestClie
 
     # Locked like the login: even the right password is refused until the window has passed.
     assert change(client).status_code == 429
+
+
+@pytest.mark.parametrize('level', ['beginner', 'intermediate', 'advanced'])
+def test_me_update_ai_experience_stored_and_returned(client: TestClient, level: str) -> None:
+    assert register(client)['aiExperience'] is None
+    res = client.patch('/api/me', json={'aiExperience': level})
+    assert res.status_code == 200, res.text
+    assert res.json()['aiExperience'] == level
+    assert client.get('/api/me').json()['aiExperience'] == level
+
+
+def test_me_update_ai_experience_null_clears_it(client: TestClient) -> None:
+    register(client)
+    client.patch('/api/me', json={'aiExperience': 'advanced'})
+    res = client.patch('/api/me', json={'aiExperience': None})
+    assert res.status_code == 200, res.text
+    assert client.get('/api/me').json()['aiExperience'] is None
+
+
+def test_me_update_without_ai_experience_keeps_it(client: TestClient) -> None:
+    register(client)
+    client.patch('/api/me', json={'aiExperience': 'beginner'})
+    client.patch('/api/me', json={'answerStyle': 'detailed'})
+    assert client.get('/api/me').json()['aiExperience'] == 'beginner'
+
+
+@pytest.mark.parametrize('level', ['expert', 'Beginner', ''])
+def test_me_update_unknown_ai_experience_returns_422_and_saves_nothing(client: TestClient, level: str) -> None:
+    register(client)
+    res = client.patch('/api/me', json={'aiExperience': level, 'answerStyle': 'detailed'})
+    assert res.status_code == 422
+    me = client.get('/api/me').json()
+    assert me['aiExperience'] is None and me['answerStyle'] is None

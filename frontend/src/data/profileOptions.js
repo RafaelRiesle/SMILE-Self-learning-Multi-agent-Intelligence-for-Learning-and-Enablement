@@ -25,9 +25,17 @@ export const UPDATE_DAYS = [
   { id: 'friday', label: 'Freitag' },
 ];
 
+/** AI experience levels (AGALL-168); the onboarding question and the settings item come with AGALL-170. */
+export const AI_EXPERIENCES = [
+  { id: 'beginner', label: 'Ich fange gerade an' },
+  { id: 'intermediate', label: 'Ich nutze KI ab und zu' },
+  { id: 'advanced', label: 'Ich nutze KI regelmäßig' },
+];
+
 /** Anzeigetext zu einer gespeicherten ID */
 export const labelOf = (options, id) => options.find((o) => o.id === id)?.label ?? '';
 
 export const positionLabel = (id) => labelOf(POSITIONS, id);
 export const answerStyleLabel = (id) => labelOf(ANSWER_STYLES, id);
 export const updateDayLabel = (id) => labelOf(UPDATE_DAYS, id);
+export const aiExperienceLabel = (id) => labelOf(AI_EXPERIENCES, id);

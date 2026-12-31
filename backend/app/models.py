@@ -40,6 +40,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
 from .schemas import (
+    AiExperience,
     AnswerStyle,
     AuditAction,
     BriefingSource,
@@ -73,6 +74,7 @@ class User(Base):
     position: Mapped[Position | None] = mapped_column(String(32))
     answer_style: Mapped[AnswerStyle | None] = mapped_column(String(32))
     update_day: Mapped[Weekday | None] = mapped_column(String(16))
+    ai_experience: Mapped[AiExperience | None] = mapped_column(String(32))
     onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     privacy_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
